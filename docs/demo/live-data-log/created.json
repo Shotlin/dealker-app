@@ -1,0 +1,83 @@
+{
+ "categories": {
+  "mobiles": "d057cdb7-a74d-4829-803d-3258a0569f68",
+  "audio": "c06f3dc3-ffd0-44be-b6c5-344cdddf31f4",
+  "watches": "ce9788bb-7add-4fc3-9cb0-f2c61d547b13",
+  "power": "4012e270-d5f3-478a-b7a4-3759eb831bce",
+  "speakers": "1eade306-4d82-4f06-b3bc-24df118fef7c",
+  "accessories": "2da15ccc-be64-43f7-971d-0b651c7efa95"
+ },
+ "members": {
+  "mobiles": [
+   "2b25fb2a-f69a-49d0-b5a2-13f02ae08ddd",
+   "045da8c4-16ac-48e2-a2ee-985fd5e543fd",
+   "7b6807da-43d5-4f90-8f4a-2c48b0fc8545",
+   "a4fb2735-4ad0-4a7c-a86e-6282731c3dba",
+   "2076fd09-65fd-41a6-b7ff-60e534918d08",
+   "8c324a51-e95a-40a2-b907-24e6576357c9",
+   "dd931d51-b77a-43fc-bc0a-6ad651d0268c",
+   "c6407a68-cf73-4035-8bf0-95cbd43514fd",
+   "94933391-4432-478f-be4d-83dec025b349",
+   "83c67b23-25cb-45a2-a761-015ed7a0a1b3",
+   "e1818350-7b44-469a-8347-cee8cbe6c6cf",
+   "f3d39660-b95b-4ca1-b39e-e5057479e196",
+   "77ef8d45-668b-4d77-9cb3-a100a7cf89cc",
+   "1fd1b116-1c56-4fdb-8793-0ba525b4d4b0",
+   "752a94f2-d3ef-42c3-a8b4-b8d76176c719",
+   "4ff47002-ae4a-4824-87bb-be007cba8f23",
+   "c876b756-eda3-4037-8e41-5eb9f75a163a",
+   "87eb3d7b-a061-4c8e-bec1-6833f462bbea",
+   "10c951b9-d492-4f62-b98b-be3dd5042189",
+   "7002286e-34b4-42ef-801a-72a5c9b682ce",
+   "b2f701bf-22f4-4cd9-85f9-c03677b011bf",
+   "eb82d64d-40b2-457b-ba15-0f9621dc6d91",
+   "29e99b6b-0067-4a24-9606-f438eb495b41",
+   "1c35b690-0a9f-4a5c-aca9-9bb203530cdb",
+   "5d5d8a9a-11cf-4f07-971c-2baecb1e1765",
+   "27f688c9-fb1d-4f5d-9676-2c3532c1e710",
+   "a0beaaf6-bf39-43fa-98f1-a50771d472f3",
+   "ffc78157-b347-43dd-a67f-dc1ec61d143a",
+   "51df9a9a-a87c-4828-b11b-af5134038f33",
+   "a2160576-f402-4f54-a511-99d9d02538dc",
+   "4a133ee6-f4f9-4290-87aa-51638d030039",
+   "03285d3f-5de1-44ac-801b-965c583921f3",
+   "3065e35c-1fe7-4fce-93fa-bde89f951841",
+   "0b750ad5-07a1-42a2-a721-ad23664d5090"
+  ],
+  "audio": [
+   "4e0186a5-4b24-4304-915e-83c4d4e8fe75",
+   "bf76a216-e764-47e3-bb29-cfd480d6f6a6",
+   "faa371f0-5c99-4c2c-b13f-262dce93fde9",
+   "eff710a0-84d0-457c-a661-3249844c80b1",
+   "7fc54124-5bc6-4438-8f44-8981492a4a6d",
+   "f2554035-05be-46d8-9b64-2cca57ce90e2",
+   "5e630141-8e2c-4f96-a10c-10d46c158fdd",
+   "f6c98824-2684-4415-af59-f2279f730a08",
+   "779fe80a-5516-4f4d-b836-91ccd7da9434",
+   "4abe1238-8a09-4626-b1c0-9691131a3ebd"
+  ],
+  "watches": [
+   "4cde3f61-0ee9-4041-bed4-9d8bbf6b90b2",
+   "09eca1ca-7bfe-4822-a673-c5842756a556",
+   "dc15a221-4106-452c-8a0d-3b0c40255eff",
+   "52deae72-153a-437b-8768-811bc65622ef"
+  ],
+  "power": [
+   "5610072e-3709-4a9f-8b8a-61863a7d6192",
+   "175128e6-6c87-4b98-bc18-4a19d141a5b1",
+   "3cfa86d1-9d57-4c45-940f-41ba700fcddb",
+   "17622b1b-e47b-4f50-b3fc-cd2364ef559e",
+   "afc23a9c-a891-450b-af47-b96261bb2e20"
+  ],
+  "speakers": [
+   "9adbd5ca-fec7-4c2a-8533-88fdcd6f34b3",
+   "35a216e9-b3e6-46a7-8cbc-b0523aaa002f"
+  ],
+  "accessories": [
+   "0af5f6d7-6e3a-4312-9a0c-4f71aee02f1e",
+   "831144c0-d4d2-4eba-b28d-a1bbd5423b1a",
+   "de3cc543-63c0-43b3-b808-81eafdc14d98",
+   "60016cd3-290d-4020-989b-39272a6f7171"
+  ]
+ }
+}

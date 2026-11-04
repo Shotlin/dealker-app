@@ -1,0 +1,178 @@
+[
+ {
+  "shop_product_id": "82c611de-f645-4761-abc5-82dc40bf5f9f",
+  "product_id": "afc23a9c-a891-450b-af47-b96261bb2e20",
+  "name": "Anker 20W USB-C Fast Charger",
+  "price": "1299.00",
+  "old_sale": "1299.00",
+  "new_sale": 1049
+ },
+ {
+  "shop_product_id": "33c181b2-706f-45fb-9e91-ddae66483676",
+  "product_id": "3cfa86d1-9d57-4c45-940f-41ba700fcddb",
+  "name": "Apple 20W USB-C Power Adapter",
+  "price": "1599.00",
+  "old_sale": "1599.00",
+  "new_sale": 1399
+ },
+ {
+  "shop_product_id": "78e79f13-0799-435b-9d6b-4fe2c521962a",
+  "product_id": "bf76a216-e764-47e3-bb29-cfd480d6f6a6",
+  "name": "Apple AirPods Pro (2nd Gen, USB-C)",
+  "price": "22900.00",
+  "old_sale": "22900.00",
+  "new_sale": 19999
+ },
+ {
+  "shop_product_id": "d4c8c4df-78be-4fa5-b98d-4704ef95ce33",
+  "product_id": "3545d706-7191-491f-bd4b-bcfe8a2b2736",
+  "name": "Apple iPhone 15 (128GB, Blue)",
+  "price": "69900.00",
+  "old_sale": "69900.00",
+  "new_sale": 62999
+ },
+ {
+  "shop_product_id": "51092452-90f5-49c7-9f90-e2ca0a9c39d4",
+  "product_id": "29e99b6b-0067-4a24-9606-f438eb495b41",
+  "name": "Apple iPhone 15 Pro (256GB, Natural Titanium)",
+  "price": "127900.00",
+  "old_sale": "127900.00",
+  "new_sale": 118900
+ },
+ {
+  "shop_product_id": "b63872fe-3f99-4579-9e92-301c8e555d6d",
+  "product_id": "ffc78157-b347-43dd-a67f-dc1ec61d143a",
+  "name": "Apple iPhone 16 (128GB, Black)",
+  "price": "74900.00",
+  "old_sale": "74900.00",
+  "new_sale": 69900
+ },
+ {
+  "shop_product_id": "25b31c5d-2858-4775-b25b-5207baee5008",
+  "product_id": "a4fb2735-4ad0-4a7c-a86e-6282731c3dba",
+  "name": "Google Pixel 8a (8GB/128GB, Obsidian)",
+  "price": "46999.00",
+  "old_sale": "46999.00",
+  "new_sale": 39999
+ },
+ {
+  "shop_product_id": "219794cc-5c13-48de-84da-37714340a6bf",
+  "product_id": "9adbd5ca-fec7-4c2a-8533-88fdcd6f34b3",
+  "name": "JBL Flip 6 Portable Bluetooth Speaker",
+  "price": "8999.00",
+  "old_sale": "8999.00",
+  "new_sale": 7499
+ },
+ {
+  "shop_product_id": "6370dbd6-b6f1-4554-8837-368fc7ffa953",
+  "product_id": "60016cd3-290d-4020-989b-39272a6f7171",
+  "name": "Logitech M221 Silent Wireless Mouse",
+  "price": "599.00",
+  "old_sale": "599.00",
+  "new_sale": 499
+ },
+ {
+  "shop_product_id": "d999f0e2-835e-4ae4-95be-8263c0716b11",
+  "product_id": "17622b1b-e47b-4f50-b3fc-cd2364ef559e",
+  "name": "Mi 10000mAh Power Bank 3i",
+  "price": "1199.00",
+  "old_sale": "1199.00",
+  "new_sale": 999
+ },
+ {
+  "shop_product_id": "18014a86-4252-4b3e-8f1f-b223a4109b68",
+  "product_id": "52deae72-153a-437b-8768-811bc65622ef",
+  "name": "Noise ColorFit Pulse Smartwatch",
+  "price": "1799.00",
+  "old_sale": "1799.00",
+  "new_sale": 1399
+ },
+ {
+  "shop_product_id": "c84736a6-a3b7-48cf-a150-d4346c8dd5a8",
+  "product_id": "10c951b9-d492-4f62-b98b-be3dd5042189",
+  "name": "OnePlus 12 5G (12GB/256GB, Silky Black)",
+  "price": "62999.00",
+  "old_sale": "62999.00",
+  "new_sale": 54999
+ },
+ {
+  "shop_product_id": "125374bf-40e5-4b36-ada7-f8ea6d2a525a",
+  "product_id": "35a216e9-b3e6-46a7-8cbc-b0523aaa002f",
+  "name": "Portronics Pure Sound Soundbar",
+  "price": "2499.00",
+  "old_sale": "2499.00",
+  "new_sale": 1899
+ },
+ {
+  "shop_product_id": "38f4ec15-d743-4679-ac0b-83a7eb8376e7",
+  "product_id": "0b750ad5-07a1-42a2-a721-ad23664d5090",
+  "name": "Redmi 12 5G (8GB/256GB)",
+  "price": "12999.00",
+  "old_sale": "12999.00",
+  "new_sale": 10999
+ },
+ {
+  "shop_product_id": "a689b261-e24a-4875-bc43-e0a6539b0304",
+  "product_id": "a0beaaf6-bf39-43fa-98f1-a50771d472f3",
+  "name": "Redmi Note 13 Pro+ 5G (8GB/256GB, Fusion Purple)",
+  "price": "29999.00",
+  "old_sale": "29999.00",
+  "new_sale": 25999
+ },
+ {
+  "shop_product_id": "5c85788e-d9c9-43f6-bdd7-1b62dda8f08c",
+  "product_id": "51df9a9a-a87c-4828-b11b-af5134038f33",
+  "name": "Samsung Galaxy A55 5G (8GB/128GB, Awesome Navy)",
+  "price": "29999.00",
+  "old_sale": "29999.00",
+  "new_sale": 26499
+ },
+ {
+  "shop_product_id": "ba9c96ad-5041-45e7-86a9-f8a7edb50503",
+  "product_id": "5d5d8a9a-11cf-4f07-971c-2baecb1e1765",
+  "name": "Samsung Galaxy S24 Ultra 5G (12GB/256GB, Titanium Gray)",
+  "price": "109999.00",
+  "old_sale": "109999.00",
+  "new_sale": 96999
+ },
+ {
+  "shop_product_id": "4f916135-98cd-4af2-b9d9-e3918589cf0b",
+  "product_id": "831144c0-d4d2-4eba-b28d-a1bbd5423b1a",
+  "name": "Samsung T7 Shield 1TB Portable SSD",
+  "price": "9999.00",
+  "old_sale": "9999.00",
+  "new_sale": 8499
+ },
+ {
+  "shop_product_id": "6ae22fbe-75b8-45a4-95a6-10be220da6a7",
+  "product_id": "7fc54124-5bc6-4438-8f44-8981492a4a6d",
+  "name": "Sony WH-1000XM5 Wireless Noise Cancelling Headphones",
+  "price": "26990.00",
+  "old_sale": "26990.00",
+  "new_sale": 22990
+ },
+ {
+  "shop_product_id": "b2c496fd-277f-4810-9d16-0487667e53cd",
+  "product_id": "de3cc543-63c0-43b3-b808-81eafdc14d98",
+  "name": "TP-Link Archer C6 AC1200 Router",
+  "price": "2199.00",
+  "old_sale": "2199.00",
+  "new_sale": 1799
+ },
+ {
+  "shop_product_id": "649a7491-9d50-46a5-bc0a-849a9634cfd0",
+  "product_id": "27f688c9-fb1d-4f5d-9676-2c3532c1e710",
+  "name": "Xiaomi 14 Civi 5G (8GB/256GB, Shadow Black)",
+  "price": "39999.00",
+  "old_sale": "39999.00",
+  "new_sale": 33999
+ },
+ {
+  "shop_product_id": "8ff1ca9a-2b85-4dbd-a5c3-e28e19843763",
+  "product_id": "4abe1238-8a09-4626-b1c0-9691131a3ebd",
+  "name": "boAt Rockerz 450 Bluetooth Headphones",
+  "price": "1499.00",
+  "old_sale": "1499.00",
+  "new_sale": 1199
+ }
+]

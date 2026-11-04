@@ -1,0 +1,210 @@
+[
+ {
+  "name": "Samsung Galaxy S24 5G (8GB/128GB, Onyx Black)",
+  "new_product_id": "d37d4c92-8614-470e-8f8d-03c04b55cf28",
+  "template_id": "e1818350-7b44-469a-8347-cee8cbe6c6cf",
+  "price": 79999.0,
+  "sale": 62999,
+  "listing_ok": true
+ },
+ {
+  "name": "Samsung Galaxy M35 5G (6GB/128GB, Moonlight Blue)",
+  "new_product_id": "bce6d063-6cf9-4d6f-8df8-a926b2eacfc9",
+  "template_id": "83c67b23-25cb-45a2-a761-015ed7a0a1b3",
+  "price": 24999.0,
+  "sale": 18999,
+  "listing_ok": true
+ },
+ {
+  "name": "Samsung Galaxy A35 5G (8GB/128GB, Awesome Iceblue)",
+  "new_product_id": "2a021b3c-34c5-4800-8c55-eed18632a062",
+  "template_id": "b2f701bf-22f4-4cd9-85f9-c03677b011bf",
+  "price": 30999.0,
+  "sale": 24999,
+  "listing_ok": true
+ },
+ {
+  "name": "Samsung Galaxy S23 FE 5G (8GB/128GB, Mint)",
+  "new_product_id": "30506bcc-57d0-430f-a13f-19ebca8b23b6",
+  "template_id": "045da8c4-16ac-48e2-a2ee-985fd5e543fd",
+  "price": 59999.0,
+  "sale": 45599,
+  "listing_ok": true
+ },
+ {
+  "name": "Samsung Galaxy Z Flip5 (8GB/256GB, Mint)",
+  "new_product_id": "59feb97a-a51b-4b58-b164-c994042ec8d8",
+  "template_id": "c6407a68-cf73-4035-8bf0-95cbd43514fd",
+  "price": 99999.0,
+  "sale": 75999,
+  "listing_ok": true
+ },
+ {
+  "name": "OnePlus Nord CE4 5G (8GB/128GB, Celadon Marble)",
+  "new_product_id": "98f71fa1-66d7-44bd-b7a8-49b548ac28d1",
+  "template_id": "2b25fb2a-f69a-49d0-b5a2-13f02ae08ddd",
+  "price": 26999.0,
+  "sale": 24999,
+  "listing_ok": true
+ },
+ {
+  "name": "OnePlus 11 5G (8GB/128GB, Titan Black)",
+  "new_product_id": "dead181c-2ac7-4e51-98f1-1fc417b67435",
+  "template_id": "a2160576-f402-4f54-a511-99d9d02538dc",
+  "price": 56999.0,
+  "sale": 43319,
+  "listing_ok": true
+ },
+ {
+  "name": "Redmi Note 13 5G (6GB/128GB, Arctic White)",
+  "new_product_id": "b1b4e248-d93b-4fa6-8017-4f8ff5c1bc5e",
+  "template_id": "c876b756-eda3-4037-8e41-5eb9f75a163a",
+  "price": 18999.0,
+  "sale": 15999,
+  "listing_ok": true
+ },
+ {
+  "name": "POCO X6 Pro 5G (8GB/256GB, Yellow)",
+  "new_product_id": "df80c2df-318d-4ca3-805d-c31a5a619312",
+  "template_id": "4ff47002-ae4a-4824-87bb-be007cba8f23",
+  "price": 26999.0,
+  "sale": 21999,
+  "listing_ok": true
+ },
+ {
+  "name": "Vivo V30 5G (8GB/256GB, Andaman Blue)",
+  "new_product_id": "e74d88c9-537c-4dbf-8d63-4264585ee8a7",
+  "template_id": "87eb3d7b-a061-4c8e-bec1-6833f462bbea",
+  "price": 36999.0,
+  "sale": 33999,
+  "listing_ok": true
+ },
+ {
+  "name": "Motorola Edge 50 Fusion 5G (8GB/128GB, Forest Blue)",
+  "new_product_id": "df3a5c62-602d-455d-a383-08c5c39090de",
+  "template_id": "f3d39660-b95b-4ca1-b39e-e5057479e196",
+  "price": 24999.0,
+  "sale": 20999,
+  "listing_ok": true
+ },
+ {
+  "name": "Apple iPhone 16 Pro Max (256GB, Desert Titanium)",
+  "new_product_id": "39481e75-cca7-4152-9b78-4c8f8b654989",
+  "template_id": "4a133ee6-f4f9-4290-87aa-51638d030039",
+  "price": 144900.0,
+  "sale": 139900,
+  "listing_ok": true
+ },
+ {
+  "name": "Apple iPhone 14 (128GB, Midnight)",
+  "new_product_id": "b8da4b1f-2d58-4227-a40b-7b096eda8219",
+  "template_id": "94933391-4432-478f-be4d-83dec025b349",
+  "price": 69900.0,
+  "sale": 53124,
+  "listing_ok": true
+ },
+ {
+  "name": "JBL Tune 770NC Wireless Headphones",
+  "new_product_id": "8a8a0d4b-be2f-4455-a9d4-79cea6daa390",
+  "template_id": "f2554035-05be-46d8-9b64-2cca57ce90e2",
+  "price": 8999.0,
+  "sale": 6839,
+  "listing_ok": true
+ },
+ {
+  "name": "Samsung Galaxy Buds2 Pro",
+  "new_product_id": "88a3524d-b110-49e2-ba88-58324186a372",
+  "template_id": "faa371f0-5c99-4c2c-b13f-262dce93fde9",
+  "price": 17999.0,
+  "sale": 13679,
+  "listing_ok": true
+ },
+ {
+  "name": "Apple AirPods (3rd Gen)",
+  "new_product_id": "1ddebafb-4ef2-4819-a637-eba1f341d94e",
+  "template_id": "f6c98824-2684-4415-af59-f2279f730a08",
+  "price": 20900.0,
+  "sale": 16999,
+  "listing_ok": true
+ },
+ {
+  "name": "Redmi Buds 5 TWS Earbuds",
+  "new_product_id": "7df9c6e9-2e76-4ebe-8807-a1255a3f8c34",
+  "template_id": "4e0186a5-4b24-4304-915e-83c4d4e8fe75",
+  "price": 3999.0,
+  "sale": 3039,
+  "listing_ok": true
+ },
+ {
+  "name": "OnePlus Nord Buds 2 TWS Earbuds",
+  "new_product_id": "aae9f64f-a996-444e-ba13-00bfcc87eebf",
+  "template_id": "5e630141-8e2c-4f96-a10c-10d46c158fdd",
+  "price": 2999.0,
+  "sale": 2299,
+  "listing_ok": true
+ },
+ {
+  "name": "boAt Airdopes 141 TWS Earbuds",
+  "new_product_id": "bd348e62-e470-40cf-960e-c5f5d8983822",
+  "template_id": "779fe80a-5516-4f4d-b836-91ccd7da9434",
+  "price": 4490.0,
+  "sale": 3412,
+  "listing_ok": true
+ },
+ {
+  "name": "realme Buds T300 TWS Earbuds",
+  "new_product_id": "4e0fe7ce-4ac4-4256-9d42-8498e7c21411",
+  "template_id": "eff710a0-84d0-457c-a661-3249844c80b1",
+  "price": 3499.0,
+  "sale": 2659,
+  "listing_ok": true
+ },
+ {
+  "name": "Apple Watch Series 9 GPS 41mm",
+  "new_product_id": "0f79ba3f-2493-4674-9abc-cc66486db327",
+  "template_id": "4cde3f61-0ee9-4041-bed4-9d8bbf6b90b2",
+  "price": 41900.0,
+  "sale": 32999,
+  "listing_ok": true
+ },
+ {
+  "name": "Samsung Galaxy Watch6 Classic 47mm",
+  "new_product_id": "de268058-cb48-461d-a345-8ac57359cf8c",
+  "template_id": "09eca1ca-7bfe-4822-a673-c5842756a556",
+  "price": 36999.0,
+  "sale": 28119,
+  "listing_ok": true
+ },
+ {
+  "name": "Fire-Boltt Ninja Call Pro Plus Smartwatch",
+  "new_product_id": "9f10999e-64cc-4beb-a70f-c6aa5949268f",
+  "template_id": "dc15a221-4106-452c-8a0d-3b0c40255eff",
+  "price": 8999.0,
+  "sale": 6839,
+  "listing_ok": true
+ },
+ {
+  "name": "Anker PowerCore 20000mAh Power Bank",
+  "new_product_id": "acca68c6-e0c5-4e40-8ac9-8567fee93d34",
+  "template_id": "5610072e-3709-4a9f-8b8a-61863a7d6192",
+  "price": 4999.0,
+  "sale": 3799,
+  "listing_ok": true
+ },
+ {
+  "name": "Samsung 25W Super Fast Charger (USB-C)",
+  "new_product_id": "cec45254-5b2a-4535-9361-6915b831c48d",
+  "template_id": "175128e6-6c87-4b98-bc18-4a19d141a5b1",
+  "price": 1999.0,
+  "sale": 1519,
+  "listing_ok": true
+ },
+ {
+  "name": "Spigen Ultra Hybrid Case for iPhone 15",
+  "new_product_id": "c9b70ed4-86a6-4710-bf7c-92f16a05cba8",
+  "template_id": "0af5f6d7-6e3a-4312-9a0c-4f71aee02f1e",
+  "price": 2499.0,
+  "sale": 1899,
+  "listing_ok": true
+ }
+]

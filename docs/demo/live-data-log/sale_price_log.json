@@ -1,0 +1,415 @@
+[
+ {
+  "id": "2b25fb2a-f69a-49d0-b5a2-13f02ae08ddd",
+  "name": "OnePlus Nord CE4 5G (8GB/128GB, Celadon Marble)",
+  "price": 24999,
+  "old_sale": 24999,
+  "new_sale": 19199
+ },
+ {
+  "id": "045da8c4-16ac-48e2-a2ee-985fd5e543fd",
+  "name": "Samsung Galaxy S23 FE 5G (8GB/128GB, Mint)",
+  "price": 34999,
+  "old_sale": 34999,
+  "new_sale": 30499
+ },
+ {
+  "id": "7b6807da-43d5-4f90-8f4a-2c48b0fc8545",
+  "name": "Redmi A3 (3GB/64GB, Midnight Black)",
+  "price": 6799,
+  "old_sale": 6799,
+  "new_sale": 5369
+ },
+ {
+  "id": "0af5f6d7-6e3a-4312-9a0c-4f71aee02f1e",
+  "name": "Spigen Ultra Hybrid Case for iPhone 15",
+  "price": 1199,
+  "old_sale": 1199,
+  "new_sale": 1099
+ },
+ {
+  "id": "a4fb2735-4ad0-4a7c-a86e-6282731c3dba",
+  "name": "Google Pixel 8a (8GB/128GB, Obsidian)",
+  "price": 46999,
+  "old_sale": 46999,
+  "new_sale": 36299
+ },
+ {
+  "id": "4e0186a5-4b24-4304-915e-83c4d4e8fe75",
+  "name": "Redmi Buds 5 TWS Earbuds",
+  "price": 2499,
+  "old_sale": 2499,
+  "new_sale": 2279
+ },
+ {
+  "id": "4cde3f61-0ee9-4041-bed4-9d8bbf6b90b2",
+  "name": "Apple Watch Series 9 GPS 41mm",
+  "price": 32999,
+  "old_sale": 32999,
+  "new_sale": 29099
+ },
+ {
+  "id": "2076fd09-65fd-41a6-b7ff-60e534918d08",
+  "name": "Nothing Phone (2a) 5G (8GB/128GB, Black)",
+  "price": 21999,
+  "old_sale": 21999,
+  "new_sale": 16699
+ },
+ {
+  "id": "8c324a51-e95a-40a2-b907-24e6576357c9",
+  "name": "Redmi 13 5G (6GB/128GB, Orchid Pink)",
+  "price": 12999,
+  "old_sale": 12999,
+  "new_sale": 11799
+ },
+ {
+  "id": "dd931d51-b77a-43fc-bc0a-6ad651d0268c",
+  "name": "realme Narzo 70x 5G (4GB/128GB, Forest Green)",
+  "price": 10999,
+  "old_sale": 10999,
+  "new_sale": 9299
+ },
+ {
+  "id": "c6407a68-cf73-4035-8bf0-95cbd43514fd",
+  "name": "Samsung Galaxy Z Flip5 (8GB/256GB, Mint)",
+  "price": 54999,
+  "old_sale": 54999,
+  "new_sale": 46299
+ },
+ {
+  "id": "bf76a216-e764-47e3-bb29-cfd480d6f6a6",
+  "name": "Apple AirPods Pro (2nd Gen, USB-C)",
+  "price": 22900,
+  "old_sale": 22900,
+  "new_sale": 19399
+ },
+ {
+  "id": "94933391-4432-478f-be4d-83dec025b349",
+  "name": "Apple iPhone 14 (128GB, Midnight)",
+  "price": 52999,
+  "old_sale": 52999,
+  "new_sale": 46099
+ },
+ {
+  "id": "83c67b23-25cb-45a2-a761-015ed7a0a1b3",
+  "name": "Samsung Galaxy M35 5G (6GB/128GB, Moonlight Blue)",
+  "price": 16999,
+  "old_sale": 16999,
+  "new_sale": 15099
+ },
+ {
+  "id": "e1818350-7b44-469a-8347-cee8cbe6c6cf",
+  "name": "Samsung Galaxy S24 5G (8GB/128GB, Onyx Black)",
+  "price": 62999,
+  "old_sale": 62999,
+  "new_sale": 54099
+ },
+ {
+  "id": "f3d39660-b95b-4ca1-b39e-e5057479e196",
+  "name": "Motorola Edge 50 Fusion 5G (8GB/128GB, Forest Blue)",
+  "price": 20999,
+  "old_sale": 20999,
+  "new_sale": 16199
+ },
+ {
+  "id": "faa371f0-5c99-4c2c-b13f-262dce93fde9",
+  "name": "Samsung Galaxy Buds2 Pro",
+  "price": 9999,
+  "old_sale": 9999,
+  "new_sale": 8799
+ },
+ {
+  "id": "77ef8d45-668b-4d77-9cb3-a100a7cf89cc",
+  "name": "POCO M6 Pro 5G (6GB/128GB, Forest Green)",
+  "price": 10999,
+  "old_sale": 10999,
+  "new_sale": 9499
+ },
+ {
+  "id": "1fd1b116-1c56-4fdb-8793-0ba525b4d4b0",
+  "name": "Vivo T3 5G (8GB/128GB, Cosmic Blue)",
+  "price": 17999,
+  "old_sale": 17999,
+  "new_sale": 14899
+ },
+ {
+  "id": "752a94f2-d3ef-42c3-a8b4-b8d76176c719",
+  "name": "Redmi 13C 5G (4GB/128GB, Starlight Black)",
+  "price": 9999,
+  "old_sale": 9999,
+  "new_sale": 9059
+ },
+ {
+  "id": "4ff47002-ae4a-4824-87bb-be007cba8f23",
+  "name": "POCO X6 Pro 5G (8GB/256GB, Yellow)",
+  "price": 21999,
+  "old_sale": 21999,
+  "new_sale": 18799
+ },
+ {
+  "id": "c876b756-eda3-4037-8e41-5eb9f75a163a",
+  "name": "Redmi Note 13 5G (6GB/128GB, Arctic White)",
+  "price": 15999,
+  "old_sale": 15999,
+  "new_sale": 13199
+ },
+ {
+  "id": "eff710a0-84d0-457c-a661-3249844c80b1",
+  "name": "realme Buds T300 TWS Earbuds",
+  "price": 2199,
+  "old_sale": 2199,
+  "new_sale": 1969
+ },
+ {
+  "id": "87eb3d7b-a061-4c8e-bec1-6833f462bbea",
+  "name": "Vivo V30 5G (8GB/256GB, Andaman Blue)",
+  "price": 33999,
+  "old_sale": 33999,
+  "new_sale": 31299
+ },
+ {
+  "id": "10c951b9-d492-4f62-b98b-be3dd5042189",
+  "name": "OnePlus 12 5G (12GB/256GB, Silky Black)",
+  "price": 62999,
+  "old_sale": 62999,
+  "new_sale": 48099
+ },
+ {
+  "id": "5610072e-3709-4a9f-8b8a-61863a7d6192",
+  "name": "Anker PowerCore 20000mAh Power Bank",
+  "price": 2999,
+  "old_sale": 2999,
+  "new_sale": 2289
+ },
+ {
+  "id": "175128e6-6c87-4b98-bc18-4a19d141a5b1",
+  "name": "Samsung 25W Super Fast Charger (USB-C)",
+  "price": 1199,
+  "old_sale": 1199,
+  "new_sale": 909
+ },
+ {
+  "id": "9adbd5ca-fec7-4c2a-8533-88fdcd6f34b3",
+  "name": "JBL Flip 6 Portable Bluetooth Speaker",
+  "price": 8999,
+  "old_sale": 8999,
+  "new_sale": 8079
+ },
+ {
+  "id": "7fc54124-5bc6-4438-8f44-8981492a4a6d",
+  "name": "Sony WH-1000XM5 Wireless Noise Cancelling Headphones",
+  "price": 26990,
+  "old_sale": 26990,
+  "new_sale": 21799
+ },
+ {
+  "id": "7002286e-34b4-42ef-801a-72a5c9b682ce",
+  "name": "Apple iPhone 12 (64GB, Blue)",
+  "price": 24999,
+  "old_sale": 24999,
+  "new_sale": 22999
+ },
+ {
+  "id": "b2f701bf-22f4-4cd9-85f9-c03677b011bf",
+  "name": "Samsung Galaxy A35 5G (8GB/128GB, Awesome Iceblue)",
+  "price": 24999,
+  "old_sale": 24999,
+  "new_sale": 22199
+ },
+ {
+  "id": "eb82d64d-40b2-457b-ba15-0f9621dc6d91",
+  "name": "OPPO Reno11 5G (8GB/128GB, Wave Green)",
+  "price": 26999,
+  "old_sale": 26999,
+  "new_sale": 24199
+ },
+ {
+  "id": "f2554035-05be-46d8-9b64-2cca57ce90e2",
+  "name": "JBL Tune 770NC Wireless Headphones",
+  "price": 5499,
+  "old_sale": 5499,
+  "new_sale": 5089
+ },
+ {
+  "id": "09eca1ca-7bfe-4822-a673-c5842756a556",
+  "name": "Samsung Galaxy Watch6 Classic 47mm",
+  "price": 21999,
+  "old_sale": 21999,
+  "new_sale": 18999
+ },
+ {
+  "id": "dc15a221-4106-452c-8a0d-3b0c40255eff",
+  "name": "Fire-Boltt Ninja Call Pro Plus Smartwatch",
+  "price": 1299,
+  "old_sale": 1299,
+  "new_sale": 1159
+ },
+ {
+  "id": "29e99b6b-0067-4a24-9606-f438eb495b41",
+  "name": "Apple iPhone 15 Pro (256GB, Natural Titanium)",
+  "price": 127900,
+  "old_sale": 127900,
+  "new_sale": 98999
+ },
+ {
+  "id": "5e630141-8e2c-4f96-a10c-10d46c158fdd",
+  "name": "OnePlus Nord Buds 2 TWS Earbuds",
+  "price": 2299,
+  "old_sale": 2299,
+  "new_sale": 1779
+ },
+ {
+  "id": "1c35b690-0a9f-4a5c-aca9-9bb203530cdb",
+  "name": "realme 12 Pro+ 5G (8GB/256GB, Submarine Blue)",
+  "price": 29999,
+  "old_sale": 29999,
+  "new_sale": 27799
+ },
+ {
+  "id": "f6c98824-2684-4415-af59-f2279f730a08",
+  "name": "Apple AirPods (3rd Gen)",
+  "price": 16999,
+  "old_sale": 16999,
+  "new_sale": 14799
+ },
+ {
+  "id": "5d5d8a9a-11cf-4f07-971c-2baecb1e1765",
+  "name": "Samsung Galaxy S24 Ultra 5G (12GB/256GB, Titanium Gray)",
+  "price": 109999,
+  "old_sale": 109999,
+  "new_sale": 93399
+ },
+ {
+  "id": "27f688c9-fb1d-4f5d-9676-2c3532c1e710",
+  "name": "Xiaomi 14 Civi 5G (8GB/256GB, Shadow Black)",
+  "price": 39999,
+  "old_sale": 39999,
+  "new_sale": 31999
+ },
+ {
+  "id": "831144c0-d4d2-4eba-b28d-a1bbd5423b1a",
+  "name": "Samsung T7 Shield 1TB Portable SSD",
+  "price": 9999,
+  "old_sale": 9999,
+  "new_sale": 7709
+ },
+ {
+  "id": "3cfa86d1-9d57-4c45-940f-41ba700fcddb",
+  "name": "Apple 20W USB-C Power Adapter",
+  "price": 1599,
+  "old_sale": 1599,
+  "new_sale": 1319
+ },
+ {
+  "id": "a0beaaf6-bf39-43fa-98f1-a50771d472f3",
+  "name": "Redmi Note 13 Pro+ 5G (8GB/256GB, Fusion Purple)",
+  "price": 29999,
+  "old_sale": 29999,
+  "new_sale": 25799
+ },
+ {
+  "id": "ffc78157-b347-43dd-a67f-dc1ec61d143a",
+  "name": "Apple iPhone 16 (128GB, Black)",
+  "price": 74900,
+  "old_sale": 74900,
+  "new_sale": 62699
+ },
+ {
+  "id": "51df9a9a-a87c-4828-b11b-af5134038f33",
+  "name": "Samsung Galaxy A55 5G (8GB/128GB, Awesome Navy)",
+  "price": 29999,
+  "old_sale": 29999,
+  "new_sale": 25599
+ },
+ {
+  "id": "779fe80a-5516-4f4d-b836-91ccd7da9434",
+  "name": "boAt Airdopes 141 TWS Earbuds",
+  "price": 1099,
+  "old_sale": 1099,
+  "new_sale": 849
+ },
+ {
+  "id": "a2160576-f402-4f54-a511-99d9d02538dc",
+  "name": "OnePlus 11 5G (8GB/128GB, Titan Black)",
+  "price": 31999,
+  "old_sale": 31999,
+  "new_sale": 25099
+ },
+ {
+  "id": "4a133ee6-f4f9-4290-87aa-51638d030039",
+  "name": "Apple iPhone 16 Pro Max (256GB, Desert Titanium)",
+  "price": 139900,
+  "old_sale": 139900,
+  "new_sale": 107699
+ },
+ {
+  "id": "03285d3f-5de1-44ac-801b-965c583921f3",
+  "name": "Apple iPhone 13 (128GB, Starlight)",
+  "price": 38500,
+  "old_sale": 38500,
+  "new_sale": 30099
+ },
+ {
+  "id": "3065e35c-1fe7-4fce-93fa-bde89f951841",
+  "name": "Apple iPhone 15 (128GB, Blue)",
+  "price": 32000,
+  "old_sale": 32000,
+  "new_sale": 25699
+ },
+ {
+  "id": "52deae72-153a-437b-8768-811bc65622ef",
+  "name": "Noise ColorFit Pulse Smartwatch",
+  "price": 1799,
+  "old_sale": 1799,
+  "new_sale": 1379
+ },
+ {
+  "id": "4abe1238-8a09-4626-b1c0-9691131a3ebd",
+  "name": "boAt Rockerz 450 Bluetooth Headphones",
+  "price": 1499,
+  "old_sale": 1499,
+  "new_sale": 1229
+ },
+ {
+  "id": "de3cc543-63c0-43b3-b808-81eafdc14d98",
+  "name": "TP-Link Archer C6 AC1200 Router",
+  "price": 2199,
+  "old_sale": 2199,
+  "new_sale": 1949
+ },
+ {
+  "id": "35a216e9-b3e6-46a7-8cbc-b0523aaa002f",
+  "name": "Portronics Pure Sound Soundbar",
+  "price": 2499,
+  "old_sale": 2499,
+  "new_sale": 2129
+ },
+ {
+  "id": "17622b1b-e47b-4f50-b3fc-cd2364ef559e",
+  "name": "Mi 10000mAh Power Bank 3i",
+  "price": 1199,
+  "old_sale": 1199,
+  "new_sale": 939
+ },
+ {
+  "id": "60016cd3-290d-4020-989b-39272a6f7171",
+  "name": "Logitech M221 Silent Wireless Mouse",
+  "price": 599,
+  "old_sale": 599,
+  "new_sale": 509
+ },
+ {
+  "id": "afc23a9c-a891-450b-af47-b96261bb2e20",
+  "name": "Anker 20W USB-C Fast Charger",
+  "price": 1299,
+  "old_sale": 1299,
+  "new_sale": 1189
+ },
+ {
+  "id": "0b750ad5-07a1-42a2-a721-ad23664d5090",
+  "name": "Redmi 12 5G (8GB/256GB)",
+  "price": 12999,
+  "old_sale": 12999,
+  "new_sale": 10599
+ }
+]

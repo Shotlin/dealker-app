@@ -1,0 +1,126 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"><style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#E9ECF3;color:#111;padding:36px 28px}
+.row{display:flex;gap:34px;justify-content:center}
+.cap{font-weight:800;font-size:15px;margin:0 0 12px 6px;color:#222}.cap small{display:block;font-weight:500;color:#667;font-size:12px;margin-top:2px}
+.phone{width:390px;height:844px;background:#fff;border-radius:44px;border:10px solid #14161c;overflow:hidden;position:relative;box-shadow:0 30px 60px rgba(20,22,40,.25)}
+.status{height:46px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-weight:700;font-size:15px}
+.scroll{position:absolute;top:46px;left:0;right:0;bottom:0;overflow:hidden}
+.yel{background:#FFD60A;padding:10px 16px 16px}
+.hdr{display:flex;justify-content:space-between;align-items:center}.hdr b{font-size:22px;font-weight:800}.hdr span{font-size:12px;color:#5a4a00}
+.search{margin-top:10px;background:#fff;border:2px solid #111;border-radius:12px;padding:10px 12px;font-size:13px;color:#555}
+.sec{background:#fff;margin:10px 8px;border-radius:18px;padding:14px 0 16px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;padding:0 16px}.sechead b{font-size:19px;font-weight:800}.sechead a{font-size:12.5px;font-weight:800;color:#2B4EFF}
+.sub{padding:3px 16px 0;font-size:12px;color:#7a8190}
+.vrail{display:flex;gap:11px;padding:14px 16px 2px;overflow:hidden}
+.vcard{flex:0 0 142px;border:1px solid #E7EAF2;border-radius:18px;padding:13px 12px 12px;text-align:left;background:linear-gradient(#fff,#F7F9FF)}
+.vtop{position:relative;width:58px}.av{border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;border:3px solid #fff;box-shadow:0 2px 8px rgba(30,40,90,.18)}
+.tick{position:absolute;right:-6px;bottom:-1px;width:20px;height:20px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
+.vname{margin-top:10px;font-weight:800;font-size:13.5px;line-height:1.2}.vown{font-size:11px;color:#7a8190;margin-top:2px}
+.vmeta{display:flex;align-items:center;gap:5px;margin-top:8px;font-size:10.5px;font-weight:700;color:#333;white-space:nowrap}.vmeta i{width:3px;height:3px;border-radius:50%;background:#bbb}
+.vcity{font-size:11px;color:#6b7280;margin-top:5px}
+.fol{margin-top:11px;width:100%;border:1.5px solid #2B4EFF;color:#2B4EFF;background:#fff;border-radius:10px;padding:7px 0;font-weight:800;font-size:12px;font-family:inherit}
+.fol.on{background:#EEF1FF;border-color:#EEF1FF;color:#2B4EFF}
+.peek{flex:0 0 40px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px}
+.pc{background:#fff;border:1px solid #EEF0F5;border-radius:16px;padding:10px;text-align:left}
+.pimg{height:118px;border-radius:12px;background:#F6F7FA;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}.pimg img{max-width:88%;max-height:88%;mix-blend-mode:multiply}
+.plus{position:absolute;right:6px;bottom:6px;width:30px;height:30px;border:1.6px solid #2B4EFF;border-radius:9px;color:#2B4EFF;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;line-height:1}
+.pn{margin-top:8px;font-size:12.5px;font-weight:800;line-height:1.25;min-height:31px}.pv{font-size:10.5px;color:#7a8190;margin-top:1px}
+.pp{display:flex;align-items:baseline;gap:5px;margin-top:6px}.pp b{font-size:15px;font-weight:800}.pp s{font-size:10.5px;color:#9aa}.pp em{font-style:normal;font-size:9.5px;font-weight:800;color:#E8175D;background:#FFE9F0;border-radius:6px;padding:2px 5px}
+.cover{height:150px;background:linear-gradient(135deg,#1c2b6b,#2B4EFF 60%,#6B8CFF);position:relative;overflow:hidden}
+.cover:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 20%,rgba(255,255,255,.28),transparent 45%)}
+.cover .ph{position:absolute;right:20px;top:24px;height:150px;width:auto;opacity:.97;filter:drop-shadow(0 10px 14px rgba(0,0,0,.3))}
+.back{position:absolute;left:14px;top:12px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-weight:800;z-index:2}
+.share{left:auto;right:14px}
+.pbody{padding:0 16px;margin-top:-34px;position:relative;z-index:2}
+.pbody .av{border-width:4px}
+.titlerow{display:flex;justify-content:space-between;align-items:flex-end}
+.fbtn{background:#2B4EFF;color:#fff;border:0;border-radius:12px;padding:10px 20px;font-weight:800;font-size:13px;font-family:inherit;box-shadow:0 6px 14px rgba(43,78,255,.28)}
+.sname{font-size:21px;font-weight:800;margin-top:10px;display:flex;align-items:center;gap:6px}.sname .tick{position:static;width:20px;height:20px}
+.sown{font-size:12.5px;color:#6b7280;margin-top:2px}
+.addr{margin-top:9px;font-size:12.5px;color:#4b5563;display:flex;gap:6px;line-height:1.35}
+.stats{display:flex;margin:14px 0 4px;border:1px solid #EEF0F5;border-radius:16px;background:#FAFBFF}
+.stats div{flex:1;text-align:center;padding:11px 0;border-right:1px solid #EEF0F5}.stats div:last-child{border:0}.stats b{display:block;font-size:16px;font-weight:800}.stats span{font-size:10.5px;color:#7a8190}
+.chips{display:flex;gap:8px;padding:12px 16px 4px;overflow:hidden}
+.chip{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:#F2F4F8;font-size:12.5px;font-weight:700;color:#4b5563;display:flex;gap:6px;align-items:center}
+.chip.on{background:#111;color:#fff}.chip i{font-style:normal;font-size:10.5px;opacity:.7}
+.h2{padding:12px 16px 8px;font-weight:800;font-size:16px;display:flex;justify-content:space-between;align-items:baseline}.h2 span{font-size:12px;color:#7a8190;font-weight:600}
+.tabs{display:flex;gap:22px;padding:0 16px;border-bottom:1px solid #EEF0F5;margin-top:10px}.tabs div{padding:10px 0;font-weight:700;font-size:13.5px;color:#7a8190}.tabs .on{color:#111;border-bottom:3px solid #2B4EFF}
+.catrow{display:flex;gap:9px;padding:14px 16px 4px;overflow:hidden}
+.cat{flex:0 0 70px;text-align:center}.cat .t{height:70px;border-radius:18px;background:#F2F3F6;display:flex;align-items:center;justify-content:center}.cat.on .t{background:#DDF3E9}.cat img{width:54px;height:54px;object-fit:contain}.cat span{display:block;font-size:11.5px;margin-top:5px;font-weight:600;color:#8a8f98}.cat.on span{color:#0E7C66;font-weight:800}
+.deal{margin:12px 16px 0;border-radius:18px;padding:14px;background:linear-gradient(120deg,#FFF3C4,#FFE184);display:flex;align-items:center;gap:10px}.deal b{font-size:15px;font-weight:800}.deal p{font-size:11.5px;color:#6b5a00;margin-top:2px}.deal img{height:70px;margin-left:auto}
+.vl{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid #F0F2F7;align-items:center}.vl .mid{flex:1}.vl b{font-size:14px;font-weight:800}.vl p{font-size:11.5px;color:#7a8190;margin-top:2px}.vl .st{font-size:11px;font-weight:700;margin-top:4px;color:#333}
+.vl .fol{width:auto;margin:0;padding:7px 14px}
+.srch{margin:6px 16px 4px;background:#F2F4F8;border-radius:12px;padding:11px 14px;font-size:13px;color:#8a8f98}
+.nav{position:absolute;bottom:0;left:0;right:0;height:64px;background:#fff;border-top:1px solid #EEF0F5;display:flex;justify-content:space-around;align-items:center;font-size:10.5px;font-weight:700;color:#8a8f98}.nav .on{color:#E8175D}
+</style>
+<div class="row">
+<div><div class="cap">1 · Home — “Shops you can trust”<small>Swipe right → left. Tap a shop to open its profile.</small></div><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scroll">
+<div class="yel"><div class="hdr"><div><b>⚡ 30 minutes</b><br><span>Home · Bengaluru</span></div><div style="width:38px;height:38px;border:2px solid #111;border-radius:50%"></div></div><div class="search">🔍 Search for “iPhone 15”</div></div>
+<div class="sec"><div class="sechead"><b>Shops you can trust</b><a>See all ›</a></div><div class="sub">Verified sellers near you</div>
+<div class="vrail"><div class="vcard">
+      <div class="vtop"><div class="av" style="width:58px;height:58px;font-size:19px;background:linear-gradient(135deg,#2B4EFF,#6B8CFF)">TN</div><svg class="tick" viewBox="0 0 24 24"><path fill="#2B4EFF" d="M12 1l2.6 2 3.2-.2 1.2 3 2.7 1.8-.8 3.1.8 3.1-2.7 1.8-1.2 3-3.2-.2L12 23l-2.6-2-3.2.2-1.2-3L2.3 16.4l.8-3.1-.8-3.1L5 8.4l1.2-3 3.2.2z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8 12.3l2.7 2.7L16.2 9.5"/></svg></div>
+      <div class="vname">TechNest Retail</div><div class="vown">by Rahul Mehta</div>
+      <div class="vmeta"><span>★ 4.8</span><i></i><span>128 items</span></div>
+      <div class="vcity">📍 Bengaluru</div>
+      <button class="fol">+ Follow</button></div><div class="vcard">
+      <div class="vtop"><div class="av" style="width:58px;height:58px;font-size:19px;background:linear-gradient(135deg,#E8175D,#FF7AA2)">SM</div><svg class="tick" viewBox="0 0 24 24"><path fill="#2B4EFF" d="M12 1l2.6 2 3.2-.2 1.2 3 2.7 1.8-.8 3.1.8 3.1-2.7 1.8-1.2 3-3.2-.2L12 23l-2.6-2-3.2.2-1.2-3L2.3 16.4l.8-3.1-.8-3.1L5 8.4l1.2-3 3.2.2z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8 12.3l2.7 2.7L16.2 9.5"/></svg></div>
+      <div class="vname">Sharma Mobile Dealers</div><div class="vown">by Anil Sharma</div>
+      <div class="vmeta"><span>★ 4.6</span><i></i><span>86 items</span></div>
+      <div class="vcity">📍 Kolkata</div>
+      <button class="fol on">Following</button></div><div class="vcard">
+      <div class="vtop"><div class="av" style="width:58px;height:58px;font-size:19px;background:linear-gradient(135deg,#0E9F6E,#5FD3A5)">MT</div><svg class="tick" viewBox="0 0 24 24"><path fill="#2B4EFF" d="M12 1l2.6 2 3.2-.2 1.2 3 2.7 1.8-.8 3.1.8 3.1-2.7 1.8-1.2 3-3.2-.2L12 23l-2.6-2-3.2.2-1.2-3L2.3 16.4l.8-3.1-.8-3.1L5 8.4l1.2-3 3.2.2z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8 12.3l2.7 2.7L16.2 9.5"/></svg></div>
+      <div class="vname">Metro Telecom</div><div class="vown">by Vikram Singh</div>
+      <div class="vmeta"><span>★ 4.7</span><i></i><span>64 items</span></div>
+      <div class="vcity">📍 New Delhi</div>
+      <button class="fol">+ Follow</button></div><div class="peek"></div></div></div>
+<div class="sec"><div class="sechead"><b>Crazy deals for gadget needs</b></div><div class="grid2" style="margin-top:12px"><div class="pc"><div class="pimg"><img src="https://api.dealker.agnixstudio.in/uploads/products/sony-wh-1000xm5-wireless-noise-cancelling-headphones.jpg"><span class="plus">+</span></div>
+      <div class="pn">Sony WH-1000XM5</div><div class="pv">Noise cancelling</div>
+      <div class="pp"><b>₹22,990</b><s>₹26,990</s><em>15% OFF</em></div></div><div class="pc"><div class="pimg"><img src="https://api.dealker.agnixstudio.in/uploads/products/apple-iphone-16-128gb-black.jpg"><span class="plus">+</span></div>
+      <div class="pn">Apple iPhone 16 (128GB)</div><div class="pv">128GB | Black</div>
+      <div class="pp"><b>₹69,900</b><s>₹74,900</s><em>7% OFF</em></div></div></div></div>
+</div><div class="nav"><span class="on">Home</span><span>Categories</span><span>Auction</span><span>Order</span></div></div></div>
+<div><div class="cap">2 · Shop profile<small>Photo/cover, name, owner, address, stats, category chips, products.</small></div><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scroll">
+<div class="cover"><div class="back">‹</div><div class="back share">⤴</div><img class="ph" src="https://res.cloudinary.com/grl0syfs/image/upload/dpr_auto,f_auto,q_auto/v1792566779/dealker/banners/ubarzhd34d7pchfutd5y?_a=BAMAOGfk0"></div>
+<div class="pbody"><div class="titlerow"><div class="av" style="width:76px;height:76px;font-size:26px;background:linear-gradient(135deg,#2B4EFF,#6B8CFF)">TN</div><button class="fbtn">+ Follow</button></div>
+<div class="sname">TechNest Retail <svg class="tick" viewBox="0 0 24 24"><path fill="#2B4EFF" d="M12 1l2.6 2 3.2-.2 1.2 3 2.7 1.8-.8 3.1.8 3.1-2.7 1.8-1.2 3-3.2-.2L12 23l-2.6-2-3.2.2-1.2-3L2.3 16.4l.8-3.1-.8-3.1L5 8.4l1.2-3 3.2.2z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8 12.3l2.7 2.7L16.2 9.5"/></svg></div><div class="sown">by Rahul Mehta · Member since 2024</div>
+<div class="addr">📍 <span>CG Road, Navrangpura, Bengaluru, Karnataka 560001</span></div>
+<div class="stats"><div><b>128</b><span>Products</span></div><div><b>2.4K</b><span>Followers</span></div><div><b>4.8 ★</b><span>1.2K reviews</span></div></div></div>
+<div class="tabs"><div class="on">Products</div><div>Deals</div><div>About</div></div>
+<div class="chips"><div class="chip on">All <i>128</i></div><div class="chip">Mobiles <i>46</i></div><div class="chip">Headphones <i>18</i></div><div class="chip">Watches <i>9</i></div></div>
+<div class="h2">All products <span>Sort ⌄</span></div>
+<div class="grid2"><div class="pc"><div class="pimg"><img src="https://api.dealker.agnixstudio.in/uploads/products/samsung-galaxy-s24-ultra-5g-12gb-256gb-titanium-gray.jpg"><span class="plus">+</span></div>
+      <div class="pn">Samsung Galaxy S24 Ultra 5G</div><div class="pv">12GB | 256GB</div>
+      <div class="pp"><b>₹96,999</b><s>₹109,999</s><em>12% OFF</em></div></div><div class="pc"><div class="pimg"><img src="https://api.dealker.agnixstudio.in/uploads/products/apple-iphone-16-128gb-black.jpg"><span class="plus">+</span></div>
+      <div class="pn">Apple iPhone 16 (128GB)</div><div class="pv">128GB | Black</div>
+      <div class="pp"><b>₹69,900</b><s>₹74,900</s><em>7% OFF</em></div></div><div class="pc"><div class="pimg"><img src="https://api.dealker.agnixstudio.in/uploads/products/oneplus-12-5g-12gb-256gb-silky-black.jpg"><span class="plus">+</span></div>
+      <div class="pn">OnePlus 12 5G</div><div class="pv">12GB | 256GB</div>
+      <div class="pp"><b>₹54,999</b><s>₹62,999</s><em>13% OFF</em></div></div><div class="pc"><div class="pimg"><img src="https://api.dealker.agnixstudio.in/uploads/products/sony-wh-1000xm5-wireless-noise-cancelling-headphones.jpg"><span class="plus">+</span></div>
+      <div class="pn">Sony WH-1000XM5</div><div class="pv">Noise cancelling</div>
+      <div class="pp"><b>₹22,990</b><s>₹26,990</s><em>15% OFF</em></div></div></div>
+</div></div></div>
+<div><div class="cap">3 · Shop → Deals<small>Tap a category (Mobiles) → its deals open directly.</small></div><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scroll">
+<div class="cover" style="height:96px"><div class="back">‹</div></div>
+<div class="pbody" style="margin-top:-26px"><div class="titlerow"><div class="av" style="width:56px;height:56px;font-size:19px;background:linear-gradient(135deg,#2B4EFF,#6B8CFF)">TN</div><button class="fbtn" style="background:#EEF1FF;color:#2B4EFF;box-shadow:none">✓ Following</button></div>
+<div class="sname" style="font-size:18px">TechNest Retail <svg class="tick" viewBox="0 0 24 24"><path fill="#2B4EFF" d="M12 1l2.6 2 3.2-.2 1.2 3 2.7 1.8-.8 3.1.8 3.1-2.7 1.8-1.2 3-3.2-.2L12 23l-2.6-2-3.2.2-1.2-3L2.3 16.4l.8-3.1-.8-3.1L5 8.4l1.2-3 3.2.2z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8 12.3l2.7 2.7L16.2 9.5"/></svg></div></div>
+<div class="tabs"><div>Products</div><div class="on">Deals</div><div>About</div></div>
+<div class="deal"><div><b>Weekend gadget deals</b><p>Up to 24% off from this shop</p></div><img src="https://res.cloudinary.com/grl0syfs/image/upload/dpr_auto,f_auto,q_auto/v1792566774/dealker/banners/gdvpzoyxbutasymeb2zj?_a=BAMAOGfk0"></div>
+<div class="catrow"><div class="cat on"><div class="t"><img src="https://res.cloudinary.com/grl0syfs/image/upload/dpr_auto,f_auto,q_auto/v1792566760/dealker/categories/d7hljot23bcaauaqbeax?_a=BAMAOGfk0"></div><span>Mobiles</span></div><div class="cat"><div class="t"><img src="https://res.cloudinary.com/grl0syfs/image/upload/dpr_auto,f_auto,q_auto/v1792566758/dealker/categories/damb1c1pedfdrlphcqol?_a=BAMAOGfk0"></div><span>Headphones</span></div><div class="cat"><div class="t"><img src="https://res.cloudinary.com/grl0syfs/image/upload/dpr_auto,f_auto,q_auto/v1792566764/dealker/categories/on8w3dntxhyyhwmbvkcq?_a=BAMAOGfk0"></div><span>Watches</span></div><div class="cat"><div class="t"><img src="https://res.cloudinary.com/grl0syfs/image/upload/dpr_auto,f_auto,q_auto/v1792566761/dealker/categories/ew23kggg0xhrxfccl9sf?_a=BAMAOGfk0"></div><span>Chargers</span></div></div>
+<div class="h2">Mobiles <span>46 deals</span></div>
+<div class="grid2"><div class="pc"><div class="pimg"><img src="https://api.dealker.agnixstudio.in/uploads/products/samsung-galaxy-s24-ultra-5g-12gb-256gb-titanium-gray.jpg"><span class="plus">+</span></div>
+      <div class="pn">Samsung Galaxy S24 Ultra 5G</div><div class="pv">12GB | 256GB</div>
+      <div class="pp"><b>₹96,999</b><s>₹109,999</s><em>12% OFF</em></div></div><div class="pc"><div class="pimg"><img src="https://api.dealker.agnixstudio.in/uploads/products/apple-iphone-16-128gb-black.jpg"><span class="plus">+</span></div>
+      <div class="pn">Apple iPhone 16 (128GB)</div><div class="pv">128GB | Black</div>
+      <div class="pp"><b>₹69,900</b><s>₹74,900</s><em>7% OFF</em></div></div><div class="pc"><div class="pimg"><img src="https://api.dealker.agnixstudio.in/uploads/products/oneplus-12-5g-12gb-256gb-silky-black.jpg"><span class="plus">+</span></div>
+      <div class="pn">OnePlus 12 5G</div><div class="pv">12GB | 256GB</div>
+      <div class="pp"><b>₹54,999</b><s>₹62,999</s><em>13% OFF</em></div></div><div class="pc"><div class="pimg"><img src="https://api.dealker.agnixstudio.in/uploads/products/samsung-galaxy-s24-ultra-5g-12gb-256gb-titanium-gray.jpg"><span class="plus">+</span></div>
+      <div class="pn">Samsung Galaxy S24 Ultra 5G</div><div class="pv">12GB | 256GB</div>
+      <div class="pp"><b>₹96,999</b><s>₹109,999</s><em>12% OFF</em></div></div></div>
+</div></div></div>
+<div><div class="cap">4 · All shops (See all)<small>Search, follow, filters.</small></div><div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="scroll">
+<div style="padding:8px 16px 4px;display:flex;align-items:center;gap:12px"><div class="back" style="position:static;background:#F2F4F8">‹</div><b style="font-size:20px;font-weight:800">Shops you can trust</b></div>
+<div class="srch">🔍 Search shops</div>
+<div class="chips"><div class="chip on">All</div><div class="chip">Following</div><div class="chip">Near me</div><div class="chip">Top rated</div></div>
+<div class="vl"><div class="av" style="width:52px;height:52px;font-size:17px;background:linear-gradient(135deg,#2B4EFF,#6B8CFF)">TN</div><div class="mid"><b>TechNest Retail <svg class="tick" viewBox="0 0 24 24"><path fill="#2B4EFF" d="M12 1l2.6 2 3.2-.2 1.2 3 2.7 1.8-.8 3.1.8 3.1-2.7 1.8-1.2 3-3.2-.2L12 23l-2.6-2-3.2.2-1.2-3L2.3 16.4l.8-3.1-.8-3.1L5 8.4l1.2-3 3.2.2z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8 12.3l2.7 2.7L16.2 9.5"/></svg></b><p>by Rahul Mehta · Bengaluru</p><div class="st">★ 4.8 &nbsp;·&nbsp; 128 products</div></div><button class="fol">+ Follow</button></div><div class="vl"><div class="av" style="width:52px;height:52px;font-size:17px;background:linear-gradient(135deg,#E8175D,#FF7AA2)">SM</div><div class="mid"><b>Sharma Mobile Dealers <svg class="tick" viewBox="0 0 24 24"><path fill="#2B4EFF" d="M12 1l2.6 2 3.2-.2 1.2 3 2.7 1.8-.8 3.1.8 3.1-2.7 1.8-1.2 3-3.2-.2L12 23l-2.6-2-3.2.2-1.2-3L2.3 16.4l.8-3.1-.8-3.1L5 8.4l1.2-3 3.2.2z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8 12.3l2.7 2.7L16.2 9.5"/></svg></b><p>by Anil Sharma · Kolkata</p><div class="st">★ 4.6 &nbsp;·&nbsp; 86 products</div></div><button class="fol on">Following</button></div><div class="vl"><div class="av" style="width:52px;height:52px;font-size:17px;background:linear-gradient(135deg,#0E9F6E,#5FD3A5)">MT</div><div class="mid"><b>Metro Telecom <svg class="tick" viewBox="0 0 24 24"><path fill="#2B4EFF" d="M12 1l2.6 2 3.2-.2 1.2 3 2.7 1.8-.8 3.1.8 3.1-2.7 1.8-1.2 3-3.2-.2L12 23l-2.6-2-3.2.2-1.2-3L2.3 16.4l.8-3.1-.8-3.1L5 8.4l1.2-3 3.2.2z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8 12.3l2.7 2.7L16.2 9.5"/></svg></b><p>by Vikram Singh · New Delhi</p><div class="st">★ 4.7 &nbsp;·&nbsp; 64 products</div></div><button class="fol">+ Follow</button></div><div class="vl"><div class="av" style="width:52px;height:52px;font-size:17px;background:linear-gradient(135deg,#F59E0B,#FFD27A)">CM</div><div class="mid"><b>CityMobiles </b><p>by Pooja Das · Siliguri</p><div class="st">★ 4.5 &nbsp;·&nbsp; 41 products</div></div><button class="fol">+ Follow</button></div><div class="vl"><div class="av" style="width:52px;height:52px;font-size:17px;background:linear-gradient(135deg,#7C3AED,#B79BFF)">GG</div><div class="mid"><b>Gadget Galaxy <svg class="tick" viewBox="0 0 24 24"><path fill="#2B4EFF" d="M12 1l2.6 2 3.2-.2 1.2 3 2.7 1.8-.8 3.1.8 3.1-2.7 1.8-1.2 3-3.2-.2L12 23l-2.6-2-3.2.2-1.2-3L2.3 16.4l.8-3.1-.8-3.1L5 8.4l1.2-3 3.2.2z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8 12.3l2.7 2.7L16.2 9.5"/></svg></b><p>by Imran Khan · Hyderabad</p><div class="st">★ 4.4 &nbsp;·&nbsp; 52 products</div></div><button class="fol">+ Follow</button></div>
+</div></div></div>
+</div>
