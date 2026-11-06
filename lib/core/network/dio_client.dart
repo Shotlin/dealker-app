@@ -20,6 +20,20 @@ import 'package:dealker_app/core/storage/secure_storage_service.dart';
 import 'package:dealker_app/core/network/storefront_token_interceptor.dart';
 import 'package:dealker_app/features/auth/presentation/providers/auth_notifier.dart';
 
+/// Every request is labelled `application/json`, and the server refuses an empty JSON body
+/// ("Body cannot be empty when content-type is set to 'application/json'"). Action calls such as
+/// POST /repairs/:id/pay/razorpay/order carry no data, so send `{}` instead of nothing.
+class EmptyJsonBodyInterceptor extends Interceptor {
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    final String m = options.method.toUpperCase();
+    if (options.data == null && (m == 'POST' || m == 'PUT' || m == 'PATCH')) {
+      options.data = <String, dynamic>{};
+    }
+    handler.next(options);
+  }
+}
+
 class DioClient {
   DioClient._();
 
@@ -40,6 +54,7 @@ class DioClient {
     );
 
     dio.interceptors.addAll(<Interceptor>[
+      EmptyJsonBodyInterceptor(),
       LoadingActivityInterceptor(ref.read(networkActivityProvider.notifier)),
       ConnectivityInterceptor(
         NetworkMonitor(),

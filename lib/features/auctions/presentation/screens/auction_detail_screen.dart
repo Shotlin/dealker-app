@@ -16,14 +16,20 @@ import 'package:dealker_app/features/auth/presentation/providers/auth_gate_contr
 import 'package:dealker_app/features/auctions/presentation/widgets/auction_checkout_sheet.dart';
 import 'package:dealker_app/features/auctions/presentation/widgets/auction_media_gallery.dart';
 import 'package:dealker_app/features/home/presentation/widgets/dealer_blocks.dart';
+import 'package:dealker_app/features/payments/presentation/providers/payment_provider.dart';
+import 'package:dealker_app/features/payments/presentation/service/razorpay_service.dart';
+import 'package:dealker_app/features/wallet/domain/repositories/wallet_repository.dart';
+import 'package:dealker_app/features/wallet/presentation/providers/wallet_provider.dart';
+import 'package:dealker_app/routing/app_router.dart' show currentUserProvider;
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:dealker_app/routing/route_names.dart';
 import 'package:dealker_app/shared/widgets/web_service_frame.dart';
 
-const Color _ink = Color(0xFF1B1B4B);
-const Color _accent = Color(0xFF4F3FE0);
+const Color _ink = Color(0xFF001F5F);
+const Color _accent = Color(0xFF1558E8);
 const Color _live = Color(0xFFE0262F);
 const Color _good = Color(0xFF1FB454);
-const Color _bg = Color(0xFFF7F5FF);
+const Color _bg = Color(0xFFF3F6FF);
 
 typedef AuctionApiError = ServerError;
 
@@ -121,29 +127,110 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
     }
   }
 
+  Future<double> _walletBalance() async {
+    try {
+      final r = await ref.read(dioClientProvider).get<dynamic>('/wallet');
+      final d = r.data is Map ? (r.data as Map)['data'] : null;
+      return d is Map ? ((d['balance'] as num?) ?? 0).toDouble() : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Pays [amount] through Razorpay into the wallet (existing top-up flow). True when the money landed.
+  Future<bool> _topUpOnline(double amount) async {
+    final service = ref.read(razorpayServiceProvider);
+    final result =
+        await ref.read(walletProvider.notifier).createTopupOrder(amount);
+    if (!mounted) return false;
+    if (!result.isSuccess || result.order == null) {
+      AppToast.show(context, result.failure?.message ?? 'Payment could not start');
+      return false;
+    }
+    final order = result.order!;
+    final user = ref.read(currentUserProvider);
+    final done = Completer<bool>();
+    service
+      ..onSuccess = (PaymentSuccessResponse r) async {
+        final ok = r.paymentId != null && r.signature != null
+            ? await ref.read(walletProvider.notifier).verifyTopup(
+                  WalletTopupVerifyParams(
+                      paymentId: r.paymentId!,
+                      orderId: order.razorpayOrderId,
+                      signature: r.signature!),
+                )
+            : null;
+        if (!done.isCompleted) done.complete(ok?.isSuccess == true);
+        if (ok != null && !ok.isSuccess && mounted) {
+          AppToast.show(context, ok.failure!.message);
+        }
+      }
+      ..onFailure = (PaymentFailureResponse r) {
+        final m = r.message?.trim();
+        if (mounted) {
+          AppToast.show(context,
+              m == null || m.isEmpty ? 'Payment cancelled or failed.' : m);
+        }
+        if (!done.isCompleted) done.complete(false);
+      }
+      ..onExternalWallet = (_) {};
+    try {
+      service.open(RazorpayOptions(
+        key: order.key,
+        amount: order.amount,
+        razorpayOrderId: order.razorpayOrderId,
+        name: 'Dealker',
+        description: 'Auction registration fee',
+        contact: user?.phone,
+        email: user?.email,
+        prefillName: user?.name,
+        themeColorHex: '#4F3FE0',
+      ));
+    } catch (_) {
+      if (mounted) AppToast.show(context, 'Unable to open Razorpay right now.');
+      return false;
+    }
+    final ok = await done.future;
+    service
+      ..onSuccess = null
+      ..onFailure = null
+      ..onExternalWallet = null;
+    return ok;
+  }
+
   Future<void> _join(Map<String, dynamic> a) async {
     if (!await _needLogin('join this auction') || !mounted) return;
     final num fee = (a['registration_fee'] as num?) ?? 0;
-    final bool agreed = await showModalBottomSheet<bool>(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
-          ),
-          builder: (BuildContext c) => _JoinSheet(
-            fee: fee,
-            policy: '${a['fee_policy'] ?? ''}',
-          ),
-        ) ??
-        false;
-    if (!agreed || !mounted) return;
+    final double balance = fee > 0 ? await _walletBalance() : 0;
+    if (!mounted) return;
+    final String? method = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
+      ),
+      builder: (BuildContext c) => _JoinSheet(
+        fee: fee,
+        balance: balance,
+        policy: '${a['fee_policy'] ?? ''}',
+      ),
+    );
+    if (method == null || !mounted) return;
     await _run(() async {
+      if (fee > 0 && method == 'RAZORPAY') {
+        // Pay only what the wallet is short of (Razorpay needs at least ₹10); the fee is then taken from the wallet.
+        final double need = (fee.toDouble() - balance);
+        if (need > 0) {
+          final double amount = need < 10 ? 10 : need.ceilToDouble();
+          if (!await _topUpOnline(amount)) return;
+        }
+      }
       await ref.read(dioClientProvider).post<dynamic>(
         '/auctions/${widget.auctionId}/register',
         data: <String, dynamic>{'consent': true},
       );
-      if (mounted) AppToast.show(context, 'You have joined this auction');
+      if (mounted) AppToast.show(context, 'You have joined this auction', type: ToastType.success);
     }, walletHint: true);
   }
 
@@ -419,125 +506,34 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
                   ),
                 ),
               SizedBox(height: 14.h),
-              Container(
-                padding: EdgeInsets.all(16.w),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16.r),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      bids > 0 ? 'Current bid' : 'Starting bid',
-                      style: TextStyle(color: Colors.black54, fontSize: 12.sp),
-                    ),
-                    Text(
-                      current.toInrCurrency,
-                      style: TextStyle(
-                        color: _ink,
-                        fontSize: 30.sp,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    SizedBox(height: 8.h),
-                    Row(
-                      children: <Widget>[
-                        _stat('Bids', '$bids'),
-                        _stat('Bidders', '${a['bidder_count'] ?? 0}'),
-                        _stat('Increment',
-                            ((a['increment'] as num?) ?? 0).toInrCurrency),
-                      ],
-                    ),
-                    if (isLive) ...<Widget>[
-                      Divider(height: 22.h),
-                      Text(
-                        'Next minimum bid: ${minNext.toInrCurrency}',
-                        style: TextStyle(
-                          color: _ink,
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                    if ('${a['reserve_status']}' == 'NOT_MET')
-                      Padding(
-                        padding: EdgeInsets.only(top: 6.h),
-                        child: Text(
-                          'Reserve price not met yet',
-                          style: TextStyle(
-                              color: Colors.orange.shade800, fontSize: 12.sp),
-                        ),
-                      ),
-                  ],
-                ),
+              _priceHero(
+                a: a,
+                bids: bids,
+                current: current,
+                isLive: isLive,
+                upcoming: upcoming,
+                left: left,
+                minNext: minNext,
               ),
               if (registered)
-                Container(
-                  margin: EdgeInsets.only(top: 12.h),
-                  padding: EdgeInsets.all(14.w),
-                  decoration: BoxDecoration(
-                    color: winner
-                        ? _good.withValues(alpha: 0.12)
-                        : leading
-                            ? _good.withValues(alpha: 0.12)
-                            : isLive && bids > 0
-                                ? _live.withValues(alpha: 0.08)
-                                : Colors.white,
-                    borderRadius: BorderRadius.circular(14.r),
-                  ),
-                  child: Text(
-                    winner
-                        ? (status == 'AWAITING_PAYMENT'
-                            ? 'You won! Pay ${((my['amount_due'] as num?) ?? 0).toInrCurrency} to complete your purchase.'
-                            : 'You won this auction.')
-                        : leading
-                            ? 'You are the highest bidder (your max ${((my['my_max'] as num?) ?? 0).toInrCurrency}).'
-                            : my['my_max'] != null && isLive
-                                ? 'You have been outbid. Your max was ${((my['my_max'] as num).toInrCurrency)}.'
-                                : 'You are registered as bidder #${my['bidder_no']}.',
-                    style: TextStyle(
-                      color: _ink,
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                _statusCard(
+                  winner: winner,
+                  leading: leading,
+                  isLive: isLive,
+                  bids: bids,
+                  status: status,
+                  my: my,
                 ),
+              if (winner &&
+                  (status == 'AWAITING_PAYMENT' || status == 'SOLD'))
+                _chatCard('${a['title']}'),
               SizedBox(height: 14.h),
-              if ('${a['description'] ?? ''}'.trim().isNotEmpty) ...<Widget>[
-                Text(
-                  'About this item',
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  '${a['description']}',
-                  style: TextStyle(
-                      color: Colors.black87, fontSize: 13.sp, height: 1.4),
-                ),
-                SizedBox(height: 14.h),
-              ],
-              if ('${a['fee_policy'] ?? ''}'.isNotEmpty) ...<Widget>[
-                Text(
-                  'Registration fee',
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  '${a['fee_policy']}',
-                  style: TextStyle(
-                      color: Colors.black87, fontSize: 13.sp, height: 1.4),
-                ),
-                SizedBox(height: 14.h),
-              ],
+              if ('${a['description'] ?? ''}'.trim().isNotEmpty)
+                _infoCard('About this item', '${a['description']}',
+                    'assets/cart/notepad.png'),
+              if ('${a['fee_policy'] ?? ''}'.isNotEmpty)
+                _infoCard('Registration fee', '${a['fee_policy']}',
+                    'assets/auction/fee.png'),
               _BidHistory(auctionId: widget.auctionId),
             ],
           ),
@@ -558,6 +554,344 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
       ],
     );
   }
+
+  Widget _priceHero({
+    required Map<String, dynamic> a,
+    required int bids,
+    required num current,
+    required bool isLive,
+    required bool upcoming,
+    required Duration left,
+    required num minNext,
+  }) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(18.w, 16.h, 14.w, 16.h),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[Color(0xFF001F5F), Color(0xFF123F9E), _accent],
+        ),
+        borderRadius: BorderRadius.circular(24.r),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: _accent.withValues(alpha: 0.30),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      bids > 0 ? 'Current bid' : 'Starting bid',
+                      style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w600),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      current.toInrCurrency,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 34.sp,
+                        fontWeight: FontWeight.w900,
+                        height: 1.1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Image.asset('assets/auction/live.png',
+                  width: 84.w, height: 84.w, fit: BoxFit.contain),
+            ],
+          ),
+          if (isLive || upcoming) ...<Widget>[
+            SizedBox(height: 12.h),
+            Text(
+              upcoming ? 'Starts in' : 'Ends in',
+              style: TextStyle(color: Colors.white70, fontSize: 12.sp),
+            ),
+            SizedBox(height: 6.h),
+            _countdown(left),
+          ],
+          SizedBox(height: 14.h),
+          Container(
+            padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 12.w),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(16.r),
+            ),
+            child: Row(
+              children: <Widget>[
+                _heroStat('Bids', '$bids'),
+                _heroStat('Bidders', '${a['bidder_count'] ?? 0}'),
+                _heroStat('Increment',
+                    ((a['increment'] as num?) ?? 0).toInrCurrency),
+              ],
+            ),
+          ),
+          if (isLive) ...<Widget>[
+            SizedBox(height: 10.h),
+            Row(
+              children: <Widget>[
+                Icon(Icons.trending_up_rounded,
+                    color: const Color(0xFFFFC400), size: 18.sp),
+                SizedBox(width: 6.w),
+                Text(
+                  'Next minimum bid: ${minNext.toInrCurrency}',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if ('${a['reserve_status']}' == 'NOT_MET')
+            Padding(
+              padding: EdgeInsets.only(top: 6.h),
+              child: Text(
+                'Reserve price not met yet',
+                style: TextStyle(
+                    color: const Color(0xFFFFC400), fontSize: 12.sp),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _heroStat(String l, String v) => Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(l, style: TextStyle(color: Colors.white70, fontSize: 11.sp)),
+            Text(
+              v,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _countdown(Duration d) {
+    final Duration t = d.isNegative ? Duration.zero : d;
+    final List<(String, String)> parts = <(String, String)>[
+      (t.inHours.toString().padLeft(2, '0'), 'Hours'),
+      ((t.inMinutes % 60).toString().padLeft(2, '0'), 'Min'),
+      ((t.inSeconds % 60).toString().padLeft(2, '0'), 'Sec'),
+    ];
+    return Row(
+      children: <Widget>[
+        for (int i = 0; i < parts.length; i++) ...<Widget>[
+          if (i > 0)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 5.w),
+              child: Text(':',
+                  style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.w800)),
+            ),
+          Container(
+            width: 62.w,
+            padding: EdgeInsets.symmetric(vertical: 7.h),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Column(
+              children: <Widget>[
+                Text(parts[i].$1,
+                    style: TextStyle(
+                        color: _ink,
+                        fontSize: 22.sp,
+                        fontWeight: FontWeight.w900,
+                        height: 1.1)),
+                Text(parts[i].$2,
+                    style: TextStyle(color: Colors.black54, fontSize: 10.sp)),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _statusCard({
+    required bool winner,
+    required bool leading,
+    required bool isLive,
+    required int bids,
+    required String status,
+    required Map<String, dynamic> my,
+  }) {
+    final bool outbid = !winner && !leading && my['my_max'] != null && isLive;
+    final Color c = winner || leading
+        ? _good
+        : outbid
+            ? _live
+            : _accent;
+    final String title = winner
+        ? 'You won this auction!'
+        : leading
+            ? 'You are the highest bidder'
+            : outbid
+                ? 'You have been outbid'
+                : 'You are registered';
+    final String sub = winner
+        ? (status == 'AWAITING_PAYMENT'
+            ? 'Pay ${((my['amount_due'] as num?) ?? 0).toInrCurrency} to complete your purchase.'
+            : 'Congratulations. Your purchase is complete.')
+        : leading
+            ? 'Your max bid is ${((my['my_max'] as num?) ?? 0).toInrCurrency}.'
+            : outbid
+                ? 'Your max was ${((my['my_max'] as num).toInrCurrency)}. Bid again to lead.'
+                : 'You are bidder #${my['bidder_no']}.';
+    return Container(
+      margin: EdgeInsets.only(top: 12.h),
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(c.withValues(alpha: 0.10), Colors.white),
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: c.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: <Widget>[
+          Image.asset(
+            winner
+                ? 'assets/auction/trophy.png'
+                : leading
+                ? 'assets/profile/crown.png'
+                : 'assets/sell/timer.png',
+            width: 52.w,
+            height: 52.w,
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(title,
+                    style: TextStyle(
+                        color: _ink,
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800)),
+                SizedBox(height: 2.h),
+                Text(sub,
+                    style: TextStyle(
+                        color: Colors.black87, fontSize: 12.5.sp, height: 1.3)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chatCard(String title) => GestureDetector(
+        onTap: () => context.push('/auctions/${widget.auctionId}/chat',
+            extra: title),
+        child: Container(
+          margin: EdgeInsets.only(top: 12.h),
+          padding: EdgeInsets.all(14.w),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[Color(0xFF3B82F6), _accent, Color(0xFF0B3AA8)],
+            ),
+            borderRadius: BorderRadius.circular(20.r),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: _accent.withValues(alpha: 0.28),
+                blurRadius: 16,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Row(
+            children: <Widget>[
+              Image.asset('assets/profile/chat.png',
+                  width: 52.w, height: 52.w),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('Chat with the seller',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15.5.sp,
+                            fontWeight: FontWeight.w800)),
+                    Text('Ask about payment, packing and delivery',
+                        style: TextStyle(
+                            color: Colors.white70, fontSize: 12.sp)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_forward_ios_rounded,
+                  color: Colors.white, size: 18),
+            ],
+          ),
+        ),
+      );
+
+  Widget _infoCard(String title, String body, String art) => Container(
+        margin: EdgeInsets.only(top: 12.h),
+        padding: EdgeInsets.all(14.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20.r),
+          border: Border.all(color: const Color(0xFFE3EAF7)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Container(
+              width: 46.w,
+              height: 46.w,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF1FF),
+                borderRadius: BorderRadius.circular(14.r),
+              ),
+              padding: EdgeInsets.all(5.w),
+              child: Image.asset(art),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(title,
+                      style: TextStyle(
+                          color: _ink,
+                          fontSize: 15.sp,
+                          fontWeight: FontWeight.w800)),
+                  SizedBox(height: 3.h),
+                  Text(body,
+                      style: TextStyle(
+                          color: Colors.black87, fontSize: 13.sp, height: 1.4)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
 
   Widget _actionBar({
     required Map<String, dynamic> a,
@@ -666,23 +1000,6 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
           ),
         ),
       );
-
-  Widget _stat(String l, String v) => Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(l, style: TextStyle(color: Colors.black54, fontSize: 11.sp)),
-            Text(
-              v,
-              style: TextStyle(
-                color: _ink,
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
-      );
 }
 
 class _BidHistory extends ConsumerWidget {
@@ -735,9 +1052,11 @@ class _BidHistory extends ConsumerWidget {
 }
 
 class _JoinSheet extends StatefulWidget {
-  const _JoinSheet({required this.fee, required this.policy});
+  const _JoinSheet(
+      {required this.fee, required this.balance, required this.policy});
 
   final num fee;
+  final double balance;
   final String policy;
 
   @override
@@ -746,10 +1065,65 @@ class _JoinSheet extends StatefulWidget {
 
 class _JoinSheetState extends State<_JoinSheet> {
   bool _agree = false;
+  late String _method =
+      widget.balance >= widget.fee ? 'WALLET' : 'RAZORPAY';
+
+  Widget _option(String value, IconData icon, String title, String sub,
+      {bool enabled = true}) {
+    final bool on = _method == value;
+    return Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: GestureDetector(
+        onTap: enabled ? () => setState(() => _method = value) : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          margin: EdgeInsets.only(bottom: 10.h),
+          padding: EdgeInsets.all(12.r),
+          decoration: BoxDecoration(
+            color: on ? const Color(0xFFEFECFF) : Colors.white,
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(
+                color: on ? _accent : const Color(0xFFE3E0F5),
+                width: on ? 1.8 : 1.2),
+          ),
+          child: Row(children: <Widget>[
+            Container(
+              width: 40.r,
+              height: 40.r,
+              decoration: BoxDecoration(
+                  color: on ? _accent : const Color(0xFFF1EFFC),
+                  borderRadius: BorderRadius.circular(12.r)),
+              child: Icon(icon, color: on ? Colors.white : _accent, size: 22.r),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(title,
+                        style: TextStyle(
+                            color: _ink,
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w800)),
+                    Text(sub,
+                        style: TextStyle(
+                            color: Colors.black54, fontSize: 12.sp)),
+                  ]),
+            ),
+            Icon(on ? Icons.check_circle : Icons.circle_outlined,
+                color: on ? _accent : Colors.black26),
+          ]),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final bool paid = widget.fee > 0;
+    final bool walletOk = widget.balance >= widget.fee;
+    final double short = widget.fee.toDouble() - widget.balance;
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
           20.w, 20.h, 20.w, 20.h + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
@@ -764,22 +1138,43 @@ class _JoinSheetState extends State<_JoinSheet> {
               fontWeight: FontWeight.w800,
             ),
           ),
-          SizedBox(height: 8.h),
+          SizedBox(height: 6.h),
           Text(
-            widget.fee > 0
-                ? 'A registration fee of ${widget.fee.toInrCurrency} will be charged to your Dealker wallet now.'
+            paid
+                ? 'Registration fee ${widget.fee.toInrCurrency}'
                 : 'There is no registration fee for this auction.',
-            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
           ),
           if (widget.policy.isNotEmpty) ...<Widget>[
-            SizedBox(height: 8.h),
+            SizedBox(height: 6.h),
             Text(
               widget.policy,
               style: TextStyle(
                   color: Colors.black54, fontSize: 12.sp, height: 1.4),
             ),
           ],
-          SizedBox(height: 8.h),
+          if (paid) ...<Widget>[
+            SizedBox(height: 14.h),
+            Text('Pay with',
+                style:
+                    TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800)),
+            SizedBox(height: 8.h),
+            _option(
+                'WALLET',
+                Icons.account_balance_wallet_rounded,
+                'Dealker wallet',
+                walletOk
+                    ? 'Balance ${widget.balance.toInrCurrency}'
+                    : 'Balance ${widget.balance.toInrCurrency} · not enough',
+                enabled: walletOk),
+            _option(
+                'RAZORPAY',
+                Icons.bolt_rounded,
+                'UPI / Card / Net banking',
+                walletOk
+                    ? 'Pay securely with Razorpay'
+                    : 'Pay ${short.ceil().toDouble().toInrCurrency} more with Razorpay'),
+          ],
           CheckboxListTile(
             activeColor: _accent,
             contentPadding: EdgeInsets.zero,
@@ -793,7 +1188,7 @@ class _JoinSheetState extends State<_JoinSheet> {
           ),
           SizedBox(height: 6.h),
           FilledButton(
-            onPressed: _agree ? () => Navigator.pop(context, true) : null,
+            onPressed: _agree ? () => Navigator.pop(context, _method) : null,
             style: FilledButton.styleFrom(
               backgroundColor: _accent,
               minimumSize: Size.fromHeight(50.h),
@@ -801,9 +1196,7 @@ class _JoinSheetState extends State<_JoinSheet> {
                   borderRadius: BorderRadius.circular(14.r)),
             ),
             child: Text(
-              widget.fee > 0
-                  ? 'Pay ${widget.fee.toInrCurrency} & join'
-                  : 'Join',
+              paid ? 'Pay ${widget.fee.toInrCurrency} & join' : 'Join',
               style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800),
             ),
           ),

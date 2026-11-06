@@ -187,11 +187,12 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
                 Text('Select payment method', style: rtHead(18)),
                 const SizedBox(height: 10),
                 _tile(o, _Method.upi, 'UPI', 'PhonePe · GPay · Paytm',
-                    PhosphorIconsBold.qrCode,
+                    PhosphorIconsBold.qrCode, 'assets/sell/upi.png',
                     enabled: o.online,
                     off: 'Online payment is not available right now'),
                 _tile(o, _Method.card, 'Credit / Debit card',
                     'Visa · Mastercard · RuPay', PhosphorIconsBold.creditCard,
+                    'assets/auction/card.png',
                     enabled: o.online,
                     off: 'Online payment is not available right now'),
                 _tile(
@@ -200,6 +201,7 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
                     'Dealker wallet',
                     'Balance ${rupees(o.walletBalance)}',
                     PhosphorIconsBold.wallet,
+                    'assets/auction/fee.png',
                     enabled: o.walletBalance >= (o.amount ?? 0),
                     off: 'Balance is too low — add money in Wallet'),
                 _tile(
@@ -208,6 +210,7 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
                     'Cash (pay at the shop)',
                     'Hand the money to the shop; they mark it as paid',
                     PhosphorIconsBold.money,
+                    'assets/exchange/bill.png',
                     enabled: true,
                     off: ''),
                 if (_error != null) ...<Widget>[
@@ -237,7 +240,7 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
       );
 
   Widget _tile(RepairPayOptions o, _Method m, String title, String sub,
-      PhosphorIconData icon,
+      PhosphorIconData icon, String art,
       {required bool enabled, required String off}) {
     final bool on = _method(o) == m && enabled;
     return Padding(
@@ -256,12 +259,30 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
             ),
             child: Row(
               children: <Widget>[
-                RIconTile(icon,
-                    size: 44,
-                    iconSize: 22,
-                    circle: true,
-                    color: RT.blue,
-                    bg: on ? Colors.white : RT.tint),
+                Container(
+                  width: 52,
+                  height: 52,
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: <Color>[Colors.white, on ? RT.tint : const Color(0xFFEAF1FF)],
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: RT.blue.withValues(alpha: 0.14)),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                          color: RT.blue.withValues(alpha: 0.12),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3)),
+                    ],
+                  ),
+                  child: Image.asset(art,
+                      fit: BoxFit.contain,
+                      errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
+                          PhosphorIcon(icon, color: RT.blue, size: 24)),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

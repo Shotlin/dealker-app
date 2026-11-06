@@ -1012,7 +1012,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               ),
             ) ??
             topBarTheme.backgroundColor,
+        // Keep the last loaded home on screen while a refresh/invalidation
+        // reloads it; otherwise every pull-to-refresh, login or price-mode
+        // change tears the page down to the loading skeleton.
         body: homeAsync.when(
+          skipLoadingOnReload: true,
+          skipLoadingOnRefresh: true,
           loading: () => const _HomeLoadingView(),
           error: (error, stackTrace) => _HomeErrorView(onRetry: _refresh),
           data: (_) {

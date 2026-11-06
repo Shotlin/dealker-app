@@ -806,3 +806,11 @@ Verified in the simulator (scratch backend for offers / tracking / updates; real
 - `repair_quotes_screen.dart`: empty "Shops near you" is now a clear card (what is happening, reply-by time, Check again) instead of one grey line.
 - Verified by rendering in widget tests (golden) only; not yet run in the iOS Simulator on the real API. Pre-existing: `repair_screens_test` "01 home" and "02-04 request steps" fail on a connectivity-plugin MissingPluginException.
 - Open: a request that reaches no shop — see the vendor-side matching rules in `dealker-backend/src/modules/repairs/repairs.market.js` (`liveShops`/`nearestShop`): shop must be OPERATIONAL, vendor VERIFIED/ACTIVE, accepting, and in radius or same pincode.
+
+## Session log — 2026-11-06: performance pass (tab lag, cart vendor)
+- **Tab switch lag:** `AppRouteLoadingNotifier.playForFooterNavigation` added ~0.5s of fixed fade/settle delays (and ignored taps meanwhile) on every bottom-tab tap, even though IndexedStack already keeps tabs built. Now navigates immediately. (`shared/widgets/app_route_loading_gate.dart`)
+- **Cart "vendor not rendered":** `CartNotifier._optimisticAdd` created the line without shopId/shopName/shopProductId, so the cart showed a blank "Seller" group until the server reply. Now carries them from the product. (`features/cart/presentation/providers/cart_provider.dart`)
+- **Unused deps removed:** `wakelock_plus`, `flutter_svg` (zero imports in lib/test).
+- Verified: `flutter analyze` 0 errors; `flutter test` 158 pass / 5 fail (cart item tile "10% off", orders states x2 overflow, repair screens x2) — not touched by this change, not investigated. NOT verified on device/simulator.
+- Not done: ~85 asset files (~6.5 MB) look unreferenced but fonts/launcher icon are referenced via pubspec/config, so nothing deleted; home screen (2.2k lines) + section_registry (2.9k lines) not profiled.
+- (2026-11-06, follow-up) Home: `homeAsync.when` now uses `skipLoadingOnReload/Refresh: true`, so pull-to-refresh / login / price-mode invalidations keep the loaded home on screen instead of swapping to the loading skeleton. Analyze clean. Simulator run did not complete (stalled at `pod install`), so NOT verified on device; debug mode would not give representative frame timings anyway (use a real-device profile build).

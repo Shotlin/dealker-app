@@ -11,8 +11,8 @@ import 'package:dealker_app/features/checkout/domain/repositories/checkout_repos
 import 'package:dealker_app/features/payments/presentation/providers/payment_provider.dart';
 import 'package:dealker_app/routing/route_names.dart';
 
-const Color _ink = Color(0xFF1B1B4B);
-const Color _accent = Color(0xFF4F3FE0);
+const Color _ink = Color(0xFF001F5F);
+const Color _accent = Color(0xFF1558E8);
 
 /// Winner payment: pick a saved address and pay from the wallet or online.
 /// Returns true when an order was created (and, for wallet, paid).

@@ -40,7 +40,18 @@ OrderStatus orderStatusFromRaw(String? raw) {
       return OrderStatus.PACKED;
     case 'PICKED_UP':
     case 'IN_TRANSIT':
+    case 'SHIPPED':
       return OrderStatus.OUT_FOR_DELIVERY;
+    case 'READY_TO_SHIP':
+      return OrderStatus.PACKED;
+    case 'ORDER_PLACED':
+      return OrderStatus.PENDING;
+    // The server moves a finished order on to COMPLETED / CLOSED; to the customer that is still "delivered".
+    case 'COMPLETED':
+    case 'CLOSED':
+      return OrderStatus.DELIVERED;
+    case 'RETURNED':
+      return OrderStatus.REFUNDED;
     default:
       for (final status in OrderStatus.values) {
         if (status.name == normalized) {

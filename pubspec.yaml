@@ -1,7 +1,7 @@
 name: dealker_app
 description: Dealker — Customer Mobile App
 publish_to: none
-version: 1.0.19+53
+version: 1.0.24+58
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -39,7 +39,6 @@ dependencies:
   location: ^6.0.2
   geocoding: ^3.0.0
   cached_network_image: ^3.4.1
-  flutter_svg: ^2.0.10+1
   flutter_jailbreak_detection: ^1.10.0
   open_file: ^3.5.8
   flutter_animate: ^4.5.0
@@ -73,7 +72,6 @@ dependencies:
   dartz: ^0.10.1
   equatable: ^2.0.7
   speech_to_text: ^7.0.0
-  wakelock_plus: ^1.2.8
   timeago: ^3.7.0
   confetti: ^0.8.0
   image_picker: ^1.2.4
@@ -118,6 +116,7 @@ flutter:
     - assets/repair/
     - assets/exchange/
     - assets/sell/
+    - assets/auction/
   fonts:
     # ── DM Sans — body text, product names, labels, descriptions ──────────
     # Humanist sans-serif, warm and highly legible at small sizes.

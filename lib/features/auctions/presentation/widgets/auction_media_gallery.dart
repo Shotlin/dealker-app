@@ -4,8 +4,8 @@ import 'package:video_player/video_player.dart';
 
 import 'package:dealker_app/shared/widgets/app_image.dart';
 
-const Color _ink = Color(0xFF1B1B4B);
-const Color _accent = Color(0xFF4F3FE0);
+const Color _ink = Color(0xFF001F5F);
+const Color _accent = Color(0xFF1558E8);
 const Color _good = Color(0xFF1FB454);
 
 enum _Tab { photos, video, qc }

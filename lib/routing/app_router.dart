@@ -24,6 +24,7 @@ import 'package:dealker_app/features/repair/presentation/screens/repair_quotes_s
 import 'package:dealker_app/features/repair/presentation/screens/repair_request_screen.dart';
 import 'package:dealker_app/features/repair/presentation/screens/repair_shop_screen.dart';
 import 'package:dealker_app/features/repair/presentation/screens/repair_status_screen.dart';
+import 'package:dealker_app/features/auctions/presentation/screens/auction_chat_screen.dart';
 import 'package:dealker_app/features/auctions/presentation/screens/auction_detail_screen.dart';
 import 'package:dealker_app/features/auctions/presentation/screens/auctions_screen.dart';
 import 'package:dealker_app/features/auctions/presentation/screens/auctions_watching_screen.dart';
@@ -357,6 +358,14 @@ GoRouter appRouter(Ref ref) {
             path: 'watching',
             builder: (BuildContext context, GoRouterState state) =>
                 const AdaptiveWebRoute(child: AuctionsWatchingScreen()),
+          ),
+          GoRoute(
+            path: ':id/chat',
+            builder: (BuildContext context, GoRouterState state) =>
+                AdaptiveWebRoute(
+                    child: AuctionChatScreen(
+                        auctionId: state.pathParameters['id'] ?? '',
+                        title: state.extra as String?)),
           ),
           GoRoute(
             path: ':id',

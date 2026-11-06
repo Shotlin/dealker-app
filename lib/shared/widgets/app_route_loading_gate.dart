@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const Duration kAppRouteLoadingFadeDuration = Duration(milliseconds: 120);
@@ -32,40 +31,20 @@ class AppRouteLoadingState {
 }
 
 class AppRouteLoadingNotifier extends Notifier<AppRouteLoadingState> {
-  static const Duration _settleDuration = Duration(milliseconds: 150);
-
-  bool _isTransitioning = false;
 
   @override
   AppRouteLoadingState build() {
     return const AppRouteLoadingState();
   }
 
+  /// Switches the footer tab immediately. This used to fade a cover over the
+  /// screen (~0.5s of fixed delays) on every tab tap, which made going back
+  /// to a tab feel slow even though the tab was already built and cached by
+  /// the IndexedStack. The overlay phases remain for API compatibility.
   Future<void> playForFooterNavigation(
     FutureOr<void> Function() onNavigate,
   ) async {
-    if (_isTransitioning) {
-      return;
-    }
-
-    _isTransitioning = true;
-
-    try {
-      state = state.copyWith(phase: AppRouteLoadingPhase.fadingIn);
-      await Future<void>.delayed(kAppRouteLoadingFadeDuration);
-
-      state = state.copyWith(phase: AppRouteLoadingPhase.covered);
-      await onNavigate();
-
-      await SchedulerBinding.instance.endOfFrame;
-      await Future<void>.delayed(_settleDuration);
-
-      state = state.copyWith(phase: AppRouteLoadingPhase.fadingOut);
-      await Future<void>.delayed(kAppRouteLoadingFadeDuration);
-    } finally {
-      state = state.copyWith(phase: AppRouteLoadingPhase.hidden);
-      _isTransitioning = false;
-    }
+    await onNavigate();
   }
 }
 

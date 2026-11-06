@@ -53,6 +53,8 @@ final FutureProvider<List<OrderRow>> myOrdersProvider =
 
 bool canHaveReturn(OrderEntity o) =>
     o.rawStatus == 'DELIVERED' ||
+    o.rawStatus == 'COMPLETED' ||
+    o.rawStatus == 'CLOSED' ||
     o.rawStatus == 'REFUNDED' ||
     o.rawStatus == 'RETURNED' ||
     o.rawStatus == 'RETURN_REQUESTED' ||

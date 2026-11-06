@@ -45,8 +45,8 @@ enum OrderPhase {
 }
 
 OrderPhase orderPhase(OrderEntity o, {RefundRequestStatusEntity? request}) {
-  final bool delivered =
-      o.status == OrderStatus.DELIVERED || o.rawStatus == 'DELIVERED';
+  final bool delivered = o.status == OrderStatus.DELIVERED ||
+      const <String>['DELIVERED', 'COMPLETED', 'CLOSED'].contains(o.rawStatus);
   if (request != null && request.blocksNewRequest && !request.isRejected) {
     if (request.isApproved) return OrderPhase.refunded;
     if (request.isPending) return OrderPhase.returnInProgress;

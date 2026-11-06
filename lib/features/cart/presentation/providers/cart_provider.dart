@@ -151,6 +151,7 @@ class CartNotifier extends _$CartNotifier {
         productId: productId,
         quantity: sanitizedQuantity,
         product: product,
+        shopProductId: shopProductId,
       ),
     );
 
@@ -346,6 +347,7 @@ class CartNotifier extends _$CartNotifier {
     required String productId,
     required int quantity,
     ProductEntity? product,
+    String? shopProductId,
   }) {
     final items = cart.items.toList(growable: true);
     final index = items.indexWhere((item) => item.productId == productId);
@@ -372,6 +374,12 @@ class CartNotifier extends _$CartNotifier {
       optionLabel: product?.optionLabel,
       thumbnailUrl: product?.thumbnailUrl ??
           (product?.images.isNotEmpty == true ? product!.images.first : null),
+      // Carry the seller so the cart groups this line under its vendor
+      // immediately, instead of a blank "Seller" header until the server
+      // response replaces it.
+      shopProductId: shopProductId ?? product?.shopProductId,
+      shopId: product?.shopId,
+      shopName: product?.vendorName,
     );
     items.add(optimisticItem);
     return _rebuildCart(items);
