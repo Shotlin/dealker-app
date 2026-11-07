@@ -1,8 +1,5 @@
-import 'dart:async';
-
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 import 'package:dealker_app/core/constants/api_constants.dart';
 import 'package:dealker_app/core/theme/remote_animation_loader.dart';
@@ -160,30 +157,18 @@ class ThemeAssetWarmer {
     }
   }
 
-  static Future<void> _warmImageUrl(String url) {
-    final Completer<void> completer = Completer<void>();
+  /// Downloads the file into the shared image disk cache and stops there.
+  ///
+  /// This used to resolve a `CachedNetworkImageProvider`, which also DECODED every image
+  /// at its original size into Flutter's in-memory image cache (a 1895x830 banner is
+  /// ~6 MB decoded). Warming dozens of them at launch pushed the screen's own images out
+  /// of that cache and competed with them for CPU. Widgets decode at their own (much
+  /// smaller) size when they actually show the image, from this same disk cache.
+  static Future<void> _warmImageUrl(String url) async {
     final String resolvedUrl = ApiConstants.proxyMediaUrl(url) ?? url;
-    final ImageStream stream = CachedNetworkImageProvider(resolvedUrl)
-        .resolve(const ImageConfiguration());
-
-    late final ImageStreamListener listener;
-    listener = ImageStreamListener(
-      (ImageInfo _, bool __) {
-        stream.removeListener(listener);
-        if (!completer.isCompleted) {
-          completer.complete();
-        }
-      },
-      onError: (Object error, StackTrace? stackTrace) {
-        stream.removeListener(listener);
-        if (!completer.isCompleted) {
-          completer.completeError(error, stackTrace);
-        }
-      },
-    );
-
-    stream.addListener(listener);
-    return completer.future.timeout(const Duration(seconds: 10));
+    await DefaultCacheManager()
+        .getSingleFile(resolvedUrl)
+        .timeout(const Duration(seconds: 10));
   }
 
   static Future<void> _warmLottieUrl(String url) async {

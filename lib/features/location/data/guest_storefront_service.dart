@@ -33,8 +33,10 @@ Future<bool> bootstrapGuestStorefront() async {
 
     String? pincode;
     try {
+      // The platform geocoder has no timeout of its own and can stall for many seconds.
       final placemarks =
-          await placemarkFromCoordinates(position.latitude, position.longitude);
+          await placemarkFromCoordinates(position.latitude, position.longitude)
+              .timeout(const Duration(seconds: 3));
       pincode =
           placemarks.map((Placemark p) => p.postalCode?.trim()).firstWhere(
                 (String? v) => v != null && v.isNotEmpty,

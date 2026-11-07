@@ -7,7 +7,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:dealker_app/core/di/providers.dart';
 import 'package:dealker_app/core/security/root_detection.dart';
+import 'package:dealker_app/core/constants/storage_keys.dart';
 import 'package:dealker_app/core/session/session_ready_gate.dart';
+import 'package:dealker_app/core/storage/hive_service.dart';
 import 'package:dealker_app/features/auth/presentation/providers/auth_notifier.dart';
 import 'package:dealker_app/features/location/data/guest_storefront_service.dart';
 import 'package:dealker_app/routing/route_names.dart';
@@ -48,8 +50,15 @@ class SplashController extends _$SplashController {
       if (accessToken == null || refreshToken == null) {
         // Guest: resolve the storefront from the device location first so the
         // home's products/banners load already scoped to the serving shop.
-        await bootstrapGuestStorefront()
-            .timeout(const Duration(seconds: 15), onTimeout: () => false);
+        // A returning guest already has a stored storefront token, so home can open with
+        // it while the fresh location lookup finishes in the background (it overwrites the
+        // token when done). Only a first-ever launch has to wait, and for far less than 15 s.
+        final bool hasStoredStorefront =
+            HiveService.settingsBox.get(StorageKeys.storefrontToken) != null;
+        await bootstrapGuestStorefront().timeout(
+          Duration(seconds: hasStoredStorefront ? 3 : 8),
+          onTimeout: () => false,
+        );
         if (!context.mounted) {
           return;
         }

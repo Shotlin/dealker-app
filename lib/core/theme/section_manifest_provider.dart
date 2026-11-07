@@ -192,7 +192,12 @@ Future<SectionManifestResponse?> _fetchAndCacheSectionManifest(
 
     final Response<dynamic> response = await dio.get<dynamic>(
       '${ApiConstants.sectionManifest}/$tabKey/sections',
-      queryParameters: <String, dynamic>{'store_key': storeKey},
+      queryParameters: <String, dynamic>{
+        'store_key': storeKey,
+        // Each distinct product once (product_pool) instead of repeated per section.
+        // Older servers ignore it and send the classic shape, which still parses.
+        'compact': '1',
+      },
       options: Options(
         headers: headers,
         validateStatus: (int? status) => status != null && status < 500,

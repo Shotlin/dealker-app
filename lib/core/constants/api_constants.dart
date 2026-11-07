@@ -198,6 +198,15 @@ class ApiConstants {
       return null;
     }
 
+    // Phones load Cloudinary IMAGES straight from its CDN, like every product image
+    // already does. Routing them through the API server made the server download each
+    // file into memory and re-send it (about 10x slower on a cold hit) and put all
+    // banner traffic on one small box. Web still needs the proxy; raw files (Lottie)
+    // keep their proxy-first fallback in RemoteAnimationLoader.
+    if (!kIsWeb && resolved.contains('/image/upload/')) {
+      return resolved;
+    }
+
     final uri = Uri.tryParse(resolved);
     if (uri == null ||
         uri.scheme != 'https' ||
@@ -299,10 +308,13 @@ class ApiConstants {
       return proxyMediaUrl(resolved) ?? resolved;
     }
 
+    // f_webp, not f_auto: f_auto picks the format from the request's Accept header, and
+    // Dart's HTTP client sends none, so Cloudinary answered with the original PNG/JPEG
+    // (a 55 KB WebP came back as a 570 KB PNG). No dpr_2 either: images are decoded at
+    // exactly `width` (memCacheWidth), so the extra 2x pixels were downloaded and discarded.
     final transforms = <String>[
-      'f_auto',
+      if (resolved.contains('/image/upload/')) 'f_webp' else 'f_auto',
       'q_auto',
-      'dpr_2',
       'c_$crop',
       'w_$width',
       if (height != null) 'h_$height',
@@ -386,10 +398,13 @@ class ApiConstants {
       return proxyMediaUrl(resolvedUrl) ?? resolvedUrl;
     }
 
+    // f_webp, not f_auto: f_auto picks the format from the request's Accept header, and
+    // Dart's HTTP client sends none, so Cloudinary answered with the original PNG/JPEG
+    // (a 55 KB WebP came back as a 570 KB PNG). No dpr_2 either: images are decoded at
+    // exactly `width` (memCacheWidth), so the extra 2x pixels were downloaded and discarded.
     final transforms = <String>[
-      'f_auto',
+      if (resolvedUrl.contains('/image/upload/')) 'f_webp' else 'f_auto',
       'q_auto',
-      'dpr_2',
       'c_$crop',
       'w_$width',
       if (height != null) 'h_$height',

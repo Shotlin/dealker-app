@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:dealker_app/core/theme/manifest_product_pool.dart';
+
 enum SectionType {
   animatedBanner('animated_banner'),
   feeStrip('fee_strip'),
@@ -223,7 +225,9 @@ class SectionManifestResponse {
   final List<SectionManifestEntry> sections;
   final String? etag;
 
-  factory SectionManifestResponse.fromJson(Map<String, dynamic> json) {
+  factory SectionManifestResponse.fromJson(Map<String, dynamic> rawJson) {
+    // Compact responses (and the manifests cached from them) reference products by key.
+    final Map<String, dynamic> json = hydrateProductPool(rawJson);
     final List<dynamic> rawSections =
         json['sections'] as List<dynamic>? ?? <dynamic>[];
 
