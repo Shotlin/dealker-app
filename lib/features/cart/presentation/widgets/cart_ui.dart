@@ -14,7 +14,7 @@ export 'package:dealker_app/features/auctions/presentation/widgets/auction_ui.da
         StateView;
 export 'package:dealker_app/features/cart/presentation/widgets/cart_art.dart';
 
-/// Cart palette — Dealker brand (navy + golden yellow on cool-white), kept
+/// Cart palette — Dealkr brand (navy + golden yellow on cool-white), kept
 /// under the `AU` name so the cart widgets pick it up without per-file edits.
 class AU {
   AU._();

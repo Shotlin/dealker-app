@@ -8,7 +8,7 @@ import 'package:dealker_app/shared/widgets/app_image.dart';
 
 /// Defaults of the `category_deals` section ("Crazy deals for home needs"):
 /// title + See All, a row of category picture tiles (the picked one is mint),
-/// a sliding underline, and the Dealker product boxes of that category.
+/// a sliding underline, and the Dealkr product boxes of that category.
 /// Every key is editable in the dashboard theme builder.
 const Map<String, dynamic> kCategoryDealsDefaults = <String, dynamic>{
   'title': 'Crazy deals for you',

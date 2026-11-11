@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import 'package:dealker_app/features/products/presentation/widgets/product_highlights_overlay.dart';
+import 'package:dealker_app/shared/widgets/fullscreen_image_viewer.dart';
 import 'package:dealker_app/shared/widgets/rating_badge.dart';
 import 'package:dealker_app/core/utils/extensions/double_extensions.dart';
 
@@ -163,36 +164,47 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
                         final imageUrl = _galleryImages.isEmpty
                             ? null
                             : _galleryImages[index];
-                        return Container(
-                          color: const Color(0xFFF2F2F2),
-                          child: imageUrl == null
-                              ? Center(
-                                  child: PhosphorIcon(
-                                    PhosphorIcons.image,
-                                    size: 42.sp,
-                                    color: const Color(0xFFBBBBBB),
+                        return GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: imageUrl == null
+                              ? null
+                              : () => FullscreenImageViewer.open(
+                                    context,
+                                    images: _galleryImages,
+                                    initialIndex: index,
                                   ),
-                                )
-                              : CachedNetworkImage(
-                                  imageUrl: imageUrl,
-                                  fit: BoxFit.cover,
-                                  memCacheWidth: _decodeDimension(context),
-                                  memCacheHeight: _decodeDimension(context),
-                                  fadeInDuration: Duration.zero,
-                                  filterQuality: FilterQuality.high,
-                                  placeholder: (context, url) =>
-                                      const ColoredBox(
-                                    color: Color(0xFFF2F2F2),
-                                    child: SizedBox.expand(),
-                                  ),
-                                  errorWidget: (context, url, error) => Center(
+                          child: Container(
+                            color: const Color(0xFFF2F2F2),
+                            child: imageUrl == null
+                                ? Center(
                                     child: PhosphorIcon(
-                                      PhosphorIcons.imageBroken,
-                                      size: 36.sp,
+                                      PhosphorIcons.image,
+                                      size: 42.sp,
                                       color: const Color(0xFFBBBBBB),
                                     ),
+                                  )
+                                : CachedNetworkImage(
+                                    imageUrl: imageUrl,
+                                    fit: BoxFit.cover,
+                                    memCacheWidth: _decodeDimension(context),
+                                    memCacheHeight: _decodeDimension(context),
+                                    fadeInDuration: Duration.zero,
+                                    filterQuality: FilterQuality.high,
+                                    placeholder: (context, url) =>
+                                        const ColoredBox(
+                                      color: Color(0xFFF2F2F2),
+                                      child: SizedBox.expand(),
+                                    ),
+                                    errorWidget: (context, url, error) =>
+                                        Center(
+                                      child: PhosphorIcon(
+                                        PhosphorIcons.imageBroken,
+                                        size: 36.sp,
+                                        color: const Color(0xFFBBBBBB),
+                                      ),
+                                    ),
                                   ),
-                                ),
+                          ),
                         );
                       },
                     ),

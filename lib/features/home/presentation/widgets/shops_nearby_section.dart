@@ -398,7 +398,7 @@ class _ShopCard extends ConsumerWidget {
               )
             else
               Text(
-                'New on Dealker',
+                'New on Dealkr',
                 style: TextStyle(
                   fontFamily: 'PlusJakartaSans',
                   fontSize: 10.5,

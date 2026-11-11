@@ -36,7 +36,7 @@ class PlaceOrderParams {
   /// when paymentMethod is the legacy 'WALLET'.
   final bool useWallet;
 
-  /// Dealker Points to spend on this order. The server clamps it to the balance and the admin cap.
+  /// Dealkr Points to spend on this order. The server clamps it to the balance and the admin cap.
   final int loyaltyPointsToRedeem;
 
   Map<String, dynamic> toJson() {

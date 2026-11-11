@@ -605,7 +605,7 @@ class ThemeMeta {
       };
 }
 
-/// Colours for the Dealker home look (store tiles, search row, hero frame,
+/// Colours for the Dealkr home look (store tiles, search row, hero frame,
 /// fee card, profile button, page canvas). Every field is optional in the
 /// stored JSON and falls back to the design's colours, so the dashboard theme
 /// builder can restyle each element after release (`theme_data.sections.homeLook`).

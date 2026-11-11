@@ -444,7 +444,7 @@ Widget _buildCategoryProductGrid(
     return const SizedBox.shrink();
   }
 
-  // The Dealker card is a tall card: the grid is always two columns.
+  // The Dealkr card is a tall card: the grid is always two columns.
   const columns = 2;
   return _ManifestProductGridSection(
     title: entry.title ?? 'Products for you',
@@ -1654,7 +1654,7 @@ class _ManifestHorizontalProductSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool box = variant == ProductCardVariant.dealkerMarketplaceBox;
-    // One Dealker card design everywhere; width is ~60% of the screen so the next
+    // One Dealkr card design everywhere; width is ~60% of the screen so the next
     // card peeks in, height follows the card's fixed proportions (+ shadow room).
     final double cardWidth =
         (MediaQuery.sizeOf(context).width * 0.6).clamp(220.0, 280.0).toDouble();

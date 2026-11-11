@@ -88,7 +88,7 @@ class _SellOffersScreenState extends ConsumerState<SellOffersScreen> {
             ),
             SizedBox(height: 8.h),
             Text(
-              'The other offers will be closed. The buyer pays Dealker first, then your pickup is arranged. You are paid after they inspect your phone, and the price only changes if they find something different from what you described.',
+              'The other offers will be closed. The buyer pays Dealkr first, then your pickup is arranged. You are paid after they inspect your phone, and the price only changes if they find something different from what you described.',
               style: TextStyle(
                 fontSize: 13.sp,
                 height: 1.4,

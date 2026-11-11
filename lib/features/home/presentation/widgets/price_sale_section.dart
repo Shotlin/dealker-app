@@ -7,7 +7,7 @@ import 'package:dealker_app/shared/widgets/app_image.dart';
 
 /// Defaults of the `price_sale` section ("Daily Essentials Sale"): a banner
 /// whose combo artwork and "flat ₹N" price change with the selected price box,
-/// then the price boxes and the Dealker product boxes. Every key is editable in
+/// then the price boxes and the Dealkr product boxes. Every key is editable in
 /// the dashboard theme builder.
 const Map<String, dynamic> kPriceSaleDefaults = <String, dynamic>{
   'title': 'Daily Essentials Sale',

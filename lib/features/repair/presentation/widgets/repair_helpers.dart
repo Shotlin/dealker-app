@@ -269,8 +269,8 @@ class ShopTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       padding: EdgeInsets.all(size * 0.08),
-      child: Image.asset('assets/shops/shop${h % 9 + 1}.png',
-          fit: BoxFit.contain),
+      child:
+          Image.asset('assets/shops/shop${h % 9 + 1}.png', fit: BoxFit.contain),
     );
   }
 }

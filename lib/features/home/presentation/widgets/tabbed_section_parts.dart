@@ -166,7 +166,7 @@ class TabbedSectionHeader extends StatelessWidget {
   }
 }
 
-/// Horizontal rail of the one Dealker product card (the same box as the
+/// Horizontal rail of the one Dealkr product card (the same box as the
 /// product carousels), with the tab's "See All" button underneath.
 class DealerProductRail extends StatelessWidget {
   const DealerProductRail({

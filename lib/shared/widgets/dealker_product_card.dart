@@ -151,7 +151,7 @@ class DealkerCardSlots {
       );
 }
 
-/// The one Dealker product card (design reference: "boAt Rockerz 450" card).
+/// The one Dealkr product card (design reference: "boAt Rockerz 450" card).
 ///
 ///   [NEW]                                   [♡]
 ///              product image

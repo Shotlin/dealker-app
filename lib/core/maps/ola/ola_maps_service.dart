@@ -1,7 +1,9 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geocoding/geocoding.dart' as device;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:dealker_app/core/constants/api_constants.dart';
 import 'package:dealker_app/core/di/providers.dart';
 import 'package:dealker_app/core/maps/geo_point.dart';
 import 'package:dealker_app/core/maps/route_model.dart';
@@ -46,7 +48,7 @@ class OlaPlaceSuggestion {
   final GeoPoint point;
 }
 
-/// Ola Maps access, entirely proxied through the Dealker backend
+/// Ola Maps access, entirely proxied through the Dealkr backend
 /// (`/maps/ola/*`) so the provider's API key never ships inside the app
 /// build — rotating it is a backend-only change, no app release needed.
 /// Replaces the free OSM/Nominatim/OSRM stack in [MapsService] app-wide.
@@ -57,7 +59,57 @@ class OlaMapsService {
 
   final ApiClient _apiClient;
 
+  static const String _olaBase = 'https://api.olamaps.io';
+  static const String _olaStyle = 'default-light-standard';
+
+  /// True when the Ola key is built into the app, so calls go straight to Ola Maps.
+  static bool get _direct => ApiConstants.olaMapsApiKey.isNotEmpty;
+
+  static final Dio _ola = Dio(
+    BaseOptions(
+      baseUrl: _olaBase,
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 10),
+      queryParameters: <String, dynamic>{'api_key': ApiConstants.olaMapsApiKey},
+    ),
+  );
+
+  /// Ola's encoded polyline (precision 5) -> points.
+  static List<GeoPoint> _decodePolyline(String encoded) {
+    final List<GeoPoint> points = <GeoPoint>[];
+    int index = 0;
+    int lat = 0;
+    int lng = 0;
+    while (index < encoded.length) {
+      for (int axis = 0; axis < 2; axis++) {
+        int shift = 0;
+        int result = 0;
+        int byte;
+        do {
+          byte = encoded.codeUnitAt(index++) - 63;
+          result |= (byte & 0x1f) << shift;
+          shift += 5;
+        } while (byte >= 0x20 && index < encoded.length);
+        final int delta = (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
+        if (axis == 0) {
+          lat += delta;
+        } else {
+          lng += delta;
+        }
+      }
+      points.add(GeoPoint(lat: lat / 1e5, lng: lng / 1e5));
+    }
+    return points;
+  }
+
   Future<OlaMapsStyle> getStyle() async {
+    if (_direct) {
+      return OlaMapsStyle(
+        configured: true,
+        styleUrl:
+            '$_olaBase/tiles/vector/v1/styles/$_olaStyle/style.json?api_key=${ApiConstants.olaMapsApiKey}',
+      );
+    }
     try {
       final response = await _apiClient.getOlaMapsStyleUrl();
       final data = _extractData(response.data);
@@ -88,9 +140,20 @@ class OlaMapsService {
     }
 
     try {
-      final response = await _apiClient.getOlaMapsGeocode(trimmed);
-      final data = _extractData(response.data);
-      final result = _asMap(data['result']);
+      final Map<String, dynamic> result;
+      if (_direct) {
+        final Response<dynamic> r = await _ola.get<dynamic>(
+          '/places/v1/geocode',
+          queryParameters: <String, dynamic>{
+            'address': trimmed,
+            'api_key': ApiConstants.olaMapsApiKey,
+          },
+        );
+        result = _asMap(r.data);
+      } else {
+        final response = await _apiClient.getOlaMapsGeocode(trimmed);
+        result = _asMap(_extractData(response.data)['result']);
+      }
       final results = _asList(result['geocodingResults']);
 
       return results
@@ -140,6 +203,36 @@ class OlaMapsService {
     }
 
     try {
+      if (_direct) {
+        final Response<dynamic> r = await _ola.post<dynamic>(
+          '/routing/v1/directions',
+          queryParameters: <String, dynamic>{
+            'origin': '${origin.lat},${origin.lng}',
+            'destination': '${destination.lat},${destination.lng}',
+            'api_key': ApiConstants.olaMapsApiKey,
+          },
+        );
+        final Map<String, dynamic> body = _asMap(r.data);
+        final List<dynamic> routes = _asList(body['routes']);
+        if (routes.isEmpty) return _straightLineFallback(origin, destination);
+        final Map<String, dynamic> route = _asMap(routes.first);
+        final List<dynamic> legs = _asList(route['legs']);
+        final Map<String, dynamic> leg =
+            legs.isEmpty ? <String, dynamic>{} : _asMap(legs.first);
+        final dynamic enc = route['overview_polyline'];
+        final List<GeoPoint> pts =
+            enc is String ? _decodePolyline(enc) : const <GeoPoint>[];
+        final num? dist = _distOrDur(leg['distance']);
+        final num? dur = _distOrDur(leg['duration']);
+        if (pts.isEmpty || dist == null || dur == null) {
+          return _straightLineFallback(origin, destination);
+        }
+        return RouteModel(
+          points: pts,
+          distanceMeters: dist.round(),
+          durationSeconds: dur.round(),
+        );
+      }
       final response = await _apiClient.getOlaMapsDirections(
         origin.lat,
         origin.lng,
@@ -236,12 +329,23 @@ class OlaMapsService {
     }
 
     try {
-      final response = await _apiClient.getOlaMapsReverseGeocode(
-        point.lat,
-        point.lng,
-      );
-      final data = _extractData(response.data);
-      final result = _asMap(data['result']);
+      final Map<String, dynamic> result;
+      if (_direct) {
+        final Response<dynamic> r = await _ola.get<dynamic>(
+          '/places/v1/reverse-geocode',
+          queryParameters: <String, dynamic>{
+            'latlng': '${point.lat},${point.lng}',
+            'api_key': ApiConstants.olaMapsApiKey,
+          },
+        );
+        result = _asMap(r.data);
+      } else {
+        final response = await _apiClient.getOlaMapsReverseGeocode(
+          point.lat,
+          point.lng,
+        );
+        result = _asMap(_extractData(response.data)['result']);
+      }
       final results = _asList(result['results']);
       if (results.isEmpty) {
         return null;
@@ -295,6 +399,13 @@ class OlaMapsService {
       }
       return null;
     }
+  }
+
+  /// Ola returns leg distance/duration either as a number or as {value: n}.
+  num? _distOrDur(dynamic v) {
+    if (v is num) return v;
+    if (v is Map && v['value'] is num) return v['value'] as num;
+    return null;
   }
 
   String _componentByType(List<Map<String, dynamic>> components, String type) {

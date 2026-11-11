@@ -355,7 +355,7 @@ class _Bubble extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.only(bottom: 2.h),
                 child: Text(
-                  message.senderName ?? 'Dealker Support',
+                  message.senderName ?? 'Dealkr Support',
                   style: TextStyle(
                     fontSize: 10.sp,
                     fontWeight: FontWeight.w700,

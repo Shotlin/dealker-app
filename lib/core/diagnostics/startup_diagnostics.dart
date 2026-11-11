@@ -71,7 +71,7 @@ class StartupDiagnostics {
       );
 
       debugPrint(
-        '\n══════════ DEALKER STARTUP DIAGNOSTICS ══════════\n'
+        '\n══════════ DEALKR STARTUP DIAGNOSTICS ══════════\n'
         '  build mode      : $buildMode\n'
         '  app version     : $appVersion\n'
         '  API base URL    : ${ApiConstants.baseUrl}\n'

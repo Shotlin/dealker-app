@@ -179,7 +179,7 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
         key: order.key,
         amount: order.amount,
         razorpayOrderId: order.razorpayOrderId,
-        name: 'Dealker',
+        name: 'Dealkr',
         description: 'Auction registration fee',
         contact: user?.phone,
         email: user?.email,
@@ -1162,7 +1162,7 @@ class _JoinSheetState extends State<_JoinSheet> {
             _option(
                 'WALLET',
                 Icons.account_balance_wallet_rounded,
-                'Dealker wallet',
+                'Dealkr wallet',
                 walletOk
                     ? 'Balance ${widget.balance.toInrCurrency}'
                     : 'Balance ${widget.balance.toInrCurrency} · not enough',

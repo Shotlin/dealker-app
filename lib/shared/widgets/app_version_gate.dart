@@ -91,7 +91,7 @@ class _ForceUpdateScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final message = (result.updateMessage?.trim().isNotEmpty ?? false)
         ? result.updateMessage!.trim()
-        : 'A new version of Dealker is available'
+        : 'A new version of Dealkr is available'
             '${result.latestVersionName != null ? ' (v${result.latestVersionName})' : ''}. '
             'Please update to continue.';
 
@@ -211,7 +211,7 @@ class _SoftUpdateSheet extends StatelessWidget {
                       Text(
                         (result.updateMessage?.trim().isNotEmpty ?? false)
                             ? result.updateMessage!.trim()
-                            : 'Update Dealker${result.latestVersionName != null ? ' to v${result.latestVersionName}' : ''} for the latest features and fixes.',
+                            : 'Update Dealkr${result.latestVersionName != null ? ' to v${result.latestVersionName}' : ''} for the latest features and fixes.',
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 13.sp,

@@ -98,7 +98,7 @@ class _CartBillCardState extends State<CartBillCard> {
                   '- ${inr(s.couponDiscount)}',
                   green: true),
             if (widget.pointsOff > 0)
-              _row('Dealker Points (${widget.pointsUsed})',
+              _row('Dealkr Points (${widget.pointsUsed})',
                   '- ${inr(widget.pointsOff)}',
                   green: true),
             if (widget.walletUsed > 0)

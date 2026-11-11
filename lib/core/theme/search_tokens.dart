@@ -4,7 +4,7 @@ import 'package:dealker_app/core/theme/product_card_tokens.dart';
 
 /// Colours of the search screens (entry, suggestions, results, filter sheet),
 /// measured from the approved search design. The accent is the same blue as the
-/// Dealker product card's Add button so the two never disagree.
+/// Dealkr product card's Add button so the two never disagree.
 class SearchTokens {
   SearchTokens._();
 

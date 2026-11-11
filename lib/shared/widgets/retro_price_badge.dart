@@ -4,7 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:dealker_app/core/theme/app_colors.dart';
 import 'package:dealker_app/core/utils/extensions/double_extensions.dart';
 
-/// Dealker violet price tag.
+/// Dealkr violet price tag.
 ///
 /// Renders the effective price inside a soft, violet-outlined rounded card
 /// with a light lavender fill — matching the dedicated product screen design.

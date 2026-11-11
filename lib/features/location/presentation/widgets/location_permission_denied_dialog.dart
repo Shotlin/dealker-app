@@ -25,7 +25,7 @@ class LocationPermissionDeniedDialog {
         title: const Text('Location permission blocked'),
         content: Text(isWeb
             ? 'To use your current location, allow location access in your browser’s site settings and try again.'
-            : 'Dealker needs your location to autofill your delivery address. Please enable it from Settings.'),
+            : 'Dealkr needs your location to autofill your delivery address. Please enable it from Settings.'),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),

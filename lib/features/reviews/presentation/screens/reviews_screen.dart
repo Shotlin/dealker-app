@@ -508,7 +508,7 @@ class _ReviewTile extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  review.userName ?? 'Dealker Customer',
+                  review.userName ?? 'Dealkr Customer',
                   style: AppTextStyles.labelLarge.copyWith(
                     fontWeight: FontWeight.w700,
                   ),

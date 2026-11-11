@@ -501,7 +501,7 @@ class _WalletToggleStripe extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Text(
-                  'Dealker Wallet',
+                  'Dealkr Wallet',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   softWrap: false,
@@ -600,7 +600,7 @@ class _WalletToggleStripe extends StatelessWidget {
 /// outlined circle (off) — used instead of a [Switch] specifically because
 /// Switch's minimum track width (~34dp, ~90px on this density) was, next to
 /// the "Add Money" button, squeezing the wallet card's title/subtitle text
-/// column down to where "Dealker Wallet" wrapped onto two lines and the
+/// column down to where "Dealkr Wallet" wrapped onto two lines and the
 /// whole card ballooned past its intended compact height. This toggle is
 /// roughly a third of that width.
 class _CheckmarkToggle extends StatelessWidget {

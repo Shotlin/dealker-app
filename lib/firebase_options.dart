@@ -41,6 +41,6 @@ class DefaultFirebaseOptions {
     messagingSenderId: '802646854363',
     projectId: 'dealker',
     storageBucket: 'dealker.firebasestorage.app',
-    iosBundleId: 'com.dealker.app',
+    iosBundleId: 'com.dealkr.app',
   );
 }

@@ -29,7 +29,7 @@ import 'package:dealker_app/shared/widgets/skeleton_loader.dart';
 import 'package:dealker_app/shared/widgets/web_storefront_footer.dart';
 import 'package:dealker_app/shared/widgets/wide_storefront_scope.dart';
 
-/// Categories accent: Dealker navy on a cool-white canvas.
+/// Categories accent: Dealkr navy on a cool-white canvas.
 const Color _accent = AppColors.brandNavy;
 const Color _accentSurface = Color(0xFFE8EEFB);
 

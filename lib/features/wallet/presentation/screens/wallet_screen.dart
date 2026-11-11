@@ -201,7 +201,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     return Scaffold(
       backgroundColor: AppColors.bgPrimary,
       appBar: AppBar(
-        title: Text('Dealker Wallet', style: AppTextStyles.h2),
+        title: Text('Dealkr Wallet', style: AppTextStyles.h2),
       ),
       body: walletAsync.when(
         loading: () => wallet == null

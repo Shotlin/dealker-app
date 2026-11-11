@@ -10,6 +10,7 @@ class ExchangeModel {
     this.brand,
     this.brandLogoUrl,
     this.imageUrl,
+    this.series,
   });
 
   factory ExchangeModel.fromJson(Map<String, dynamic> j) => ExchangeModel(
@@ -24,6 +25,9 @@ class ExchangeModel {
             : (j['brand'] as String).trim(),
         brandLogoUrl: j['brandLogoUrl'] as String?,
         imageUrl: j['imageUrl'] as String?,
+        series: (j['series'] as String?)?.trim().isEmpty ?? true
+            ? null
+            : (j['series'] as String).trim(),
       );
 
   final String id;
@@ -35,12 +39,16 @@ class ExchangeModel {
   final String? brand;
   final String? brandLogoUrl;
   final String? imageUrl;
+  final String? series;
+
+  /// False for models imported without a catalogue price — the seller then types the price he expects.
+  bool get hasPrice => basePrice > 0;
 
   static List<String> _strings(Object? v) =>
       v is List ? v.map((Object? e) => '$e').toList() : <String>[];
 }
 
-/// A kind of old device Dealker accepts (Smartphone, Headphones …) and the questions it needs.
+/// A kind of old device Dealkr accepts (Smartphone, Headphones …) and the questions it needs.
 class ExchangeType {
   const ExchangeType({
     required this.key,

@@ -356,7 +356,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             title: 'Share the app',
                             onTap: () {
                               Share.share(
-                                'Shop mobiles and electronics on Dealker: ${ApiConstants.webBaseUrl}',
+                                'Shop mobiles and electronics on Dealkr: ${ApiConstants.webBaseUrl}',
                               );
                             },
                           ),
@@ -436,7 +436,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       padding: EdgeInsets.only(bottom: 8.h, top: 4.h),
       child: Center(
         child: Text(
-          'Dealker  •  Version $_appVersion',
+          'Dealkr  •  Version $_appVersion',
           style: dm(12.sp, color: AU.grey),
         ),
       ),

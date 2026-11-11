@@ -55,14 +55,14 @@ class AppColors {
   static const cartPinkPressed = Color(0xFFC2185B);
   static const cartPinkLight = Color(0xFFFCE4EC);
 
-  // Product Detail — Dealker Violet theme (price tag, CTA, rating, badges)
+  // Product Detail — Dealkr Violet theme (price tag, CTA, rating, badges)
   static const pdViolet = Color(0xFF7B1FA2);
   static const pdVioletDark = Color(0xFF6A1B9A);
   static const pdVioletSurface = Color(0xFFF3E9FB);
   static const pdVioletBorder = Color(0xFFD7BBEE);
   static const pdVioletGlow = Color(0x4D7B1FA2);
 
-  // Account / state screens — originally a violet theme, now the Dealker
+  // Account / state screens — originally a violet theme, now the Dealkr
   // brand navy so every screen that still uses these tokens matches.
   static const orderViolet = Color(0xFF001F5F);
   static const orderVioletDark = Color(0xFF00164A);
@@ -90,7 +90,7 @@ class AppColors {
   static const promoPurpleMid = Color(0xFF7B1FA2);
   static const promoPurpleEnd = Color(0xFF9C27B0);
   static const promoBrandGold = Color(0xFFFFD54F);
-  // Dealker logo palette.
+  // Dealkr logo palette.
   static const brandNavy = Color(0xFF001F5F);
   static const brandYellow = Color(0xFFFFC400);
   static const brandRose = Color(0xFFFF2D55);

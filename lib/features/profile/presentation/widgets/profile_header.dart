@@ -177,7 +177,7 @@ class ProfileHeader extends StatelessWidget {
   String get _displayName {
     final trimmed = name?.trim();
     if (trimmed == null || trimmed.isEmpty) {
-      return 'Dealker Customer';
+      return 'Dealkr Customer';
     }
     return trimmed;
   }

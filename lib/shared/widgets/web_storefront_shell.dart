@@ -47,7 +47,7 @@ class WebStorefrontShell extends StatelessWidget {
                         width: compact ? 120 : 164,
                         height: 52,
                         fit: BoxFit.contain,
-                        semanticLabel: 'Dealker home',
+                        semanticLabel: 'Dealkr home',
                       ),
                     ),
                     const SizedBox(width: 20),

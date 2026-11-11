@@ -126,7 +126,7 @@ class _TopupScreenState extends ConsumerState<TopupScreen> {
           key: order.key,
           amount: order.amount,
           razorpayOrderId: order.razorpayOrderId,
-          name: 'Dealker',
+          name: 'Dealkr',
           description: 'Wallet Top-up',
           contact: user?.phone,
           email: user?.email,

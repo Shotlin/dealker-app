@@ -96,8 +96,13 @@ class ApiConstants {
   static String addressById(String id) => '/addresses/$id';
   static String addressDefault(String id) => '/addresses/$id/default';
 
-  // Ola Maps (Beta/test module) — proxied through the backend so the
-  // provider API key never ships inside the app build.
+  /// Ola Maps API key, supplied at build time (`--dart-define OLA_MAPS_API_KEY=...`, kept in the
+  /// git-ignored `.env`). When set, the app talks to Ola Maps directly from the phone; when empty it
+  /// falls back to the backend `/maps/ola/*` proxy below.
+  static const String olaMapsApiKey =
+      String.fromEnvironment('OLA_MAPS_API_KEY');
+
+  // Ola Maps backend proxy (fallback when no app-side key is built in).
   // See lib/core/maps/ola/ola_maps_service.dart.
   static const olaMapsStyleUrl = '/maps/ola/style-url';
   static const olaMapsGeocode = '/maps/ola/geocode';
@@ -192,7 +197,7 @@ class ApiConstants {
 
   static const uploadImage = '/uploads/image';
 
-  static String? proxyMediaUrl(String? rawUrl) {
+  static String? proxyMediaUrl(String? rawUrl, {bool? isWeb}) {
     final resolved = resolveMediaUrl(rawUrl);
     if (resolved == null || resolved.isEmpty) {
       return null;
@@ -203,7 +208,7 @@ class ApiConstants {
     // file into memory and re-send it (about 10x slower on a cold hit) and put all
     // banner traffic on one small box. Web still needs the proxy; raw files (Lottie)
     // keep their proxy-first fallback in RemoteAnimationLoader.
-    if (!kIsWeb && resolved.contains('/image/upload/')) {
+    if (!(isWeb ?? kIsWeb) && resolved.contains('/image/upload/')) {
       return resolved;
     }
 

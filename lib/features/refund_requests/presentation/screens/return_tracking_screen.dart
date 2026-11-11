@@ -433,7 +433,7 @@ class _ReturnTrackingScreenState extends ConsumerState<ReturnTrackingScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          r.sellerName ?? 'Dealker Support',
+                          r.sellerName ?? 'Dealkr Support',
                           style: TextStyle(
                             fontSize: 12.sp,
                             fontWeight: FontWeight.w700,

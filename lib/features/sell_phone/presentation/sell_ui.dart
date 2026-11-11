@@ -452,7 +452,7 @@ SellGuide sellGuide(
         title: 'Offer accepted',
         now:
             'Now choose how to give your phone: we collect it from your home, or you take it to the shop.',
-        next: 'The buyer pays Dealker first, so your money is safe.',
+        next: 'The buyer pays Dealkr first, so your money is safe.',
         tone: SellTone.good,
         needsAction: true,
       );
@@ -511,7 +511,7 @@ SellGuide sellGuide(
       return const SellGuide(
         art: SellArt.paid,
         title: 'You got your money!',
-        now: 'The sale is complete. Thank you for selling with Dealker.',
+        now: 'The sale is complete. Thank you for selling with Dealkr.',
         next: 'Have another old phone? You can sell it too.',
         tone: SellTone.good,
       );

@@ -1,7 +1,7 @@
 name: dealker_app
 description: Dealker — Customer Mobile App
 publish_to: none
-version: 1.0.24+58
+version: 1.0.27+62
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

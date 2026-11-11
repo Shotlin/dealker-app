@@ -36,7 +36,7 @@ import 'package:dealker_app/features/cart/presentation/widgets/cart_offer_cards.
 import 'package:dealker_app/features/cart/presentation/widgets/cart_sections.dart';
 import 'package:dealker_app/features/cart/presentation/widgets/cart_ui.dart';
 import 'package:dealker_app/features/checkout/presentation/providers/checkout_provider.dart';
-import 'package:dealker_app/features/checkout/presentation/screens/coupons_screen.dart';
+import 'package:dealker_app/features/cart/presentation/widgets/cart_coupon_sheet.dart';
 import 'package:dealker_app/features/location/presentation/providers/non_serviceable_location_provider.dart';
 import 'package:dealker_app/features/products/domain/entities/product_entity.dart';
 import 'package:dealker_app/features/products/presentation/widgets/show_product_options.dart';
@@ -46,7 +46,7 @@ import 'package:dealker_app/features/wishlist/presentation/providers/wishlist_id
 import 'package:dealker_app/features/wishlist/presentation/providers/wishlist_provider.dart';
 import 'package:dealker_app/routing/route_names.dart';
 
-/// My Cart: items grouped by seller, coupons, Dealker Points, Wallet, the bill and one "Place order" action.
+/// My Cart: items grouped by seller, coupons, Dealkr Points, Wallet, the bill and one "Place order" action.
 /// Every number is the server's (cart, bill summary, points preview, wallet); points and wallet are only taken
 /// off the server's total, in the same order the order API applies them.
 class CartScreen extends ConsumerStatefulWidget {
@@ -413,8 +413,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
     // coupons · points · wallet
     children.add(CartCouponCard(
-      onTap: () => Navigator.of(context).push<void>(
-          MaterialPageRoute<void>(builder: (_) => const CouponsScreen())),
+      onTap: () => showCartCouponSheet(context),
       appliedCode: coupon?.code,
       saves: couponSaves,
       freeDelivery: coupon?.freeDelivery ?? false,

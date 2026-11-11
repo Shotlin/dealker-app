@@ -30,7 +30,7 @@ class WebStorefrontFooter extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Dealker',
+                          Text('Dealkr',
                               style: TextStyle(
                                   color: AppColors.bgCard,
                                   fontSize: 24,
@@ -73,7 +73,7 @@ class WebStorefrontFooter extends StatelessWidget {
                 const SizedBox(height: 28),
                 const Divider(color: Colors.white24),
                 const SizedBox(height: 12),
-                Text('© ${DateTime.now().year} Dealker',
+                Text('© ${DateTime.now().year} Dealkr',
                     style:
                         const TextStyle(color: Colors.white70, fontSize: 12)),
               ],

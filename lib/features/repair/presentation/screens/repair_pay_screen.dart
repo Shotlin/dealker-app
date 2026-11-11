@@ -15,7 +15,7 @@ import 'package:dealker_app/routing/app_router.dart' show currentUserProvider;
 
 enum _Method { upi, card, wallet, shop }
 
-/// "Payment (in app)": pay the advance or balance by UPI / card (Razorpay) or from the Dealker wallet.
+/// "Payment (in app)": pay the advance or balance by UPI / card (Razorpay) or from the Dealkr wallet.
 class RepairPayScreen extends ConsumerStatefulWidget {
   const RepairPayScreen({required this.repairId, super.key});
 
@@ -84,7 +84,8 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
           if (!svc.isAvailable) {
             setState(() {
               _busy = false;
-              _error = 'Online checkout is unavailable. Please try again later.';
+              _error =
+                  'Online checkout is unavailable. Please try again later.';
             });
             return;
           }
@@ -119,7 +120,7 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
             key: '${order['keyId']}',
             amount: (order['amount'] as num).toInt(),
             razorpayOrderId: _orderId,
-            name: 'Dealker',
+            name: 'Dealkr',
             description: '${order['description'] ?? 'Repair payment'}',
             themeColorHex: '#001F5F',
             contact: user?.phone,
@@ -190,15 +191,19 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
                     PhosphorIconsBold.qrCode, 'assets/sell/upi.png',
                     enabled: o.online,
                     off: 'Online payment is not available right now'),
-                _tile(o, _Method.card, 'Credit / Debit card',
-                    'Visa · Mastercard · RuPay', PhosphorIconsBold.creditCard,
+                _tile(
+                    o,
+                    _Method.card,
+                    'Credit / Debit card',
+                    'Visa · Mastercard · RuPay',
+                    PhosphorIconsBold.creditCard,
                     'assets/auction/card.png',
                     enabled: o.online,
                     off: 'Online payment is not available right now'),
                 _tile(
                     o,
                     _Method.wallet,
-                    'Dealker wallet',
+                    'Dealkr wallet',
                     'Balance ${rupees(o.walletBalance)}',
                     PhosphorIconsBold.wallet,
                     'assets/auction/fee.png',
@@ -267,7 +272,10 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: <Color>[Colors.white, on ? RT.tint : const Color(0xFFEAF1FF)],
+                      colors: <Color>[
+                        Colors.white,
+                        on ? RT.tint : const Color(0xFFEAF1FF)
+                      ],
                     ),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: RT.blue.withValues(alpha: 0.14)),
@@ -280,8 +288,9 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
                   ),
                   child: Image.asset(art,
                       fit: BoxFit.contain,
-                      errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
-                          PhosphorIcon(icon, color: RT.blue, size: 24)),
+                      errorBuilder:
+                          (BuildContext _, Object __, StackTrace? ___) =>
+                              PhosphorIcon(icon, color: RT.blue, size: 24)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

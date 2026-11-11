@@ -1,3 +1,4 @@
+import 'package:dealker_app/shared/widgets/fullscreen_image_viewer.dart';
 import 'package:dealker_app/shared/widgets/loading/dealker_loading_button.dart';
 import 'package:dealker_app/core/theme/app_colors.dart';
 import 'package:dealker_app/shared/widgets/app_image.dart';
@@ -105,7 +106,9 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
     final double mrp = p.price;
     final double price = p.effectivePrice;
     final int off = p.isOnSale ? (((mrp - price) / mrp) * 100).round() : 0;
-    final ExchangeOffer exchange = ref.watch(exchangeForProductProvider(p.id)).asData?.value ?? ExchangeOffer.none;
+    final ExchangeOffer exchange =
+        ref.watch(exchangeForProductProvider(p.id)).asData?.value ??
+            ExchangeOffer.none;
 
     return Container(
       color: Colors.white,
@@ -175,24 +178,38 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
                     controller: _pc,
                     itemCount: imgs.isEmpty ? 1 : imgs.length,
                     onPageChanged: (int i) => setState(() => _i = i),
-                    itemBuilder: (BuildContext c, int i) => Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 36.w, vertical: 6.h),
-                      child: imgs.isEmpty
-                          ? const Icon(
-                              Icons.image_not_supported_outlined,
-                              color: _muted,
-                              size: 48,
-                            )
-                          : Image.network(
-                              webImageSource(imgs[i]),
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => const Icon(
+                    itemBuilder: (BuildContext c, int i) => GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: imgs.isEmpty
+                          ? null
+                          : () => FullscreenImageViewer.open(
+                                c,
+                                images: imgs
+                                    .map<String>(
+                                      (dynamic u) => webImageSource('$u'),
+                                    )
+                                    .toList(),
+                                initialIndex: i,
+                              ),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 36.w, vertical: 6.h),
+                        child: imgs.isEmpty
+                            ? const Icon(
                                 Icons.image_not_supported_outlined,
                                 color: _muted,
                                 size: 48,
+                              )
+                            : Image.network(
+                                webImageSource(imgs[i]),
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.image_not_supported_outlined,
+                                  color: _muted,
+                                  size: 48,
+                                ),
                               ),
-                            ),
+                      ),
                     ),
                   ),
                   if (widget.condition != null)
@@ -518,7 +535,8 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
       color: RT.grey,
       height: 1.3,
     );
-    final String kinds = s.types.map((ExchangeType t) => t.label.toLowerCase()).join(', ');
+    final String kinds =
+        s.types.map((ExchangeType t) => t.label.toLowerCase()).join(', ');
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
@@ -526,7 +544,10 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
         borderRadius: BorderRadius.circular(18.r),
         border: Border.all(color: RT.blue, width: 1.4),
         boxShadow: <BoxShadow>[
-          BoxShadow(color: RT.blue.withValues(alpha: 0.08), blurRadius: 16, offset: const Offset(0, 6)),
+          BoxShadow(
+              color: RT.blue.withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6)),
         ],
       ),
       child: Column(
@@ -540,7 +561,10 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('Exchange your old $kinds', maxLines: 2, overflow: TextOverflow.ellipsis, style: head),
+                    Text('Exchange your old $kinds',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: head),
                     Text('Get money off this product', style: small),
                   ],
                 ),
@@ -629,7 +653,8 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
             ),
           ),
           SizedBox(height: 6.h),
-          Text('Final value is confirmed when we check your device.', style: small.copyWith(fontSize: 10.sp)),
+          Text('Final value is confirmed when we check your device.',
+              style: small.copyWith(fontSize: 10.sp)),
         ],
       ),
     );
@@ -708,7 +733,8 @@ class _PdpBottomBarState extends State<PdpBottomBar> {
                     : null,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.brandNavy,
-                  side: const BorderSide(color: AppColors.brandNavy, width: 1.4),
+                  side:
+                      const BorderSide(color: AppColors.brandNavy, width: 1.4),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14.r),
                   ),

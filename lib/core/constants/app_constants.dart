@@ -28,7 +28,7 @@ class AppConstants {
   static const supportPhoneDialable = '+919924998906';
   static const supportEmail = 'support@dealker.in';
 
-  // Wallet-to-wallet transfer (send money to another Dealker user) is
+  // Wallet-to-wallet transfer (send money to another Dealkr user) is
   // disabled for this release: it requires RBI Full-KYC PPI authorization
   // regardless of transfer/balance limits, which this platform does not
   // have. The backend already rejects every transfer (wallet_max_transfer_amount

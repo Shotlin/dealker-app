@@ -37,9 +37,7 @@ class RArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // CartArtImage animates enum sprites only; reuse its float for any asset.
-    return float
-        ? _Float(size: size, child: _img())
-        : _img();
+    return float ? _Float(size: size, child: _img()) : _img();
   }
 
   Widget _img() => Image.asset(
@@ -78,7 +76,8 @@ class _FloatState extends State<_Float> with SingleTickerProviderStateMixin {
         animation: _c,
         child: widget.child,
         builder: (context, child) => Transform.translate(
-          offset: Offset(0, -widget.size * 0.05 * Curves.easeInOut.transform(_c.value)),
+          offset: Offset(
+              0, -widget.size * 0.05 * Curves.easeInOut.transform(_c.value)),
           child: child,
         ),
       );

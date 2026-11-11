@@ -81,7 +81,7 @@ class TrustChips extends StatelessWidget {
     if (condition.isUsed && condition.qc != null) {
       chips.add((
         Icons.verified_rounded,
-        'Dealker QC Certified',
+        'Dealkr QC Certified',
         _blue,
         const Color(0xFFEEF3FF)
       ));
@@ -277,7 +277,7 @@ class QcSummaryCard extends StatelessWidget {
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text('Dealker QC Report',
+                  const Text('Dealkr QC Report',
                       style: TextStyle(
                           fontFamily: 'PlusJakartaSans',
                           fontSize: 15,

@@ -10,10 +10,10 @@ class RT {
   ); // legacy name: status + app bar are white now
   static const Color blue = Color(
     0xFF001F5F,
-  ); // Dealker navy — buttons, links, active step
+  ); // Dealkr navy — buttons, links, active step
   static const Color indigo = Color(
     0xFF001F5F,
-  ); // primary, selected, active step (Dealker navy)
+  ); // primary, selected, active step (Dealkr navy)
   static const Color ink = Color(0xFF0A1B4D); // headings, prices
   static const Color grey = Color(0xFF6B7390); // secondary
   static const Color muted = Color(0xFF8A93AB); // inactive, captions

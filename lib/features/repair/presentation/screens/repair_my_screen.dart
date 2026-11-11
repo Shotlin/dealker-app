@@ -315,7 +315,8 @@ class _Empty extends StatelessWidget {
     final String msg = searching
         ? 'Try another device name or booking ID.'
         : switch (tab) {
-            _Tab.active => 'Tell us what is wrong with your phone and pick a nearby shop.',
+            _Tab.active =>
+              'Tell us what is wrong with your phone and pick a nearby shop.',
             _Tab.completed => 'Repairs that are done will show up here.',
             _Tab.cancelled => 'Requests you cancel are kept here.',
           };

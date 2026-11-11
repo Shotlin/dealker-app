@@ -5,7 +5,7 @@ import 'package:dealker_app/features/auth/presentation/providers/auth_notifier.d
 import 'package:dealker_app/features/auth/presentation/providers/auth_state.dart';
 import 'package:dealker_app/features/cart/presentation/providers/cart_provider.dart';
 
-/// What `GET /cart/points` says about Dealker Points for the current cart. All of it is the server's own
+/// What `GET /cart/points` says about Dealkr Points for the current cart. All of it is the server's own
 /// numbers (balance, the admin's redemption cap applied to this cart, the points this order would earn).
 class CartPointsInfo {
   const CartPointsInfo({

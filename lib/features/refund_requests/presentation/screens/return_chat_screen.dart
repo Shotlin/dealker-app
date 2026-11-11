@@ -13,7 +13,7 @@ import 'package:dealker_app/features/refund_requests/domain/entities/refund_requ
 import 'package:dealker_app/features/refund_requests/presentation/providers/return_providers.dart';
 import 'package:dealker_app/features/refund_requests/presentation/widgets/return_ui.dart';
 
-/// Chat with the Dealker team about one return (the support conversation linked to the refund request).
+/// Chat with the Dealkr team about one return (the support conversation linked to the refund request).
 /// The conversation is created with the first message; new replies arrive by polling while the screen is open.
 class ReturnChatScreen extends ConsumerStatefulWidget {
   const ReturnChatScreen({
@@ -244,7 +244,7 @@ class _ReturnChatScreenState extends ConsumerState<ReturnChatScreen> {
               ),
               SizedBox(height: 12.h),
               Text(
-                'Talk to the Dealker team',
+                'Talk to the Dealkr team',
                 style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w800,
@@ -305,7 +305,7 @@ class _Bubble extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.only(bottom: 2.h),
                 child: Text(
-                  message.senderName ?? 'Dealker Support',
+                  message.senderName ?? 'Dealkr Support',
                   style: TextStyle(
                     fontSize: 10.sp,
                     fontWeight: FontWeight.w700,

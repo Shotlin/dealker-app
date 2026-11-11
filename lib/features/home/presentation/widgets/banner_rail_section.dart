@@ -5,7 +5,7 @@ import 'package:dealker_app/features/products/domain/entities/product_entity.dar
 import 'package:dealker_app/shared/widgets/app_image.dart';
 
 /// Defaults of the `banner_rail` section: header artwork that fades into a
-/// tinted panel holding the Dealker product boxes and a See All button.
+/// tinted panel holding the Dealkr product boxes and a See All button.
 const Map<String, dynamic> kBannerRailDefaults = <String, dynamic>{
   'title': '',
   'header_image_url': '',

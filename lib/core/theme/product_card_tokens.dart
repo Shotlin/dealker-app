@@ -1,6 +1,6 @@
 import 'package:flutter/painting.dart';
 
-/// Colours of the Dealker product card (`DealkerProductCard`), measured from the
+/// Colours of the Dealkr product card (`DealkerProductCard`), measured from the
 /// approved "boAt Rockerz 450" card design.
 class ProductCardTokens {
   ProductCardTokens._();

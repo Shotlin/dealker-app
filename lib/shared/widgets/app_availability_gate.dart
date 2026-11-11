@@ -50,7 +50,7 @@ class AppAvailabilityGate extends ConsumerWidget {
               icon: PhosphorIcons.cloudSlashBold,
               title: 'Service unavailable',
               subtitle:
-                  'We could not reach Dealker right now.\nPlease try again in a moment.',
+                  'We could not reach Dealkr right now.\nPlease try again in a moment.',
               primaryLabel: 'Try again',
               onPrimary: () =>
                   ref.read(appAvailabilityProvider.notifier).retry(),

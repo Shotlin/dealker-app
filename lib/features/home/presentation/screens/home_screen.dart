@@ -1822,7 +1822,7 @@ class _CategoryProductSection extends StatelessWidget {
           child: RepaintBoundary(
             child: LayoutBuilder(
               builder: (BuildContext context, BoxConstraints constraints) {
-                // The Dealker card is a tall card: always two per row.
+                // The Dealkr card is a tall card: always two per row.
                 const double gap = 12;
                 final double itemWidth = (constraints.maxWidth - gap) / 2;
                 final DealkerCardSlots slots = DealkerCardSlots.forProducts(

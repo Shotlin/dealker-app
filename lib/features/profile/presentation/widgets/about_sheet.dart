@@ -5,7 +5,7 @@ import 'package:gap/gap.dart';
 import 'package:dealker_app/core/theme/app_colors.dart';
 import 'package:dealker_app/features/cart/presentation/widgets/cart_ui.dart';
 
-/// "About Dealker" bottom sheet (replaces the stock Flutter about dialog).
+/// "About Dealkr" bottom sheet (replaces the stock Flutter about dialog).
 class AboutSheet extends StatelessWidget {
   const AboutSheet({required this.version, super.key});
 
@@ -58,7 +58,7 @@ class AboutSheet extends StatelessWidget {
             ),
             Gap(16.h),
             Text(
-              '© ${DateTime.now().year} Dealker. All rights reserved.',
+              '© ${DateTime.now().year} Dealkr. All rights reserved.',
               style: dm(12.5.sp, color: AU.grey),
             ),
             Gap(18.h),

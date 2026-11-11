@@ -441,13 +441,19 @@ class _ArchedProductCardState extends State<ArchedProductCard> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Text(
-                            effectivePrice.toInt().toInrCurrency,
-                            style: TextStyle(
-                              fontSize: 18.2.sp,
-                              fontWeight: FontWeight.w900,
-                              color: const Color(0xFF1A1A1A),
-                              height: 1.1,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              effectivePrice.toInt().toInrCurrency,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(
+                                fontSize: 18.2.sp,
+                                fontWeight: FontWeight.w900,
+                                color: const Color(0xFF1A1A1A),
+                                height: 1.1,
+                              ),
                             ),
                           ),
                           if (isOnSale)

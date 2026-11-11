@@ -246,7 +246,7 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
         if (recipients.isEmpty) {
           return Center(
             child: Text(
-              'No Dealker user found with this number.',
+              'No Dealkr user found with this number.',
               style: AppTextStyles.bodyMedium.copyWith(
                 color: AppColors.textSecondary,
               ),

@@ -284,7 +284,7 @@ class _SellStatusScreenState extends ConsumerState<SellStatusScreen> {
         return _headline(
           SellArt.wait,
           'Waiting for the buyer to pay',
-          'Dealker holds the buyer\'s payment before your pickup is arranged, so your money is safe. We will notify you.',
+          'Dealkr holds the buyer\'s payment before your pickup is arranged, so your money is safe. We will notify you.',
         );
       case 'WAIT_FOR_PICKUP_SLOT':
         return _headline(
@@ -369,8 +369,8 @@ class _SellStatusScreenState extends ConsumerState<SellStatusScreen> {
   }) {
     final String n = switch (art) {
       SellArt.looking => 'When a buyer makes an offer, we send you a notification.',
-      SellArt.deal => 'The buyer pays Dealker first, so your money is safe.',
-      SellArt.wait => 'As soon as the payment is safe with Dealker, we book the pickup.',
+      SellArt.deal => 'The buyer pays Dealkr first, so your money is safe.',
+      SellArt.wait => 'As soon as the payment is safe with Dealkr, we book the pickup.',
       SellArt.courier => 'After pickup, the buyer checks your phone.',
       SellArt.pin => 'The buyer checks your phone, then your money is sent.',
       SellArt.parcel => 'The buyer checks your phone when it arrives.',

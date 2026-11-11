@@ -7,7 +7,7 @@
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>
-		<string>Dealker</string>
+		<string>Dealkr</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>
 		<key>CFBundleIdentifier</key>
@@ -33,15 +33,15 @@
 		<key>NSCameraUsageDescription</key>
 		<string>Take a photo for your profile picture.</string>
 		<key>NSFaceIDUsageDescription</key>
-		<string>Use Face ID to access your Dealker Wallet securely.</string>
+		<string>Use Face ID to access your Dealkr Wallet securely.</string>
 		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-		<string>Dealker needs your location to autofill your delivery address.</string>
+		<string>Dealkr needs your location to autofill your delivery address.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>Dealker needs your location to autofill your delivery address.</string>
+		<string>Dealkr needs your location to autofill your delivery address.</string>
 		<key>NSMicrophoneUsageDescription</key>
-		<string>Dealker needs your microphone for voice search.</string>
+		<string>Dealkr needs your microphone for voice search.</string>
 		<key>NSSpeechRecognitionUsageDescription</key>
-		<string>Dealker uses speech recognition to turn your voice search into text.</string>
+		<string>Dealkr uses speech recognition to turn your voice search into text.</string>
 		<key>NSPhotoLibraryAddUsageDescription</key>
 		<string>Save your profile photo.</string>
 		<key>NSPhotoLibraryUsageDescription</key>

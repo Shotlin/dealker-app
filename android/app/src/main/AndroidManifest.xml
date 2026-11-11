@@ -41,7 +41,7 @@
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
 
     <application
-        android:label="Dealker"
+        android:label="Dealkr"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon"
         android:extractNativeLibs="false">
@@ -62,7 +62,7 @@
              LocalNotificationService). Without this, FCM falls back to the
              app's full-color launcher icon, which Android's alpha-only
              status-bar mask renders as a blank/generic shape instead of the
-             Dealker mark. -->
+             Dealkr mark. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_stat_notification" />

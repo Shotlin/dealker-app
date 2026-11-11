@@ -282,7 +282,7 @@ class CheckoutNotifier extends _$CheckoutNotifier {
   /// over and show as "applied" on the next one. `selectedAddress` is left
   /// alone; it's a delivery preference, not order-specific, and stays
   /// correctly in sync via `_syncAddresses`.
-  /// Dealker Points the cart screen wants to spend on the next order (set right before placing it).
+  /// Dealkr Points the cart screen wants to spend on the next order (set right before placing it).
   int _pointsToRedeem = 0;
 
   void setPointsToRedeem(int points) =>

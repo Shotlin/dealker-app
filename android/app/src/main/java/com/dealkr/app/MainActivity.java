@@ -1,4 +1,4 @@
-package com.dealker.app;
+package com.dealkr.app;
 
 import android.os.Build;
 import android.view.WindowManager;

@@ -108,7 +108,7 @@ class _RepairHomeScreenState extends ConsumerState<RepairHomeScreen> {
               onTap: (String k) => _start(context, ref, issue: k),
             ),
             const SizedBox(height: 26),
-            Text('Why Dealker Repair?', style: rtHead(19)),
+            Text('Why Dealkr Repair?', style: rtHead(19)),
             const SizedBox(height: 12),
             const _Trust(),
             const SizedBox(height: RT.gap + 4),
@@ -324,8 +324,8 @@ class _HowItWorks extends StatelessWidget {
           if (i > 0)
             const Padding(
               padding: EdgeInsets.only(top: 38),
-              child: Icon(Icons.arrow_forward_rounded,
-                  size: 18, color: RT.muted),
+              child:
+                  Icon(Icons.arrow_forward_rounded, size: 18, color: RT.muted),
             ),
           Expanded(
             child: Column(
@@ -439,7 +439,7 @@ class _Trust extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const List<(String, String, String)> items = <(String, String, String)>[
-      ('assets/cart/verified.png', 'Trusted shops', 'Checked by Dealker'),
+      ('assets/cart/verified.png', 'Trusted shops', 'Checked by Dealkr'),
       ('assets/sell/placeholder', 'Price first', 'See it before you book'),
       (kRepairSafe, 'Safe repair', 'Warranty on the work'),
     ];

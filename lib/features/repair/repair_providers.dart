@@ -84,11 +84,19 @@ class RepairBrand {
 }
 
 class RepairModel {
-  const RepairModel(this.name, this.category, this.imageUrl);
+  const RepairModel(
+    this.name,
+    this.category,
+    this.imageUrl, {
+    this.series,
+    this.brand,
+  });
 
   final String name;
   final String? category;
   final String? imageUrl;
+  final String? series;
+  final String? brand;
 }
 
 const String kRepairCategory = 'Smartphone';
@@ -122,6 +130,28 @@ final repairModelsProvider = FutureProvider.autoDispose
           '${m['name']}',
           m['category'] as String?,
           m['imageUrl'] as String?,
+          series: m['series'] as String?,
+          brand: m['brand'] as String?,
+        ),
+      )
+      .toList(growable: false);
+});
+
+/// Catalogue-wide model search ("s24", "redmi note") across every brand.
+final repairModelSearchProvider = FutureProvider.autoDispose
+    .family<List<RepairModel>, String>((Ref ref, String q) async {
+  final Response<dynamic> r = await ref.watch(dioClientProvider).get<dynamic>(
+    '/repairs/catalogue/models',
+    queryParameters: <String, dynamic>{'q': q, 'category': kRepairCategory},
+  );
+  return _list(r.data)
+      .map(
+        (Map<String, dynamic> m) => RepairModel(
+          '${m['name']}',
+          m['category'] as String?,
+          m['imageUrl'] as String?,
+          series: m['series'] as String?,
+          brand: m['brand'] as String?,
         ),
       )
       .toList(growable: false);
@@ -533,8 +563,13 @@ class RepairPhoto {
   bool get isVideo {
     if (file.mimeType?.startsWith('video/') ?? false) return true;
     final name = file.name.toLowerCase();
-    return name.endsWith('.mp4') || name.endsWith('.mov') || name.endsWith('.m4v') || name.endsWith('.3gp') || name.endsWith('.webm');
+    return name.endsWith('.mp4') ||
+        name.endsWith('.mov') ||
+        name.endsWith('.m4v') ||
+        name.endsWith('.3gp') ||
+        name.endsWith('.webm');
   }
+
   final String? mediaId;
   final bool uploading;
   final bool failed;
@@ -643,7 +678,8 @@ class RepairDraftNotifier extends Notifier<RepairDraft> {
     try {
       final photo = state.photos.where((item) => item.path == path).firstOrNull;
       if (photo == null) return;
-      final String id = await ref.read(repairApiProvider).uploadMedia(photo.file);
+      final String id =
+          await ref.read(repairApiProvider).uploadMedia(photo.file);
       _patch(
         path,
         (RepairPhoto p) =>

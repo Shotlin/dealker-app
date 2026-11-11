@@ -104,7 +104,7 @@ class _Body extends StatelessWidget {
                               color: Colors.white)),
                       const SizedBox(height: 3),
                       Text(
-                          'Checked by Dealker QC team'
+                          'Checked by Dealkr QC team'
                           '${qc.checkedAt == null ? '' : '\n${_d(qc.checkedAt!)}'}',
                           style: TextStyle(
                               fontFamily: 'PlusJakartaSans',

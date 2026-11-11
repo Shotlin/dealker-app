@@ -77,7 +77,7 @@ class CartCouponCard extends StatelessWidget {
   }
 }
 
-/// "Dealker Points" — collapsed with a chevron; switch + slider once it is on.
+/// "Dealkr Points" — collapsed with a chevron; switch + slider once it is on.
 class CartPointsCard extends StatefulWidget {
   const CartPointsCard(
       {required this.info,
@@ -158,7 +158,7 @@ class _CartPointsCardState extends State<CartPointsCard> {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('Dealker Points', style: jakarta(16.sp)),
+                      Text('Dealkr Points', style: jakarta(16.sp)),
                       SizedBox(height: 3.h),
                       Text.rich(TextSpan(children: <TextSpan>[
                         TextSpan(
@@ -318,7 +318,7 @@ class _CartPointsCardState extends State<CartPointsCard> {
       );
 }
 
-/// "Dealker Wallet" — navy card with a floating 3D wallet, a coin toggle and an
+/// "Dealkr Wallet" — navy card with a floating 3D wallet, a coin toggle and an
 /// animated "will be used / remaining" strip.
 class CartWalletCard extends StatelessWidget {
   const CartWalletCard(
@@ -375,7 +375,7 @@ class CartWalletCard extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('Dealker Wallet',
+                    Text('Dealkr Wallet',
                         style: jakarta(16.sp, color: Colors.white)),
                     SizedBox(height: 4.h),
                     Text.rich(TextSpan(children: <TextSpan>[

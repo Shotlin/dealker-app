@@ -30,7 +30,7 @@ class RootDetection {
         return AlertDialog(
           title: const Text('Security Warning'),
           content: const Text(
-            'Dealker cannot run on rooted/jailbroken devices.',
+            'Dealkr cannot run on rooted/jailbroken devices.',
           ),
           actions: <Widget>[
             TextButton(

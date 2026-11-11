@@ -11,7 +11,8 @@ import 'package:dealker_app/features/repair/presentation/widgets/repair_ui.dart'
 class RepairGuide extends StatefulWidget {
   const RepairGuide({super.key});
 
-  static String _key(String? userId) => 'repair_guide_seen_${userId ?? 'guest'}';
+  static String _key(String? userId) =>
+      'repair_guide_seen_${userId ?? 'guest'}';
 
   /// Opens the guide the first time this customer opens Repair.
   static Future<void> maybeShow(BuildContext context, String? userId) async {

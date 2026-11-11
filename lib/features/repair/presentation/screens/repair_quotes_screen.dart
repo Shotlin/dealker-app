@@ -77,7 +77,8 @@ class _RepairShopsScreenState extends ConsumerState<RepairQuotesScreen> {
     }
 
     return RepairShell(
-      title: shops.isEmpty ? 'Shops near you' : 'Shops near you (${shops.length})',
+      title:
+          shops.isEmpty ? 'Shops near you' : 'Shops near you (${shops.length})',
       step: RepairStep.quotes,
       onBack: () => context.canPop() ? context.pop() : context.go('/repair'),
       body: offersAsync.isLoading && data == null
@@ -115,7 +116,8 @@ class _RepairShopsScreenState extends ConsumerState<RepairQuotesScreen> {
                       else ...<Widget>[
                         Text('Pick a shop you like', style: rtHead(20)),
                         const SizedBox(height: 2),
-                        Text('Closest shops first. Tap “Choose shop” to book.', style: rtBody(13)),
+                        Text('Closest shops first. Tap “Choose shop” to book.',
+                            style: rtBody(13)),
                         const SizedBox(height: 12),
                         for (final RepairOffer o in shops)
                           Padding(

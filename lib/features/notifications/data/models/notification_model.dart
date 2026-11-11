@@ -44,7 +44,7 @@ class NotificationModel {
       title: _readString(
         json,
         const <String>['title'],
-        fallback: 'Dealker',
+        fallback: 'Dealkr',
       ),
       body: _readString(
         json,

@@ -58,7 +58,7 @@ enum LocationAutoDetectResult {
   permissionPermanentlyDenied,
   locationServiceDisabled,
   geocodingFailed,
-  // The detected pincode resolved fine, but Dealker doesn't deliver there —
+  // The detected pincode resolved fine, but Dealkr doesn't deliver there —
   // no shop has it in its serviceable_pincodes/radius. Distinct from
   // saveFailed so the sheet can show "we don't deliver here" instead of a
   // generic "could not detect location" that implies a retry might help.
@@ -209,7 +209,7 @@ Future<LocationAutoDetectResult> _geocodeAndSave(
   // Same availability check the manual "Add address" form already runs on
   // every pincode the customer types — reused here so "Use my current
   // location" rejects an unserviceable area just as reliably instead of
-  // silently saving an address Dealker can never actually deliver to.
+  // silently saving an address Dealkr can never actually deliver to.
   // Skipped when geocoding didn't return a pincode at all (some rural
   // areas): nothing to validate, so this falls through to the old
   // behavior rather than blocking on missing data. A validation-call

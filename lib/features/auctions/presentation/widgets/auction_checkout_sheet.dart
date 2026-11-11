@@ -244,7 +244,7 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
                       ? (String? v) => setState(() => _method = v!)
                       : null,
                   title: Text(
-                    'Dealker wallet (${_wallet.toInrCurrency})',
+                    'Dealkr wallet (${_wallet.toInrCurrency})',
                     style:
                         TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
                   ),

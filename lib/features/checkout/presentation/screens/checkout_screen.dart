@@ -2137,12 +2137,12 @@ class _CheckoutBottomBar extends StatelessWidget {
 /// wallet balance available — applies (or reverts) the wallet offset
 /// against whichever payment method is currently selected, rather than
 /// requiring wallet as a separate exclusive payment method.
-/// Wallet card — a self-contained "Dealker Wallet" payment card, offsetting
+/// Wallet card — a self-contained "Dealkr Wallet" payment card, offsetting
 /// [_CheckoutBottomBar]'s "Total payable" figure regardless of the chosen
 /// payment method. Shown only when the admin allows wallet at all (even at
 /// zero balance).
 ///
-/// The switch reveals one panel below it: "You saved ₹X with Dealker
+/// The switch reveals one panel below it: "You saved ₹X with Dealkr
 /// Wallet" alongside a contextual action — "Pay via Wallet" (balance fully
 /// covers the order — one tap, nothing else to collect) when there's
 /// enough, or "Add Money" (pre-filled with exactly the shortfall) when
@@ -2222,7 +2222,7 @@ class _WalletToggleRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Text(
-                  'Dealker Wallet',
+                  'Dealkr Wallet',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   softWrap: false,
@@ -2317,7 +2317,7 @@ class _WalletToggleRow extends StatelessWidget {
 /// outlined circle (off) — used instead of a [Switch] specifically because
 /// Switch's minimum track width (~34dp, ~90px on this density) was, next to
 /// the "Add Money" button, squeezing the wallet card's title/subtitle text
-/// column down to where "Dealker Wallet" wrapped onto two lines and the
+/// column down to where "Dealkr Wallet" wrapped onto two lines and the
 /// whole card ballooned past its intended compact height. This toggle is
 /// roughly a third of that width.
 class _CheckmarkToggle extends StatelessWidget {

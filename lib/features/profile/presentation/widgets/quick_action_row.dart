@@ -35,7 +35,7 @@ class QuickActionRow extends StatelessWidget {
         Expanded(
           child: _QuickActionTile(
             icon: PhosphorIcons.wallet,
-            label: 'Dealker Money',
+            label: 'Dealkr Money',
             onTap: onWalletTap,
           ),
         ),

@@ -22,7 +22,7 @@ class NotificationEvent {
             'eventType',
           ],
           fallback: 'general'),
-      title: _readString(json, <String>['title'], fallback: 'Dealker'),
+      title: _readString(json, <String>['title'], fallback: 'Dealkr'),
       body: _readString(json, <String>['body', 'message']),
       data: _readMap(json, <String>['data', 'payload']),
       timestamp: _readDateTime(json, <String>[

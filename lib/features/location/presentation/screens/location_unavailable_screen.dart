@@ -5,7 +5,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:dealker_app/routing/route_names.dart';
 import 'package:dealker_app/shared/widgets/dealker_state_screen.dart';
 
-/// Shown when Dealker does not yet serve the customer's area (no shops match
+/// Shown when Dealkr does not yet serve the customer's area (no shops match
 /// the pincode/radius). Uses the shared [DealkerStateScreen] "box" style so it
 /// stays visually identical to the offline screen.
 class LocationUnavailableScreen extends StatelessWidget {
@@ -48,7 +48,7 @@ class LocationUnavailableScreen extends StatelessWidget {
                 ..showSnackBar(
                   const SnackBar(
                     content: Text(
-                      "Thanks! We'll notify you when Dealker reaches your area.",
+                      "Thanks! We'll notify you when Dealkr reaches your area.",
                     ),
                   ),
                 );

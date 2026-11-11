@@ -210,7 +210,7 @@ class _StateCardContent extends StatelessWidget {
   }
 }
 
-/// Shared filled/outlined action button used by Dealker state screens.
+/// Shared filled/outlined action button used by Dealkr state screens.
 class DealkerStateButton extends StatelessWidget {
   const DealkerStateButton({
     required this.label,

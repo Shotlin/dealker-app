@@ -285,6 +285,37 @@ class _DeviceStepState extends ConsumerState<_DeviceStep> {
           hint: 'Search brand or model',
           onChanged: (_) => setState(() {}),
         ),
+        if (q.length >= 2)
+          ref.watch(repairModelSearchProvider(q)).maybeWhen(
+                data: (List<RepairModel> hits) => hits.isEmpty
+                    ? const SizedBox.shrink()
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          const SizedBox(height: 18),
+                          Text('Matching phones', style: rtHead(16)),
+                          const SizedBox(height: 10),
+                          for (final RepairModel m in hits.take(20))
+                            _ModelRow(
+                              model: RepairModel(
+                                '${m.brand ?? ''} ${m.name}'.trim(),
+                                m.category,
+                                m.imageUrl,
+                              ),
+                              selected: d.brand == m.brand && d.model == m.name,
+                              onTap: () {
+                                ref
+                                    .read(repairDraftProvider.notifier)
+                                    .setDevice(
+                                        m.brand ?? '', m.name, m.imageUrl);
+                                _search.clear();
+                                setState(() {});
+                              },
+                            ),
+                        ],
+                      ),
+                orElse: () => const SizedBox.shrink(),
+              ),
         if ((recent.asData?.value ?? const <RecentDevice>[]).isNotEmpty &&
             q.isEmpty) ...<Widget>[
           const SizedBox(height: 22),
@@ -377,14 +408,28 @@ class _DeviceStepState extends ConsumerState<_DeviceStep> {
                           selected: true,
                           onTap: () {},
                         ),
-                      for (final RepairModel m in shown)
+                      for (int i = 0; i < shown.length; i++) ...<Widget>[
+                        if (shown[i].series != null &&
+                            (i == 0 || shown[i - 1].series != shown[i].series))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8, bottom: 8),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                shown[i].series!,
+                                style: rtHead(13, color: RT.muted),
+                              ),
+                            ),
+                          ),
                         _ModelRow(
-                          model: m,
-                          selected: d.model == m.name,
+                          model: shown[i],
+                          selected: d.model == shown[i].name,
                           onTap: () => ref
                               .read(repairDraftProvider.notifier)
-                              .setDevice(d.brand!, m.name, m.imageUrl),
+                              .setDevice(
+                                  d.brand!, shown[i].name, shown[i].imageUrl),
                         ),
+                      ],
                       if (shown.isEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 8),

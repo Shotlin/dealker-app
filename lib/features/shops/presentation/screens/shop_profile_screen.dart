@@ -825,7 +825,7 @@ class _About extends StatelessWidget {
           if (p.address.isNotEmpty)
             row(Icons.location_on_rounded, 'Address', p.address),
           if (p.memberSince != null)
-            row(Icons.calendar_month_rounded, 'On Dealker since',
+            row(Icons.calendar_month_rounded, 'On Dealkr since',
                 '${p.memberSince}'),
           row(
             Icons.star_rounded,

@@ -11,7 +11,7 @@ const Color _good = Color(0xFF1FB454);
 enum _Tab { photos, video, qc }
 
 /// The seller's QC report as the server sends it (`qc_report`): ticked checks, condition
-/// details, proof photos and a note. Nothing here is Dealker's own QC verdict.
+/// details, proof photos and a note. Nothing here is Dealkr's own QC verdict.
 class AuctionQc {
   const AuctionQc({
     this.checklist = const <String, String>{},

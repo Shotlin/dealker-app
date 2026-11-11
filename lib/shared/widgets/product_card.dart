@@ -30,7 +30,7 @@ enum ProductCardStyle { grid, scroll }
 ///   * [dealkerLegacyClean]  — the older, simpler/flatter card (plain price
 ///     text, minimal chrome). Kept so admins can opt back into the classic
 ///     look without a new widget.
-///   * [dealkerMarketplaceBox] — the marketplace box of the Dealker home design
+///   * [dealkerMarketplaceBox] — the marketplace box of the Dealkr home design
 ///     (badge, name, variant, price + MRP, rating, stock); colours from the
 ///     theme's home-look tokens.
 enum ProductCardVariant {

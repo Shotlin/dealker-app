@@ -811,7 +811,7 @@ class _TimeBar extends StatelessWidget {
 /// Festive deals block (`docs/design/06-diwali-deals-reference.jpg`): the
 /// dashboard-uploaded background art carries the title, the app draws the
 /// bordered "Ends in" timer + View All over it, and the deals sit in a white
-/// panel as Dealker product cards. Every size is a share of the section width
+/// panel as Dealkr product cards. Every size is a share of the section width
 /// measured from the 1448 px reference, so it looks the same on any phone.
 class DealOfDaySection extends StatelessWidget {
   const DealOfDaySection({

@@ -75,11 +75,16 @@ Failure _mapResponseError(Response<dynamic>? response) {
         message: message,
         resetAt: _parseRateLimitReset(response?.headers),
       );
-    case 500:
-    case 501:
     case 502:
     case 503:
     case 504:
+      // Gateway errors never carry a useful JSON message.
+      return const ServerFailure(
+        message:
+            'Dealkr is temporarily unavailable. Please try again in a moment.',
+      );
+    case 500:
+    case 501:
       return ServerFailure(message: message);
     default:
       return UnknownFailure(message: message);
@@ -106,11 +111,20 @@ String _extractMessage(dynamic data, {required String fallback}) {
     }
   }
 
-  if (data is String && data.trim().isNotEmpty) {
+  // A proxy error page (nginx "502 Bad Gateway" etc.) arrives as an HTML
+  // string — never show markup to the customer.
+  if (data is String && data.trim().isNotEmpty && !_looksLikeHtml(data)) {
     return data.trim();
   }
 
   return fallback;
+}
+
+bool _looksLikeHtml(String value) {
+  final lower = value.trimLeft().toLowerCase();
+  return lower.startsWith('<') ||
+      lower.contains('<html') ||
+      lower.contains('<!doctype');
 }
 
 List<String>? _extractErrors(dynamic data) {

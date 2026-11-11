@@ -206,7 +206,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                             ),
                             children: <InlineSpan>[
                               const TextSpan(
-                                text: 'Dealker',
+                                text: 'Dealkr',
                                 style: TextStyle(
                                   color: _brandPurple,
                                   fontWeight: FontWeight.w800,

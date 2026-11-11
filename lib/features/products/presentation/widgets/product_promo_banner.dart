@@ -3,7 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 /// Full-width violet delivery-promise strip shown right below the image
-/// gallery. Deliberately just the one "Delivered in minutes with Dealker"
+/// gallery. Deliberately just the one "Delivered in minutes with Dealkr"
 /// line + the real brand mark watermark — no extra icon/heading beyond
 /// that, per direct product feedback on an earlier build of this banner.
 class ProductPromoBanner extends StatelessWidget {
@@ -76,7 +76,7 @@ class ProductPromoBanner extends StatelessWidget {
                           ),
                         ),
                         TextSpan(
-                          text: 'Dealker',
+                          text: 'Dealkr',
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 13.sp,

@@ -356,7 +356,7 @@ class _SellBookingScreenState extends ConsumerState<SellBookingScreen> {
                 ),
               SizedBox(height: 14.h),
               const SellInlineMessage(
-                'The buyer pays Dealker before the pickup, so your money is safe. You are paid after the phone is checked.',
+                'The buyer pays Dealkr before the pickup, so your money is safe. You are paid after the phone is checked.',
                 tone: SellTone.good,
                 icon: Icons.shield_rounded,
               ),

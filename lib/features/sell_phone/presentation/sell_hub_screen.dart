@@ -227,7 +227,7 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
                 SizedBox(width: 12.w),
                 Expanded(
                   child: Text(
-                    'Your money is safe. The buyer pays Dealker first, and we pay you after the buyer checks your phone.',
+                    'Your money is safe. The buyer pays Dealkr first, and we pay you after the buyer checks your phone.',
                     style: sellBody(13.5, color: ReturnColors.ink, w: FontWeight.w600),
                   ),
                 ),

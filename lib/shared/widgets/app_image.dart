@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:dealker_app/core/constants/api_constants.dart';
 
 String appImageSource(String url, {required bool isWeb}) =>
-    isWeb ? (ApiConstants.proxyMediaUrl(url) ?? url) : url;
+    isWeb ? (ApiConstants.proxyMediaUrl(url, isWeb: true) ?? url) : url;
 
 /// Use for network images that need their existing widget-specific sizing.
 String webImageSource(String url) => appImageSource(url, isWeb: kIsWeb);

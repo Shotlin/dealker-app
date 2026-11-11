@@ -3,7 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:dealker_app/core/theme/app_colors.dart';
 
-/// Font strategy for Dealker — Grocery Super App
+/// Font strategy for Dealkr — Grocery Super App
 ///
 /// ┌─────────────────────────────────────────────────────────────────┐
 /// │  PlusJakartaSans  →  headings, prices, buttons, section titles  │

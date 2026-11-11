@@ -5,7 +5,7 @@ import 'package:dealker_app/features/products/data/models/product_model.dart';
 import 'package:dealker_app/features/products/domain/entities/product_entity.dart';
 
 /// Defaults of the `collection_showcase` section (the "Rakhi Picks" style:
-/// title artwork, text tabs, the Dealker product box, See All). Every key is
+/// title artwork, text tabs, the Dealkr product box, See All). Every key is
 /// editable in the dashboard theme builder.
 const Map<String, dynamic> kCollectionShowcaseDefaults = <String, dynamic>{
   'title': 'Collection',

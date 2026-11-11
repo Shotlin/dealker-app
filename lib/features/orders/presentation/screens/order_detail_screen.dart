@@ -612,7 +612,7 @@ class _StatusCard extends StatelessWidget {
         final double amount = request?.refundAmount ?? order.total;
         final String where = request?.refundTo == 'original'
             ? 'original payment method'
-            : 'Dealker Wallet';
+            : 'Dealkr Wallet';
         return <Widget>[
           SizedBox(height: 14.h),
           _Banner(
@@ -1458,7 +1458,7 @@ class _RefundSummary extends StatelessWidget {
           SizedBox(height: 14.h),
           _kv('Refund amount', amount.toInrCurrency, bold: true),
           _kv('Refund method',
-              toWallet ? 'Dealker Wallet' : 'Original payment'),
+              toWallet ? 'Dealkr Wallet' : 'Original payment'),
           if (when != null) _kv('Refund date', fullStamp(when)),
           if (ref != null && ref.isNotEmpty)
             Padding(
@@ -1501,7 +1501,7 @@ class _RefundSummary extends StatelessWidget {
                   SizedBox(width: 10.w),
                   Expanded(
                     child: Text(
-                      'The amount has been added to your Dealker Wallet '
+                      'The amount has been added to your Dealkr Wallet '
                       'and can be used for your next order.',
                       style: dm(12.5.sp, color: AU.muted, h: 1.35),
                     ),

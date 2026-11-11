@@ -69,12 +69,15 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
   final TextEditingController _customBrand = TextEditingController();
   final TextEditingController _customModel = TextEditingController();
   final TextEditingController _customPrice = TextEditingController();
+  final TextEditingController _search = TextEditingController();
+  String get _q => _search.text.trim();
   final TextEditingController _storageText = TextEditingController();
   final TextEditingController _colorText = TextEditingController();
 
   bool get _isCustomModel => _brandOther || _modelOther;
-  String get _variantValue =>
-      _storageOther || _isCustomModel ? _storageText.text.trim() : (_variant ?? '');
+  String get _variantValue => _storageOther || _isCustomModel
+      ? _storageText.text.trim()
+      : (_variant ?? '');
   String get _colorValue =>
       _colorOther || _isCustomModel ? _colorText.text.trim() : (_color ?? '');
   String get _modelLabel => _isCustomModel
@@ -93,6 +96,13 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
         'expectedPrice': _customPriceValue.round(),
         'storage': true,
         'colour': true,
+      };
+    }
+    if (_model != null && !_model!.hasPrice) {
+      return <String, dynamic>{
+        'storage': _storageOther,
+        'colour': _colorOther,
+        'expectedPrice': _customPriceValue.round(),
       };
     }
     if (_storageOther || _colorOther) {
@@ -135,6 +145,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
   void dispose() {
     _ask.dispose();
     _customBrand.dispose();
+    _search.dispose();
     _customModel.dispose();
     _customPrice.dispose();
     _storageText.dispose();
@@ -263,7 +274,8 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
                   Expanded(
                       child: SellButton('Camera',
                           icon: Icons.photo_camera_rounded,
-                          onPressed: () => Navigator.pop(c, ImageSource.camera))),
+                          onPressed: () =>
+                              Navigator.pop(c, ImageSource.camera))),
                   SizedBox(width: 10.w),
                   Expanded(
                       child: SellButton('Gallery',
@@ -303,7 +315,8 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
             return;
           }
           if (_customPriceValue < 1000) {
-            AppToast.show(context, 'Enter the price you expect (at least ₹1,000)');
+            AppToast.show(
+                context, 'Enter the price you expect (at least ₹1,000)');
             return;
           }
         } else if (_model == null) {
@@ -312,6 +325,14 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
         }
         if (_variantValue.isEmpty || _colorValue.isEmpty) {
           AppToast.show(context, 'Choose or type the storage and colour');
+          return;
+        }
+        if (!_isCustomModel &&
+            _model != null &&
+            !_model!.hasPrice &&
+            _customPriceValue < 1000) {
+          AppToast.show(
+              context, 'Enter the price you expect (at least ₹1,000)');
           return;
         }
         setState(() => _step = 1);
@@ -493,173 +514,222 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
                 'No phones can be sold right now. Please check back soon.',
                 tone: SellTone.warn,
               ),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10.h,
-              crossAxisSpacing: 10.w,
-              childAspectRatio: 1.15,
-              children: <Widget>[
-                ...brands.entries.map((MapEntry<String, String?> e) {
-                final bool sel = e.key == _brand;
-                final String? logo = ApiConstants.resolveMediaUrl(e.value);
-                return Semantics(
-                  button: true,
-                  selected: sel,
-                  label: e.key,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14.r),
-                    onTap: () {
-                      setState(() {
-                        _brand = e.key;
-                        _brandOther = false;
+            TextField(
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Search brand or model (e.g. Galaxy S24)',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _q.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => setState(_search.clear),
+                      ),
+                filled: true,
+                fillColor: Colors.white,
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(vertical: 12.h),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                  borderSide: const BorderSide(color: ReturnColors.line),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                  borderSide: const BorderSide(color: ReturnColors.line),
+                ),
+              ),
+            ),
+            SizedBox(height: 12.h),
+            if (_q.length >= 2)
+              ..._searchResults(phones)
+            else ...<Widget>[
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 10.h,
+                crossAxisSpacing: 10.w,
+                childAspectRatio: 1.15,
+                children: <Widget>[
+                  ...brands.entries.map((MapEntry<String, String?> e) {
+                    final bool sel = e.key == _brand;
+                    final String? logo = ApiConstants.resolveMediaUrl(e.value);
+                    return Semantics(
+                      button: true,
+                      selected: sel,
+                      label: e.key,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14.r),
+                        onTap: () {
+                          setState(() {
+                            _brand = e.key;
+                            _brandOther = false;
+                            _modelOther = false;
+                            _storageOther = false;
+                            _colorOther = false;
+                            _model = null;
+                            _variant = null;
+                            _color = null;
+                          });
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            final BuildContext? c = _modelsKey.currentContext;
+                            if (c != null) {
+                              Scrollable.ensureVisible(
+                                c,
+                                duration: const Duration(milliseconds: 280),
+                                curve: Curves.easeOut,
+                              );
+                            }
+                          });
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: sel ? ReturnColors.indigoSoft : Colors.white,
+                            borderRadius: BorderRadius.circular(14.r),
+                            border: Border.all(
+                              color:
+                                  sel ? ReturnColors.indigo : ReturnColors.line,
+                              width: sel ? 1.8 : 1,
+                            ),
+                          ),
+                          padding: EdgeInsets.all(8.w),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              if (logo != null)
+                                SizedBox(
+                                  height: 34.h,
+                                  child: CachedNetworkImage(
+                                    imageUrl: webImageSource(logo),
+                                    fit: BoxFit.contain,
+                                    errorWidget: (_, __, ___) =>
+                                        const SizedBox.shrink(),
+                                  ),
+                                )
+                              else
+                                Icon(
+                                  Icons.smartphone_rounded,
+                                  size: 28.sp,
+                                  color: ReturnColors.muted,
+                                ),
+                              SizedBox(height: 6.h),
+                              Text(
+                                e.key,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: ReturnColors.ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                  _otherTile(
+                    label: 'Other brand',
+                    selected: _brandOther,
+                    onTap: () => setState(() {
+                      _brandOther = true;
+                      _modelOther = true;
+                      _brand = null;
+                      _model = null;
+                      _variant = null;
+                      _color = null;
+                    }),
+                  ),
+                ],
+              ),
+              if (_brandOther || _modelOther) ...<Widget>[
+                SizedBox(height: 16.h),
+                _customPhoneCard(),
+              ],
+              if (_brand != null && !_brandOther) ...<Widget>[
+                SizedBox(height: 18.h),
+                Text(
+                  'Model',
+                  key: _modelsKey,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontFamily: RT.head,
+                    fontWeight: FontWeight.w800,
+                    color: ReturnColors.ink,
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                ..._seriesGrouped(models).map((Object item) {
+                  if (item is String) {
+                    return Padding(
+                      padding: EdgeInsets.only(top: 6.h, bottom: 6.h),
+                      child: Text(
+                        item,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w800,
+                          color: ReturnColors.muted,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    );
+                  }
+                  final ExchangeModel m = item as ExchangeModel;
+                  final bool sel = !_modelOther && _model?.id == m.id;
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: 8.h),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12.r),
+                      onTap: () => setState(() {
+                        _model = m;
                         _modelOther = false;
                         _storageOther = false;
                         _colorOther = false;
-                        _model = null;
-                        _variant = null;
-                        _color = null;
-                      });
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        final BuildContext? c = _modelsKey.currentContext;
-                        if (c != null) {
-                          Scrollable.ensureVisible(
-                            c,
-                            duration: const Duration(milliseconds: 280),
-                            curve: Curves.easeOut,
-                          );
-                        }
-                      });
-                    },
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: sel ? ReturnColors.indigoSoft : Colors.white,
-                        borderRadius: BorderRadius.circular(14.r),
-                        border: Border.all(
-                          color: sel ? ReturnColors.indigo : ReturnColors.line,
-                          width: sel ? 1.8 : 1,
+                        _variant =
+                            m.variants.isNotEmpty ? m.variants.last : null;
+                        _color = m.colors.isNotEmpty ? m.colors.first : null;
+                      }),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 14.w,
+                          vertical: 12.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: sel ? ReturnColors.indigoSoft : Colors.white,
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(
+                            color:
+                                sel ? ReturnColors.indigo : ReturnColors.line,
+                            width: sel ? 1.8 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                m.name,
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: ReturnColors.ink,
+                                ),
+                              ),
+                            ),
+                            if (sel)
+                              const Icon(
+                                Icons.check_circle_rounded,
+                                color: ReturnColors.indigo,
+                              ),
+                          ],
                         ),
                       ),
-                      padding: EdgeInsets.all(8.w),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: <Widget>[
-                          if (logo != null)
-                            SizedBox(
-                              height: 34.h,
-                              child: CachedNetworkImage(
-                                imageUrl: webImageSource(logo),
-                                fit: BoxFit.contain,
-                                errorWidget: (_, __, ___) =>
-                                    const SizedBox.shrink(),
-                              ),
-                            )
-                          else
-                            Icon(
-                              Icons.smartphone_rounded,
-                              size: 28.sp,
-                              color: ReturnColors.muted,
-                            ),
-                          SizedBox(height: 6.h),
-                          Text(
-                            e.key,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w700,
-                              color: ReturnColors.ink,
-                            ),
-                          ),
-                        ],
-                      ),
                     ),
-                  ),
-                );
+                  );
                 }),
-                _otherTile(
-                  label: 'Other brand',
-                  selected: _brandOther,
-                  onTap: () => setState(() {
-                    _brandOther = true;
-                    _modelOther = true;
-                    _brand = null;
-                    _model = null;
-                    _variant = null;
-                    _color = null;
-                  }),
-                ),
+                _otherModelRow(),
               ],
-            ),
-            if (_brandOther || _modelOther) ...<Widget>[
-              SizedBox(height: 16.h),
-              _customPhoneCard(),
-            ],
-            if (_brand != null && !_brandOther) ...<Widget>[
-              SizedBox(height: 18.h),
-              Text(
-                'Model',
-                key: _modelsKey,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontFamily: RT.head,
-                  fontWeight: FontWeight.w800,
-                  color: ReturnColors.ink,
-                ),
-              ),
-              SizedBox(height: 8.h),
-              ...models.map((ExchangeModel m) {
-                final bool sel = !_modelOther && _model?.id == m.id;
-                return Padding(
-                  padding: EdgeInsets.only(bottom: 8.h),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12.r),
-                    onTap: () => setState(() {
-                      _model = m;
-                      _modelOther = false;
-                      _storageOther = false;
-                      _colorOther = false;
-                      _variant = m.variants.isNotEmpty ? m.variants.last : null;
-                      _color = m.colors.isNotEmpty ? m.colors.first : null;
-                    }),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 14.w,
-                        vertical: 12.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: sel ? ReturnColors.indigoSoft : Colors.white,
-                        borderRadius: BorderRadius.circular(12.r),
-                        border: Border.all(
-                          color: sel ? ReturnColors.indigo : ReturnColors.line,
-                          width: sel ? 1.8 : 1,
-                        ),
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              m.name,
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                fontWeight: FontWeight.w700,
-                                color: ReturnColors.ink,
-                              ),
-                            ),
-                          ),
-                          if (sel)
-                            const Icon(
-                              Icons.check_circle_rounded,
-                              color: ReturnColors.indigo,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }),
-              _otherModelRow(),
             ],
             if (_model != null && !_modelOther) ...<Widget>[
               SizedBox(height: 14.h),
@@ -745,11 +815,149 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
                   onChanged: (_) => setState(() {}),
                 ),
               ],
+              if (!_model!.hasPrice) ...<Widget>[
+                SizedBox(height: 16.h),
+                Text(
+                  'Price you expect',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontFamily: RT.head,
+                    fontWeight: FontWeight.w800,
+                    color: ReturnColors.ink,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  'We have no fixed price for this model. Tell us what you expect and buyers will send offers.',
+                  style: TextStyle(fontSize: 12.sp, color: ReturnColors.muted),
+                ),
+                SizedBox(height: 8.h),
+                QaTypeBox(
+                  controller: _customPrice,
+                  label: 'Expected price in ₹ (e.g. 18000)',
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                ),
+              ],
             ],
           ],
         );
       },
     );
+  }
+
+  /// Models of one brand, with the series name as a heading before each group (iPhone 17 Series, Galaxy S Series ...).
+  List<Object> _seriesGrouped(List<ExchangeModel> models) {
+    final List<Object> out = <Object>[];
+    String? last;
+    for (final ExchangeModel m in models) {
+      final String? s = m.series;
+      if (s != null && s != last) {
+        out.add(s);
+        last = s;
+      }
+      out.add(m);
+    }
+    return out;
+  }
+
+  /// Search across every brand and model: the customer types "s24" or "redmi note" and taps the phone.
+  List<Widget> _searchResults(List<ExchangeModel> phones) {
+    final List<String> tokens = _q
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((String t) => t.isNotEmpty)
+        .toList();
+    final List<ExchangeModel> hits = phones
+        .where((ExchangeModel m) {
+          final String hay =
+              '${m.brand ?? ''} ${m.name} ${m.series ?? ''}'.toLowerCase();
+          return tokens.every(hay.contains);
+        })
+        .take(40)
+        .toList();
+    if (hits.isEmpty) {
+      return <Widget>[
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 18.h),
+          child: Text(
+            'No phone found. Clear the search and tap "Other brand" to type yours.',
+            style: TextStyle(fontSize: 13.sp, color: ReturnColors.muted),
+          ),
+        ),
+      ];
+    }
+    return hits.map((ExchangeModel m) {
+      final bool sel = !_modelOther && _model?.id == m.id;
+      final String? logo = ApiConstants.resolveMediaUrl(m.brandLogoUrl);
+      return Padding(
+        padding: EdgeInsets.only(bottom: 8.h),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12.r),
+          onTap: () => setState(() {
+            _brand = m.brand ?? 'Other';
+            _brandOther = false;
+            _modelOther = false;
+            _storageOther = false;
+            _colorOther = false;
+            _model = m;
+            _variant = m.variants.isNotEmpty ? m.variants.last : null;
+            _color = m.colors.isNotEmpty ? m.colors.first : null;
+            _search.clear();
+          }),
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+            decoration: BoxDecoration(
+              color: sel ? ReturnColors.indigoSoft : Colors.white,
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(
+                color: sel ? ReturnColors.indigo : ReturnColors.line,
+                width: sel ? 1.8 : 1,
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                SizedBox(
+                  width: 46.w,
+                  height: 26.h,
+                  child: logo == null
+                      ? const SizedBox.shrink()
+                      : CachedNetworkImage(
+                          imageUrl: webImageSource(logo),
+                          fit: BoxFit.contain,
+                          errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        m.name,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w700,
+                          color: ReturnColors.ink,
+                        ),
+                      ),
+                      Text(
+                        <String>[
+                          if (m.brand != null) m.brand!,
+                          if (m.series != null) m.series!,
+                        ].join(' · '),
+                        style: TextStyle(
+                            fontSize: 11.sp, color: ReturnColors.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }).toList();
   }
 
   Widget _otherTile({
@@ -1219,13 +1427,61 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
           crossAxisSpacing: 10.w,
           childAspectRatio: 0.92,
           children: <Widget>[
-            for (final ({String key, String label, String hint, IconData icon, bool req}) t in <({String key, String label, String hint, IconData icon, bool req})>[
-              (key: 'front', label: 'Front', hint: 'Whole screen, screen off', icon: Icons.smartphone_rounded, req: true),
-              (key: 'back', label: 'Back', hint: 'Back panel and camera', icon: Icons.flip_camera_android_rounded, req: true),
-              (key: 'screenOn', label: 'Screen on', hint: 'Shows any dead spots', icon: Icons.light_mode_rounded, req: false),
-              (key: 'sides', label: 'Sides', hint: 'Frame, buttons, corners', icon: Icons.crop_portrait_rounded, req: false),
-              (key: 'about', label: 'Settings page', hint: 'About phone / IMEI', icon: Icons.info_outline_rounded, req: false),
-              (key: 'damage', label: 'Damage', hint: 'Close-up of any crack', icon: Icons.zoom_in_rounded, req: false),
+            for (final ({
+              String key,
+              String label,
+              String hint,
+              IconData icon,
+              bool req
+            }) t in <({
+              String key,
+              String label,
+              String hint,
+              IconData icon,
+              bool req
+            })>[
+              (
+                key: 'front',
+                label: 'Front',
+                hint: 'Whole screen, screen off',
+                icon: Icons.smartphone_rounded,
+                req: true
+              ),
+              (
+                key: 'back',
+                label: 'Back',
+                hint: 'Back panel and camera',
+                icon: Icons.flip_camera_android_rounded,
+                req: true
+              ),
+              (
+                key: 'screenOn',
+                label: 'Screen on',
+                hint: 'Shows any dead spots',
+                icon: Icons.light_mode_rounded,
+                req: false
+              ),
+              (
+                key: 'sides',
+                label: 'Sides',
+                hint: 'Frame, buttons, corners',
+                icon: Icons.crop_portrait_rounded,
+                req: false
+              ),
+              (
+                key: 'about',
+                label: 'Settings page',
+                hint: 'About phone / IMEI',
+                icon: Icons.info_outline_rounded,
+                req: false
+              ),
+              (
+                key: 'damage',
+                label: 'Damage',
+                hint: 'Close-up of any crack',
+                icon: Icons.zoom_in_rounded,
+                req: false
+              ),
             ])
               QaPhotoSlot(
                 label: t.label,
@@ -1346,7 +1602,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'Dealker suggests ${inrRange(e.estimateMin, e.estimateMax)}',
+                      'Dealkr suggests ${inrRange(e.estimateMin, e.estimateMax)}',
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontFamily: RT.head,

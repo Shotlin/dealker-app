@@ -13,7 +13,7 @@ int productGridColumns(double width, {required bool isWeb}) {
   return ((width + 12) / 212).floor().clamp(2, 6);
 }
 
-/// Responsive grid of the one Dealker product card (the same card as the home
+/// Responsive grid of the one Dealkr product card (the same card as the home
 /// sections, search and carousels). The column width comes from the space the
 /// sliver is given and every row uses the card's own computed height, so the
 /// card never overflows and no fixed row height needs tuning.

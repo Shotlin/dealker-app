@@ -8,7 +8,7 @@ class LocalNotificationService {
       : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   static const _androidChannelId = 'dealker_notifications';
-  static const _androidChannelName = 'Dealker Notifications';
+  static const _androidChannelName = 'Dealkr Notifications';
   static const _androidChannelDescription = 'Order, payment and app updates';
 
   final FlutterLocalNotificationsPlugin _plugin;
@@ -66,7 +66,7 @@ class LocalNotificationService {
   Future<void> show(RemoteMessage message) async {
     final title = _stringValue(message.data['title']) ??
         message.notification?.title ??
-        'Dealker';
+        'Dealkr';
     final body =
         _stringValue(message.data['body']) ?? message.notification?.body ?? '';
 

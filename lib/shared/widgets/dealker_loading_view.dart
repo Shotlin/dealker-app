@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-/// Branded loading hero: the Dealker bag with its orbiting products, gently
+/// Branded loading hero: the Dealkr bag with its orbiting products, gently
 /// floating. Use for waits where a bare spinner feels cheap.
 class DealkerLoadingView extends StatefulWidget {
   const DealkerLoadingView({this.size, super.key});

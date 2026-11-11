@@ -14,7 +14,7 @@ import 'package:dealker_app/features/nav_button/presentation/providers/nav_butto
 /// does in apps like this one's design was modeled on. Deliberately no
 /// bottom nav bar and no app bar of this app's own chrome, only a small
 /// floating close control, so the destination page genuinely reads as its
-/// own full-screen experience rather than a cramped panel inside Dealker.
+/// own full-screen experience rather than a cramped panel inside Dealkr.
 class NavButtonWebviewScreen extends ConsumerStatefulWidget {
   const NavButtonWebviewScreen({
     required this.url,
