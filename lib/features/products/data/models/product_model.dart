@@ -100,6 +100,9 @@ abstract class ProductModel with _$ProductModel {
     @JsonKey(name: 'bulk_min_quantity') int? bulkMinQuantity,
     @JsonKey(name: 'bulk_max_quantity') int? bulkMaxQuantity,
     @JsonKey(name: 'bulk_order_eligible') bool? bulkOrderEligible,
+    // Sponsored placement (an approved vendor campaign shown first in a section).
+    @JsonKey(name: 'is_sponsored') @Default(false) bool isSponsored,
+    @JsonKey(name: 'ad_token') String? adToken,
   }) = _ProductModel;
 
   factory ProductModel.fromJson(Map<String, dynamic> json) =>
@@ -169,6 +172,8 @@ abstract class ProductModel with _$ProductModel {
       bulkMinQuantity: bulkMinQuantity,
       bulkMaxQuantity: bulkMaxQuantity,
       bulkOrderEligible: bulkOrderEligible,
+      isSponsored: isSponsored,
+      adToken: adToken,
     );
   }
 }

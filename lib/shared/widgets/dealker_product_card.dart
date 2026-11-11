@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import 'package:dealker_app/core/di/providers.dart';
 import 'package:dealker_app/core/theme/product_card_tokens.dart';
 import 'package:dealker_app/core/utils/app_toast.dart';
 import 'package:dealker_app/features/auth/presentation/providers/auth_gate_controller.dart';
@@ -277,7 +278,12 @@ class DealkerProductCard extends ConsumerWidget {
         : (product.images.isNotEmpty ? product.images.first : null);
 
     return GestureDetector(
-      onTap: onTap,
+      onTap: product.isSponsored && (product.adToken ?? '').isNotEmpty
+          ? () {
+              _reportAdClick(ref);
+              onTap?.call();
+            }
+          : onTap,
       child: Container(
         width: width,
         height: m.height,
@@ -330,11 +336,15 @@ class DealkerProductCard extends ConsumerWidget {
                         height: m.px(62, 22),
                         padding: EdgeInsets.symmetric(horizontal: m.px(32, 10)),
                         decoration: BoxDecoration(
-                          color: ProductCardTokens.greenBadge,
+                          color: product.isSponsored
+                              ? const Color(0xFFF59E0B)
+                              : ProductCardTokens.greenBadge,
                           borderRadius: BorderRadius.circular(m.px(31, 11)),
                           boxShadow: <BoxShadow>[
                             BoxShadow(
-                              color: ProductCardTokens.greenBadge
+                              color: (product.isSponsored
+                                      ? const Color(0xFFF59E0B)
+                                      : ProductCardTokens.greenBadge)
                                   .withValues(alpha: 0.30),
                               blurRadius: m.px(16, 5),
                               offset: Offset(0, m.px(6, 2)),
@@ -598,7 +608,16 @@ class DealkerProductCard extends ConsumerWidget {
     );
   }
 
+  /// Bills the advertiser for this tap. Fire-and-forget: shopping must never wait on it.
+  void _reportAdClick(WidgetRef ref) {
+    ref
+        .read(dioClientProvider)
+        .post<dynamic>('/ads/click', data: <String, dynamic>{'token': product.adToken})
+        .then<void>((_) {}, onError: (Object _) {});
+  }
+
   String? _badgeText() {
+    if (product.isSponsored) return 'AD';
     if (product.customBadges.isNotEmpty) {
       final String b = product.customBadges.first.trim();
       if (b.isNotEmpty) return b.toUpperCase();

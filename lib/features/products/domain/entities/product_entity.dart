@@ -63,6 +63,10 @@ abstract class ProductEntity with _$ProductEntity {
     int? bulkMinQuantity,
     int? bulkMaxQuantity,
     bool? bulkOrderEligible,
+
+    /// Sponsored placement: shows an "AD" tag; a tap reports [adToken] to bill the click.
+    @Default(false) bool isSponsored,
+    String? adToken,
   }) = _ProductEntity;
 
   /// Added in the last 30 days — the card shows a green "NEW" badge.
