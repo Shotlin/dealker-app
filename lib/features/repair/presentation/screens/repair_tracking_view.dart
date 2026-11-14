@@ -353,7 +353,7 @@ class _StoreCard extends StatelessWidget {
             children: <Widget>[
               if (query.isNotEmpty)
                 RLink(
-                  'Get directions',
+                  'Open in Google Maps',
                   icon: PhosphorIconsRegular.arrowBendUpRight,
                   onTap: () => openMaps(context, query),
                 ),

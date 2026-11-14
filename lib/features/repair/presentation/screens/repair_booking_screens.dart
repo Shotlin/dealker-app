@@ -558,7 +558,7 @@ class _StoreBookingState extends ConsumerState<RepairStoreBookingScreen> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: RLink(
-                      'Directions',
+                      'Open in Google Maps',
                       icon: PhosphorIconsRegular.arrowBendUpRight,
                       onTap: () =>
                           openMaps(context, '${o.vendorName}, ${o.address}'),

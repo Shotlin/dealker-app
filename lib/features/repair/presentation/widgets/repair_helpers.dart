@@ -57,13 +57,17 @@ Future<void> callPhone(BuildContext context, String? phone) async {
   }
 }
 
-/// Opens the maps app (no in-app tracking).
+/// Opens Google Maps with driving directions to [query] (no in-app tracking).
 Future<void> openMaps(BuildContext context, String query) async {
   final bool ok = await launchUrl(
     Uri.https(
       'www.google.com',
-      '/maps/search/',
-      <String, String>{'api': '1', 'query': query},
+      '/maps/dir/',
+      <String, String>{
+        'api': '1',
+        'destination': query,
+        'travelmode': 'driving',
+      },
     ),
     mode: LaunchMode.externalApplication,
   );

@@ -19,6 +19,7 @@ class NotificationRouter {
     '/orders',
     '/cart',
     '/sell',
+    '/repair',
     '/categories',
     '/product/',
     '/search',
@@ -77,6 +78,14 @@ class NotificationRouter {
           return '/sell/$sellId/chat/$vendorId';
         }
         return '/sell/$sellId/offers';
+
+      case 'REPAIR':
+        final repairId = _readString(data, const ['requestId', 'request_id']);
+        if (repairId.isEmpty) return '/repair/mine';
+        final repairEvent = _readString(data, const ['event']);
+        return repairEvent.endsWith('message')
+            ? '/repair/$repairId/chat'
+            : '/repair/$repairId';
 
       case 'PAYMENT':
       case 'WALLET':
