@@ -1031,7 +1031,9 @@ class _BidHistory extends ConsumerWidget {
             child: Row(
               children: <Widget>[
                 Text(
-                  b['is_you'] == true ? 'You' : '${b['alias'] ?? 'Bidder'}',
+                  b['is_you'] == true
+                      ? 'You'
+                      : '${b['username'] ?? b['alias'] ?? 'Bidder'}',
                   style: TextStyle(color: Colors.black87, fontSize: 13.sp),
                 ),
                 const Spacer(),
