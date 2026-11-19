@@ -83,21 +83,12 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
         AppToast.show(context, 'Select a reason for the return');
         return;
       }
-      if (_reason == 'OTHER' && _details.text.trim().length < 3) {
+      if (_details.text.trim().length < 3) {
         AppToast.show(context, 'Please describe the problem');
         return;
       }
       setState(() => _step = 1);
     } else if (_step == 1) {
-      if (_media[_Slot.front] == null ||
-          _media[_Slot.back] == null ||
-          _media[_Slot.video] == null) {
-        AppToast.show(
-          context,
-          'Add the front photo, back photo and a short video',
-        );
-        return;
-      }
       if (_uploading) {
         AppToast.show(context, 'Please wait, files are still uploading');
         return;
@@ -221,12 +212,12 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
                 productIds: all ? null : _items.toList(),
                 reasonCode: reason.code,
                 evidence: <Map<String, String>>[
-                  for (final _Slot s in <_Slot>[_Slot.front, _Slot.back])
-                    <String, String>{'url': _media[s]!.url!, 'kind': 'IMAGE'},
-                  <String, String>{
-                    'url': _media[_Slot.video]!.url!,
-                    'kind': 'VIDEO',
-                  },
+                  for (final _Slot s in <_Slot>[_Slot.front, _Slot.back, _Slot.video])
+                    if (_media[s]?.url != null)
+                      <String, String>{
+                        'url': _media[s]!.url!,
+                        'kind': s == _Slot.video ? 'VIDEO' : 'IMAGE',
+                      },
                 ],
               ),
             );
@@ -394,9 +385,7 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
               onChanged: (_) => setState(() {}),
               style: TextStyle(fontSize: 12.sp),
               decoration: InputDecoration(
-                hintText: _reason == 'OTHER'
-                    ? 'Describe the problem'
-                    : 'Add more details (optional)',
+                hintText: 'Describe the problem',
                 hintStyle:
                     TextStyle(fontSize: 12.sp, color: ReturnColors.muted),
                 filled: true,
@@ -449,7 +438,7 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
             ),
             SizedBox(height: 4.h),
             Text(
-              'Please upload clear photos and a short video ($_maxVideoSeconds seconds max) of the issue.',
+              'Add photos or a short video if they help explain the issue. This is optional.',
               style: TextStyle(
                 fontSize: 11.sp,
                 height: 1.35,
@@ -463,7 +452,7 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
                   child: _SlotTile(
                     icon: Icons.photo_camera_outlined,
                     title: 'Front Photo',
-                    caption: '(Required)',
+                    caption: '(Optional)',
                     done: _media[_Slot.front] != null,
                     onTap: () => _pick(_Slot.front),
                   ),
@@ -473,7 +462,7 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
                   child: _SlotTile(
                     icon: Icons.photo_camera_back_outlined,
                     title: 'Back Photo',
-                    caption: '(Required)',
+                    caption: '(Optional)',
                     done: _media[_Slot.back] != null,
                     onTap: () => _pick(_Slot.back),
                   ),
@@ -483,7 +472,7 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
                   child: _SlotTile(
                     icon: Icons.videocam_outlined,
                     title: 'Video',
-                    caption: '(Required)',
+                    caption: '(Optional)',
                     extra: 'Max $_maxVideoSeconds sec',
                     done: _media[_Slot.video] != null,
                     onTap: () => _pick(_Slot.video),
@@ -625,17 +614,18 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
                   : '${reason.title}\n${_details.text.trim()}',
             ),
             SizedBox(height: 10.h),
-            const _SummaryRow(
+            _SummaryRow(
               icon: Icons.image_outlined,
               title: 'Photos',
-              value: '2 images uploaded',
+              value: '${[_Slot.front, _Slot.back].where((s) => _media[s]?.url != null).length} images added',
             ),
             SizedBox(height: 10.h),
             _SummaryRow(
               icon: Icons.videocam_outlined,
               title: 'Video',
-              value: vd == null
-                  ? '1 video uploaded'
+              value: _media[_Slot.video]?.url == null
+                  ? 'No video added'
+                  : vd == null ? '1 video added'
                   : '${vd.inSeconds} seconds uploaded',
             ),
           ],
@@ -645,7 +635,7 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
       const ReturnNote(
         icon: Icons.check_circle_rounded,
         text:
-            'Your request will be sent to the vendor for review. You can track the status in your orders.',
+            'Our team will review your request. You can track its progress in your orders.',
       ),
     ];
   }
@@ -791,7 +781,7 @@ class _SlotTile extends StatelessWidget {
                 caption,
                 style: TextStyle(
                   fontSize: 9.sp,
-                  color: done ? ReturnColors.green : ReturnColors.red,
+                  color: done ? ReturnColors.green : ReturnColors.muted,
                 ),
               ),
               if (extra != null)

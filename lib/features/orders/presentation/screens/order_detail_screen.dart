@@ -28,6 +28,8 @@ import 'package:dealker_app/features/refund_requests/domain/entities/refund_requ
 import 'package:dealker_app/features/refund_requests/presentation/providers/refund_request_provider.dart';
 import 'package:dealker_app/features/refund_requests/presentation/providers/return_providers.dart';
 import 'package:dealker_app/features/refund_requests/presentation/screens/return_routes.dart';
+import 'package:dealker_app/features/refund_requests/presentation/widgets/return_ui.dart'
+    show ReturnReason;
 import 'package:dealker_app/features/reviews/presentation/screens/order_review_screen.dart';
 import 'package:dealker_app/features/tracking/data/shipment_repository.dart';
 import 'package:dealker_app/features/tracking/presentation/screens/order_tracking_screen.dart';
@@ -275,6 +277,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                   onOpenProduct: (OrderItemEntity i) =>
                       context.push('/product/${i.productId}'),
                 ),
+                if (request != null)
+                  _ReturnRequestCard(
+                    request: request,
+                    onTap: () => _openReturn(order, existing: true),
+                  ),
                 if (phase == OrderPhase.paymentFailed)
                   _PaymentFailedNote(
                     order: order,
@@ -734,6 +741,12 @@ class _Banner extends StatelessWidget {
   CartArt _art() {
     final String t = title.toLowerCase();
     if (t.contains('refund')) return CartArt.refund;
+    if (t.contains('failed')) return CartArt.cancelled;
+    if (t.contains('return requested')) return CartArt.returned;
+    if (t.contains('return accepted')) return CartArt.thumbs;
+    if (t.contains('pickup scheduled')) return CartArt.clock;
+    if (t.contains('picked up')) return CartArt.truck;
+    if (t.contains('received')) return CartArt.warehouse;
     if (icon == PhosphorIconsFill.checkCircle) return CartArt.delivered;
     if (icon == PhosphorIconsFill.xCircle ||
         icon == PhosphorIconsFill.warningCircle) {
@@ -837,7 +850,8 @@ class _Stepper extends StatelessWidget {
         decoration: BoxDecoration(
           color: AU.indigoSoft,
           shape: BoxShape.circle,
-          border: Border.all(color: AU.indigo.withValues(alpha: .25), width: 1.5),
+          border:
+              Border.all(color: AU.indigo.withValues(alpha: .25), width: 1.5),
         ),
         child: Center(
             child: CartArtImage(kStageArt[i], size: big + 2, float: true)),
@@ -896,6 +910,89 @@ class _TimelineCard extends StatelessWidget {
       if (d != null) return d;
     }
     return null;
+  }
+
+  /// Delivered → return requested → accepted → pickup scheduled → picked up
+  /// → received → refund completed. First unfinished stage is "current".
+  List<_Step> _returnSteps(DateTime placed, {required bool refunded}) {
+    final RefundRequestStatusEntity r = request!;
+    final ReturnPickup? pk = r.pickup;
+    final String ps = pk?.status ?? '';
+    final DateTime? deliveredAt =
+        order.deliveredAt ?? _t(<String>['DELIVERED']);
+    final bool accepted = r.returnApprovedAt != null || refunded;
+    final bool received = ps == 'RECEIVED' || pk?.receivedAt != null;
+    final bool pickedUp = received ||
+        ps == 'PICKED_UP' ||
+        ps == 'IN_TRANSIT' ||
+        pk?.pickedUpAt != null;
+    final bool failed = pk?.isFailed ?? false;
+    final DateTime? paid = r.refundedAt ?? r.resolvedAt;
+    // (title, sub, done, failed)
+    final List<(String, String?, bool, bool)> rows =
+        <(String, String?, bool, bool)>[
+      ('Order placed', fullStamp(placed), true, false),
+      if (deliveredAt != null)
+        ('Delivered', fullStamp(deliveredAt), true, false),
+      ('Return requested', fullStamp(r.createdAt), true, false),
+      (
+        'Return accepted',
+        r.returnApprovedAt != null
+            ? fullStamp(r.returnApprovedAt!)
+            : (accepted ? 'Accepted' : 'Waiting for the seller'),
+        accepted,
+        false,
+      ),
+      if (pk != null || !refunded) ...<(String, String?, bool, bool)>[
+        (
+          'Pickup scheduled',
+          pk?.scheduledAt != null
+              ? fullStamp(pk!.scheduledAt!)
+              : (pk != null ? 'Scheduled' : 'Seller will arrange the pickup'),
+          pk != null && !failed,
+          false,
+        ),
+        if (failed)
+          ('Pickup failed', 'We will reschedule the pickup', false, true)
+        else
+          (
+            'Picked up',
+            pk?.pickedUpAt != null
+                ? fullStamp(pk!.pickedUpAt!)
+                : 'Expected after the pickup date',
+            pickedUp,
+            false,
+          ),
+        (
+          'Received by seller',
+          pk?.receivedAt != null ? fullStamp(pk!.receivedAt!) : 'Expected soon',
+          received,
+          false,
+        ),
+      ],
+      (
+        'Refund completed',
+        refunded
+            ? (paid != null ? fullStamp(paid) : 'Refunded')
+            : 'After the item is received',
+        refunded,
+        false,
+      ),
+    ];
+    final int cur = rows.indexWhere(
+        (e) => !e.$3 && !e.$4);
+    return <_Step>[
+      for (int i = 0; i < rows.length; i++)
+        _Step(
+          rows[i].$1,
+          rows[i].$2,
+          rows[i].$4
+              ? _Mark.failed
+              : rows[i].$3
+                  ? _Mark.done
+                  : (i == cur ? _Mark.current : _Mark.upcoming),
+        ),
+    ];
   }
 
   List<_Step> _steps() {
@@ -995,43 +1092,7 @@ class _TimelineCard extends StatelessWidget {
           const _Step('Delivery', null, _Mark.upcoming),
         ];
       case OrderPhase.returnInProgress:
-        final RefundRequestStatusEntity? r = request;
-        final String ps = r?.pickup?.status ?? '';
-        final bool pickedUp =
-            ps == 'PICKED_UP' || ps == 'IN_TRANSIT' || ps == 'RECEIVED';
-        final bool received = ps == 'RECEIVED';
-        final DateTime? deliveredAt =
-            order.deliveredAt ?? _t(<String>['DELIVERED']);
-        return <_Step>[
-          _Step('Order placed', fullStamp(placed), _Mark.done),
-          if (deliveredAt != null)
-            _Step('Delivered', fullStamp(deliveredAt), _Mark.done),
-          if (r != null)
-            _Step('Return requested', fullStamp(r.createdAt), _Mark.done),
-          if (r?.returnApprovedAt != null)
-            _Step(
-                'Return approved', fullStamp(r!.returnApprovedAt!), _Mark.done),
-          _Step(
-            'Return picked up',
-            r?.pickup?.pickedUpAt != null
-                ? fullStamp(r!.pickup!.pickedUpAt!)
-                : (r?.pickup?.scheduledAt != null
-                    ? 'Scheduled ${shortStamp(r!.pickup!.scheduledAt!)}'
-                    : 'Expected soon'),
-            pickedUp
-                ? _Mark.done
-                : r?.pickup != null
-                    ? _Mark.current
-                    : _Mark.upcoming,
-          ),
-          _Step(
-            'Inspection in progress',
-            received ? 'In progress' : 'Expected soon',
-            received ? _Mark.current : _Mark.upcoming,
-          ),
-          const _Step(
-              'Refund to be initiated', 'Expected soon', _Mark.upcoming),
-        ];
+        return _returnSteps(placed, refunded: false);
       case OrderPhase.refunded:
         final RefundRequestStatusEntity? r = request;
         final List<_Step> out = <_Step>[
@@ -1043,21 +1104,7 @@ class _TimelineCard extends StatelessWidget {
           out.add(_Step('Cancelled', fullStamp(cancelled), _Mark.done));
         }
         if (r != null) {
-          final DateTime? deliveredAt =
-              order.deliveredAt ?? _t(<String>['DELIVERED']);
-          if (deliveredAt != null) {
-            out.add(_Step('Delivered', fullStamp(deliveredAt), _Mark.done));
-          }
-          out.add(
-              _Step('Refund initiated', fullStamp(r.createdAt), _Mark.done));
-          final DateTime? paid = r.refundedAt ?? r.resolvedAt;
-          out.add(
-            _Step(
-              'Refund credited',
-              paid != null ? fullStamp(paid) : null,
-              _Mark.done,
-            ),
-          );
+          return _returnSteps(placed, refunded: true);
         } else {
           final DateTime? ref = _t(<String>['REFUNDED']);
           out
@@ -1239,7 +1286,8 @@ class _TimelineRow extends StatelessWidget {
     if (t.contains('return') || t.contains('pickup')) return CartArt.returned;
     if (t.contains('out for delivery')) return CartArt.scooter;
     if (t.contains('delivered')) return CartArt.delivered;
-    if (t.contains('shipped') || t.contains('on the way')) return CartArt.rocket;
+    if (t.contains('shipped') || t.contains('on the way'))
+      return CartArt.rocket;
     if (t.contains('packed')) return CartArt.packed;
     if (t.contains('confirm')) return CartArt.confirmed;
     if (t.contains('placed')) return CartArt.placed;
@@ -1308,6 +1356,71 @@ class _TimelineRow extends StatelessWidget {
 }
 
 // ── Return details / Refund summary ──────────────────────────────────────────
+
+class _ReturnRequestCard extends StatelessWidget {
+  const _ReturnRequestCard({required this.request, required this.onTap});
+  final RefundRequestStatusEntity request;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final reason = ReturnReason.byCode(request.reasonCode ?? '')?.title;
+    final status = request.isApproved
+        ? 'Refund processed'
+        : request.isRejected
+            ? 'Return rejected'
+            : request.isCancelled
+                ? 'Return cancelled'
+                : request.pickup != null
+                    ? 'Pickup ${request.pickup!.status.toLowerCase().replaceAll('_', ' ')}'
+                    : request.returnApprovedAt != null
+                        ? 'Return approved'
+                        : 'Under review';
+    return OrderCardBox(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(children: <Widget>[
+              Expanded(child: Text('Return request', style: jakarta(19.sp))),
+              Icon(Icons.chevron_right_rounded, color: AU.indigo, size: 24.sp),
+            ]),
+            SizedBox(height: 8.h),
+            Text(status,
+                style: dm(13.sp, w: FontWeight.w700, color: AU.indigo)),
+            SizedBox(height: 6.h),
+            Text('Requested ${fullStamp(request.createdAt)}',
+                style: dm(12.sp, color: AU.muted)),
+            if (reason != null) ...<Widget>[
+              SizedBox(height: 8.h),
+              Text('Reason: $reason',
+                  style: dm(13.sp, w: FontWeight.w600, color: AU.ink)),
+            ],
+            if (request.description.trim().isNotEmpty) ...<Widget>[
+              SizedBox(height: 6.h),
+              Text(request.description, style: dm(13.sp, color: AU.ink)),
+            ],
+            if (request.evidence.isNotEmpty) ...<Widget>[
+              SizedBox(height: 10.h),
+              Text(
+                  '${request.evidence.length} photo or video attachment(s) · tap to view',
+                  style: dm(12.sp, color: AU.indigo)),
+            ],
+            if (request.adminNote != null) ...<Widget>[
+              SizedBox(height: 10.h),
+              Text('Team update: ${request.adminNote}',
+                  style: dm(13.sp, color: Colors.red.shade700)),
+            ],
+            SizedBox(height: 10.h),
+            Text('View return details and updates',
+                style: dm(12.sp, w: FontWeight.w700, color: AU.indigo)),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _ReturnDetails extends StatelessWidget {
   const _ReturnDetails({
@@ -1457,8 +1570,7 @@ class _RefundSummary extends StatelessWidget {
           Text('Refund summary', style: jakarta(19.sp)),
           SizedBox(height: 14.h),
           _kv('Refund amount', amount.toInrCurrency, bold: true),
-          _kv('Refund method',
-              toWallet ? 'Dealkr Wallet' : 'Original payment'),
+          _kv('Refund method', toWallet ? 'Dealkr Wallet' : 'Original payment'),
           if (when != null) _kv('Refund date', fullStamp(when)),
           if (ref != null && ref.isNotEmpty)
             Padding(
