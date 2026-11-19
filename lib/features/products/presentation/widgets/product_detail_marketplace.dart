@@ -9,9 +9,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:dealker_app/core/di/providers.dart';
 import 'package:dealker_app/features/cart/presentation/providers/cart_provider.dart';
-import 'package:dealker_app/core/theme/repair_tokens.dart';
 import 'package:dealker_app/features/exchange/data/exchange_models.dart';
-import 'package:dealker_app/features/exchange/presentation/exchange_art.dart';
+import 'package:dealker_app/features/products/presentation/widgets/product_exchange_card.dart';
 import 'package:dealker_app/features/exchange/presentation/exchange_providers.dart';
 import 'package:dealker_app/features/products/data/condition/product_condition.dart';
 import 'package:dealker_app/features/products/domain/entities/product_entity.dart';
@@ -61,7 +60,7 @@ class PdpHead extends ConsumerStatefulWidget {
   final VoidCallback onBack;
   final VoidCallback onWishlist;
   final VoidCallback onCart;
-  final VoidCallback onExchange;
+  final ValueChanged<String?> onExchange;
   final ProductCondition? condition;
 
   @override
@@ -439,7 +438,12 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
                   _facts(p),
                   if (exchange.eligible) ...<Widget>[
                     SizedBox(height: 14.h),
-                    _exchangeCard(exchange),
+                    ProductExchangeCard(
+                      key: ValueKey(p.id),
+                      product: p,
+                      offer: exchange,
+                      onCheckValue: widget.onExchange,
+                    ),
                   ],
                   SizedBox(height: 8.h),
                 ],
@@ -520,145 +524,7 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
     );
   }
 
-  /// "Exchange your old …" — only on products an Exchange programme covers (dashboard decides),
-  /// listing the kinds of old device accepted and what they normally fetch.
-  Widget _exchangeCard(ExchangeOffer s) {
-    final TextStyle head = TextStyle(
-      fontFamily: RT.head,
-      fontSize: 14.sp,
-      fontWeight: FontWeight.w800,
-      color: RT.ink,
-    );
-    final TextStyle small = TextStyle(
-      fontFamily: RT.body,
-      fontSize: 11.sp,
-      color: RT.grey,
-      height: 1.3,
-    );
-    final String kinds =
-        s.types.map((ExchangeType t) => t.label.toLowerCase()).join(', ');
-    return Container(
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: RT.blue, width: 1.4),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-              color: RT.blue.withValues(alpha: 0.08),
-              blurRadius: 16,
-              offset: const Offset(0, 6)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              ExArt(kExSwap, size: 44.w),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text('Exchange your old $kinds',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: head),
-                    Text('Get money off this product', style: small),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          SizedBox(
-            height: 74.h,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: s.types.length,
-              separatorBuilder: (_, __) => SizedBox(width: 8.w),
-              itemBuilder: (BuildContext c, int i) {
-                final ExchangeType t = s.types[i];
-                return Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w),
-                  decoration: BoxDecoration(
-                    color: RT.tint,
-                    borderRadius: BorderRadius.circular(14.r),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      ExArt(exchangeTypeArt(t.icon), size: 42.w),
-                      SizedBox(width: 8.w),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            t.label,
-                            style: TextStyle(
-                              fontFamily: RT.head,
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w800,
-                              color: RT.ink,
-                            ),
-                          ),
-                          Text(
-                            'Up to ${_inr(t.upTo)}',
-                            style: TextStyle(
-                              fontFamily: RT.body,
-                              fontSize: 11.sp,
-                              fontWeight: FontWeight.w800,
-                              color: RT.green,
-                            ),
-                          ),
-                          if (t.typical > 0 && t.typical < t.upTo)
-                            Text(
-                              'Usually about ${_inr(t.typical)}',
-                              style: TextStyle(
-                                fontFamily: RT.body,
-                                fontSize: 10.sp,
-                                color: RT.grey,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-          SizedBox(height: 12.h),
-          GestureDetector(
-            onTap: widget.onExchange,
-            child: Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(vertical: 13.h),
-              decoration: BoxDecoration(
-                color: RT.gold,
-                borderRadius: BorderRadius.circular(14.r),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                'Check my exchange value',
-                style: TextStyle(
-                  fontFamily: RT.head,
-                  fontSize: 13.5.sp,
-                  fontWeight: FontWeight.w800,
-                  color: RT.blue,
-                ),
-              ),
-            ),
-          ),
-          SizedBox(height: 6.h),
-          Text('Final value is confirmed when we check your device.',
-              style: small.copyWith(fontSize: 10.sp)),
-        ],
-      ),
-    );
-  }
+
 }
 
 /// Add to Cart (outlined) + Buy Now (filled) — design bottom bar.

@@ -30,8 +30,9 @@ enum _Issue { notOn, screen, battery, body, camera }
 /// and see the credit taken off the new product. Which old devices count — and for which products —
 /// is decided in the dashboard (Exchange programmes), never here.
 class ExchangeScreen extends ConsumerStatefulWidget {
-  const ExchangeScreen({required this.target, super.key});
+  const ExchangeScreen({required this.target, this.initialTypeKey, super.key});
   final ExchangeTarget target;
+  final String? initialTypeKey;
 
   @override
   ConsumerState<ExchangeScreen> createState() => _ExchangeScreenState();
@@ -232,14 +233,19 @@ class _ExchangeScreenState extends ConsumerState<ExchangeScreen> {
               onRetry: () => ref.invalidate(exchangeOptionsProvider(widget.target.productId)),
             ),
             data: (ExchangeOptions o) {
-              // One accepted kind of device: no need to ask.
-              if (_type == null && o.types.length == 1) {
+              // Only honor a product-page selection still accepted by the API.
+              final initialTypes = o.types.where(
+                (type) => type.key == widget.initialTypeKey,
+              );
+              final initialType = initialTypes.firstOrNull ??
+                  (o.types.length == 1 ? o.types.first : null);
+              if (_type == null && initialType != null) {
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (mounted && _type == null) {
                     setState(() {
-                      _type = o.types.first;
+                      _type = initialType;
                       _step = 1;
-                      _skippedTypeStep = true;
+                      _skippedTypeStep = o.types.length == 1;
                     });
                   }
                 });

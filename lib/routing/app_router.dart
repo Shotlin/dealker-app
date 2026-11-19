@@ -201,6 +201,7 @@ GoRouter appRouter(Ref ref) {
           final Map<String, String> q = state.uri.queryParameters;
           return AdaptiveWebRoute(
               child: ExchangeScreen(
+            initialTypeKey: q['type'],
             target: ExchangeTarget(
               productId: q['productId'] ?? '',
               name: q['name'] ?? '',

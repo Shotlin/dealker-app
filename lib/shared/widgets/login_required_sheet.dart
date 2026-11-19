@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
-import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import 'package:dealker_app/core/theme/app_colors.dart';
 import 'package:dealker_app/core/theme/app_dimensions.dart';
@@ -43,139 +42,119 @@ class LoginRequiredSheet extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
+        padding: EdgeInsets.fromLTRB(10.w, 8.h, 10.w, 10.h),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: AppColors.bgCard,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+            borderRadius: BorderRadius.circular(28.r),
             boxShadow: const <BoxShadow>[AppShadows.floatingShadow],
           ),
           child: Padding(
-            padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 18.h),
+            padding: EdgeInsets.fromLTRB(22.w, 12.h, 22.w, 14.h),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Center(
-                  child: Container(
-                    width: 44.w,
-                    height: 5.h,
-                    decoration: BoxDecoration(
-                      color: AppColors.borderLight,
-                      borderRadius: BorderRadius.circular(
-                        AppDimensions.radiusFull,
-                      ),
-                    ),
-                  ),
-                ),
-                Gap(18.h),
-                Row(
-                  children: <Widget>[
-                    Container(
-                      width: 48.w,
-                      height: 48.w,
-                      decoration: BoxDecoration(
-                        color: AppColors.orderVioletSurface,
-                        borderRadius: BorderRadius.circular(
-                          AppDimensions.radiusMd,
-                        ),
-                      ),
-                      child: Center(
-                        child: PhosphorIcon(
-                          PhosphorIcons.lockKeyFill,
-                          color: AppColors.orderViolet,
-                          size: 22.sp,
-                        ),
-                      ),
-                    ),
-                    Gap(14.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(title, style: AppTextStyles.h2),
-                          Gap(4.h),
-                          Text(
-                            message,
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                Gap(18.h),
                 Container(
-                  padding: EdgeInsets.all(14.w),
+                  width: 40.w,
+                  height: 4.h,
                   decoration: BoxDecoration(
-                    color: AppColors.orderVioletSurface,
+                    color: AppColors.borderLight,
                     borderRadius: BorderRadius.circular(
-                      AppDimensions.radiusMd,
+                      AppDimensions.radiusFull,
                     ),
-                    border: Border.all(color: AppColors.orderVioletBorder),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      PhosphorIcon(
-                        PhosphorIcons.shieldCheckFill,
-                        color: AppColors.orderViolet,
-                        size: 20.sp,
-                      ),
-                      Gap(10.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              'Your security is our priority.',
-                              style: AppTextStyles.labelLarge.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Gap(3.h),
-                            Text(
-                              'We protect your information and ensure a safe shopping experience.',
-                              style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.textSecondary,
-                                height: 1.45,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Gap(10.w),
-                      PhosphorIcon(
-                        PhosphorIcons.sparkleFill,
-                        color: AppColors.orderViolet,
-                        size: 16.sp,
-                      ),
-                    ],
                   ),
                 ),
                 Gap(18.h),
+                Image.asset('assets/cart/lock.png', height: 92.h),
+                Gap(14.h),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.h2.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.orderViolet,
+                  ),
+                ),
+                Gap(6.h),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.textSecondary,
+                    height: 1.45,
+                  ),
+                ),
+                Gap(20.h),
+                const _Perk(
+                  asset: 'assets/loading/shield.png',
+                  text: 'Secure OTP login, no password needed',
+                ),
+                Gap(12.h),
+                const _Perk(
+                  asset: 'assets/cart/bolt.png',
+                  text: 'Takes less than 30 seconds',
+                ),
+                Gap(12.h),
+                const _Perk(
+                  asset: 'assets/cart/verified.png',
+                  text: 'Your details stay private and safe',
+                ),
+                Gap(22.h),
                 SizedBox(
                   width: double.infinity,
+                  height: 54.h,
                   child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.orderViolet,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16.r),
+                      ),
+                    ),
                     onPressed: () => Navigator.of(context).pop(true),
                     child: const Text('Continue to Login'),
                   ),
                 ),
-                Gap(10.h),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(false),
-                    child: const Text('Not now'),
+                Gap(4.h),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  style: TextButton.styleFrom(
+                    minimumSize: Size.fromHeight(44.h),
+                    foregroundColor: AppColors.textSecondary,
                   ),
+                  child: const Text('Not now'),
                 ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Perk extends StatelessWidget {
+  const _Perk({required this.asset, required this.text});
+
+  final String asset;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Image.asset(asset, width: 30.w, height: 30.w),
+        Gap(14.w),
+        Expanded(
+          child: Text(
+            text,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show FontFeature;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -382,10 +383,15 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
           'Auction',
           style: TextStyle(
             color: _ink,
-            fontSize: 18.sp,
+            fontSize: 22.sp,
             fontWeight: FontWeight.w800,
           ),
         ),
+        actions: <Widget>[
+          if (async.asData?.value case final LiveAuctionData d?)
+            _livePill(d),
+          SizedBox(width: 12.w),
+        ],
       ),
       body: async.when(
         loading: () => const DealkerPageLoader(),
@@ -404,6 +410,67 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
         ),
         data: (LiveAuctionData data) =>
             WebServiceFrame(panelColor: _bg, child: _body(data)),
+      ),
+    );
+  }
+
+  Widget _livePill(LiveAuctionData data) {
+    final Map<String, dynamic> a = data.auction;
+    final String status = '${a['status']}';
+    final bool isLive = status == 'LIVE';
+    final bool upcoming = status == 'SCHEDULED';
+    final DateTime? target =
+        DateTime.tryParse('${isLive ? a['ends_at'] : a['starts_at']}');
+    final Duration t = (isLive || upcoming) && target != null
+        ? target.difference(data.now)
+        : Duration.zero;
+    final Duration d = t.isNegative ? Duration.zero : t;
+    String two(int n) => n.toString().padLeft(2, '0');
+    final String clock = d.inDays > 0
+        ? '${d.inDays}d ${two(d.inHours % 24)}h'
+        : '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
+    final String label = isLive
+        ? 'Live'
+        : upcoming
+            ? 'Starts in'
+            : status.replaceAll('_', ' ');
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: const Color(0xFFE3EAF7)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (isLive)
+            Container(
+              width: 9.w,
+              height: 9.w,
+              decoration:
+                  const BoxDecoration(color: _live, shape: BoxShape.circle),
+            ),
+          if (isLive) SizedBox(width: 6.w),
+          Text(label,
+              style: TextStyle(
+                  color: isLive ? _live : _ink,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w800)),
+          if (isLive || upcoming) ...<Widget>[
+            SizedBox(width: 8.w),
+            Icon(Icons.schedule_rounded, color: _ink, size: 15.sp),
+            SizedBox(width: 4.w),
+            Text(clock,
+                style: TextStyle(
+                    color: _ink,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures()
+                    ])),
+          ],
+        ],
       ),
     );
   }
@@ -565,12 +632,12 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
     required num minNext,
   }) {
     return Container(
-      padding: EdgeInsets.fromLTRB(18.w, 16.h, 14.w, 16.h),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: <Color>[Color(0xFF001F5F), Color(0xFF123F9E), _accent],
+          colors: <Color>[Color(0xFF00205F), Color(0xFF0B3BA8), _accent],
         ),
         borderRadius: BorderRadius.circular(24.r),
         boxShadow: <BoxShadow>[
@@ -581,156 +648,186 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Positioned(
+            right: -30.w,
+            top: -40.h,
+            child: Container(
+              width: 190.w,
+              height: 190.w,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.06),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(18.w, 16.h, 14.w, 16.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
                   children: <Widget>[
-                    Text(
-                      bids > 0 ? 'Current bid' : 'Starting bid',
-                      style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12.5.sp,
-                          fontWeight: FontWeight.w600),
-                    ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      current.toInrCurrency,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 34.sp,
-                        fontWeight: FontWeight.w900,
-                        height: 1.1,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            bids > 0 ? 'Current bid' : 'Starting bid',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w700),
+                          ),
+                          SizedBox(height: 4.h),
+                          Row(
+                            children: <Widget>[
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    current.toInrCurrency,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 38.sp,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (bids > 0) ...<Widget>[
+                                SizedBox(width: 8.w),
+                                Container(
+                                  width: 28.w,
+                                  height: 28.w,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFFFB800),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(Icons.arrow_upward_rounded,
+                                      color: _ink, size: 18.sp),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
                       ),
                     ),
+                    Image.asset('assets/auction/keep_bidding.png',
+                        width: 104.w,
+                        height: 104.w,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                   ],
                 ),
-              ),
-              Image.asset('assets/auction/live.png',
-                  width: 84.w, height: 84.w, fit: BoxFit.contain),
-            ],
-          ),
-          if (isLive || upcoming) ...<Widget>[
-            SizedBox(height: 12.h),
-            Text(
-              upcoming ? 'Starts in' : 'Ends in',
-              style: TextStyle(color: Colors.white70, fontSize: 12.sp),
-            ),
-            SizedBox(height: 6.h),
-            _countdown(left),
-          ],
-          SizedBox(height: 14.h),
-          Container(
-            padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 12.w),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16.r),
-            ),
-            child: Row(
-              children: <Widget>[
-                _heroStat('Bids', '$bids'),
-                _heroStat('Bidders', '${a['bidder_count'] ?? 0}'),
-                _heroStat('Increment',
-                    ((a['increment'] as num?) ?? 0).toInrCurrency),
-              ],
-            ),
-          ),
-          if (isLive) ...<Widget>[
-            SizedBox(height: 10.h),
-            Row(
-              children: <Widget>[
-                Icon(Icons.trending_up_rounded,
-                    color: const Color(0xFFFFC400), size: 18.sp),
-                SizedBox(width: 6.w),
-                Text(
-                  'Next minimum bid: ${minNext.toInrCurrency}',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.5.sp,
-                    fontWeight: FontWeight.w800,
+                SizedBox(height: 10.h),
+                Divider(
+                    height: 1, color: Colors.white.withValues(alpha: 0.25)),
+                SizedBox(height: 12.h),
+                IntrinsicHeight(
+                  child: Row(
+                    children: <Widget>[
+                      _heroStat(Icons.gavel_rounded, 'Bids', '$bids'),
+                      _statDivider(),
+                      _heroStat(Icons.groups_rounded, 'Bidders',
+                          '${a['bidder_count'] ?? 0}'),
+                      _statDivider(),
+                      _heroStat(
+                          Icons.trending_up_rounded,
+                          'Increment',
+                          ((a['increment'] as num?) ?? 0).toInrCurrency,
+                          iconColor: const Color(0xFF3DDC84)),
+                    ],
                   ),
                 ),
+                if (isLive) ...<Widget>[
+                  SizedBox(height: 12.h),
+                  Container(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(Icons.trending_up_rounded,
+                            color: const Color(0xFFFFC400), size: 18.sp),
+                        SizedBox(width: 6.w),
+                        Flexible(
+                          child: Text(
+                            'Next minimum bid: ${minNext.toInrCurrency}',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.5.sp,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if ('${a['reserve_status']}' == 'NOT_MET')
+                  Padding(
+                    padding: EdgeInsets.only(top: 8.h),
+                    child: Text(
+                      'Reserve price not met yet',
+                      style: TextStyle(
+                          color: const Color(0xFFFFC400), fontSize: 12.sp),
+                    ),
+                  ),
               ],
             ),
-          ],
-          if ('${a['reserve_status']}' == 'NOT_MET')
-            Padding(
-              padding: EdgeInsets.only(top: 6.h),
-              child: Text(
-                'Reserve price not met yet',
-                style: TextStyle(
-                    color: const Color(0xFFFFC400), fontSize: 12.sp),
-              ),
-            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _heroStat(String l, String v) => Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _statDivider() => Container(
+        width: 1,
+        margin: EdgeInsets.symmetric(horizontal: 10.w),
+        color: Colors.white.withValues(alpha: 0.25),
+      );
+
+  Widget _heroStat(IconData icon, String l, String v, {Color? iconColor}) =>
+      Expanded(
+        child: Row(
           children: <Widget>[
-            Text(l, style: TextStyle(color: Colors.white70, fontSize: 11.sp)),
-            Text(
-              v,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 15.sp,
-                fontWeight: FontWeight.w800,
+            Icon(icon, color: iconColor ?? Colors.white, size: 22.sp),
+            SizedBox(width: 6.w),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(l,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontSize: 12.sp)),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      v,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19.sp,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
       );
-
-  Widget _countdown(Duration d) {
-    final Duration t = d.isNegative ? Duration.zero : d;
-    final List<(String, String)> parts = <(String, String)>[
-      (t.inHours.toString().padLeft(2, '0'), 'Hours'),
-      ((t.inMinutes % 60).toString().padLeft(2, '0'), 'Min'),
-      ((t.inSeconds % 60).toString().padLeft(2, '0'), 'Sec'),
-    ];
-    return Row(
-      children: <Widget>[
-        for (int i = 0; i < parts.length; i++) ...<Widget>[
-          if (i > 0)
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 5.w),
-              child: Text(':',
-                  style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.w800)),
-            ),
-          Container(
-            width: 62.w,
-            padding: EdgeInsets.symmetric(vertical: 7.h),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Column(
-              children: <Widget>[
-                Text(parts[i].$1,
-                    style: TextStyle(
-                        color: _ink,
-                        fontSize: 22.sp,
-                        fontWeight: FontWeight.w900,
-                        height: 1.1)),
-                Text(parts[i].$2,
-                    style: TextStyle(color: Colors.black54, fontSize: 10.sp)),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
 
   Widget _statusCard({
     required bool winner,
@@ -851,45 +948,95 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
         ),
       );
 
-  Widget _infoCard(String title, String body, String art) => Container(
-        margin: EdgeInsets.only(top: 12.h),
-        padding: EdgeInsets.all(14.w),
-        decoration: BoxDecoration(
+  Widget _infoCard(String title, String body, String art) => Padding(
+        padding: EdgeInsets.only(top: 12.h),
+        child: Material(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(color: const Color(0xFFE3EAF7)),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Container(
-              width: 46.w,
-              height: 46.w,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAF1FF),
-                borderRadius: BorderRadius.circular(14.r),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20.r),
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius:
+                    BorderRadius.vertical(top: Radius.circular(24.r)),
               ),
-              padding: EdgeInsets.all(5.w),
-              child: Image.asset(art),
+              builder: (BuildContext c) => SafeArea(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                      maxHeight: MediaQuery.of(c).size.height * 0.75),
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 24.h),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(title,
+                            style: TextStyle(
+                                color: _ink,
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.w800)),
+                        SizedBox(height: 10.h),
+                        Text(body,
+                            style: TextStyle(
+                                color: Colors.black87,
+                                fontSize: 14.sp,
+                                height: 1.5)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            child: Container(
+              padding: EdgeInsets.all(14.w),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20.r),
+                border: Border.all(color: const Color(0xFFE3EAF7)),
+              ),
+              child: Row(
                 children: <Widget>[
-                  Text(title,
-                      style: TextStyle(
-                          color: _ink,
-                          fontSize: 15.sp,
-                          fontWeight: FontWeight.w800)),
-                  SizedBox(height: 3.h),
-                  Text(body,
-                      style: TextStyle(
-                          color: Colors.black87, fontSize: 13.sp, height: 1.4)),
+                  Container(
+                    width: 52.w,
+                    height: 52.w,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF1FF),
+                      borderRadius: BorderRadius.circular(16.r),
+                    ),
+                    padding: EdgeInsets.all(7.w),
+                    child: Image.asset(art,
+                        errorBuilder: (_, __, ___) => const Icon(
+                            Icons.article_outlined,
+                            color: _accent)),
+                  ),
+                  SizedBox(width: 14.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(title,
+                            style: TextStyle(
+                                color: _ink,
+                                fontSize: 17.sp,
+                                fontWeight: FontWeight.w800)),
+                        SizedBox(height: 3.h),
+                        Text(body,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: Colors.black87,
+                                fontSize: 13.5.sp,
+                                height: 1.35)),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: _accent, size: 28.sp),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       );
 
@@ -1007,48 +1154,263 @@ class _BidHistory extends ConsumerWidget {
 
   final String auctionId;
 
+  static const List<Color> _avatar = <Color>[
+    Color(0xFF1558E8),
+    Color(0xFF0E7C86),
+    Color(0xFF6B4EE6),
+    Color(0xFFD9480F),
+    Color(0xFF2B8A3E),
+  ];
+
+  static String _ago(dynamic at) {
+    final DateTime? t = DateTime.tryParse('$at')?.toLocal();
+    if (t == null) return '';
+    final Duration d = DateTime.now().difference(t);
+    if (d.inSeconds < 60) return 'Just now';
+    if (d.inMinutes < 60) return '${d.inMinutes} min ago';
+    if (d.inHours < 24) return '${d.inHours} hr ago';
+    return '${d.inDays} d ago';
+  }
+
+  static String _name(Map<String, dynamic> b) => b['is_you'] == true
+      ? 'You'
+      : '${b['username'] ?? b['alias'] ?? 'Bidder'}';
+
+  // Rank 1 gold, 2 silver-blue, 3 bronze, the rest grey.
+  static (Color, Color, Color) _rankColors(int rank) => switch (rank) {
+        1 => (const Color(0xFFFFF0B8), const Color(0xFFE29A00), const Color(0xFF7A4B00)),
+        2 => (const Color(0xFFE4ECF8), const Color(0xFF7C93B8), const Color(0xFF34476B)),
+        3 => (const Color(0xFFF6DDD0), const Color(0xFFB8672E), const Color(0xFF6B3410)),
+        _ => (const Color(0xFFECEFF4), const Color(0xFF8A94A6), const Color(0xFF4B5568)),
+      };
+
+  Widget _row(Map<String, dynamic> b, int rank, {bool first = false}) {
+    final String name = _name(b);
+    final String initial =
+        name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
+    final (Color bg, Color icon, Color fg) = _rankColors(rank);
+    final String ago = _ago(b['at']);
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+      color: rank.isEven ? const Color(0xFFF7F9FE) : Colors.white,
+      child: Row(
+        children: <Widget>[
+          CircleAvatar(
+            radius: 22.r,
+            backgroundColor: _avatar[(rank - 1) % _avatar.length],
+            child: Text(initial,
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 17.sp,
+                    fontWeight: FontWeight.w800)),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: _ink,
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800)),
+                SizedBox(height: 4.h),
+                Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                  decoration: BoxDecoration(
+                      color: bg, borderRadius: BorderRadius.circular(8.r)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                          rank <= 3
+                              ? Icons.workspace_premium_rounded
+                              : Icons.military_tech_rounded,
+                          color: icon,
+                          size: 15.sp),
+                      SizedBox(width: 4.w),
+                      Text('Rank #$rank',
+                          style: TextStyle(
+                              color: fg,
+                              fontSize: 11.5.sp,
+                              fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(width: 8.w),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDDE8FF),
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: first
+                      ? Border.all(color: _accent.withValues(alpha: 0.5))
+                      : null,
+                ),
+                child: Text(
+                  ((b['amount'] as num?) ?? 0).toInrCurrency,
+                  style: TextStyle(
+                    color: _ink,
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              if (ago.isNotEmpty) ...<Widget>[
+                SizedBox(height: 3.h),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(Icons.schedule_rounded,
+                        color: Colors.black45, size: 12.sp),
+                    SizedBox(width: 3.w),
+                    Text(ago,
+                        style: TextStyle(
+                            color: Colors.black54, fontSize: 11.5.sp)),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _all(BuildContext context, List<Map<String, dynamic>> bids) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
+      builder: (BuildContext c) => SafeArea(
+        child: ConstrainedBox(
+          constraints:
+              BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 18.h, 20.w, 10.h),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('All bids (${bids.length})',
+                      style: TextStyle(
+                          color: _ink,
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w800)),
+                ),
+              ),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: bids.length,
+                  itemBuilder: (_, int i) => _row(bids[i], i + 1),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final List<Map<String, dynamic>> bids =
         ref.watch(auctionBidsProvider(auctionId)).asData?.value ??
             const <Map<String, dynamic>>[];
     if (bids.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          'Recent bids',
-          style: TextStyle(
-            color: _ink,
-            fontSize: 15.sp,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        SizedBox(height: 6.h),
-        for (final Map<String, dynamic> b in bids.take(10))
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 4.h),
-            child: Row(
+    final List<Map<String, dynamic>> top = bids.take(5).toList();
+    return Padding(
+      padding: EdgeInsets.only(top: 14.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22.r),
+              color: Colors.white,
+              border: Border.all(color: const Color(0xFFE3EAF7)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
               children: <Widget>[
-                Text(
-                  b['is_you'] == true
-                      ? 'You'
-                      : '${b['username'] ?? b['alias'] ?? 'Bidder'}',
-                  style: TextStyle(color: Colors.black87, fontSize: 13.sp),
-                ),
-                const Spacer(),
-                Text(
-                  ((b['amount'] as num?) ?? 0).toInrCurrency,
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w800,
+                Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: <Color>[Color(0xFF0B3BA8), _accent],
+                    ),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(Icons.bar_chart_rounded,
+                          color: const Color(0xFFFFB800), size: 24.sp),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Text('Recent Bids',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 10.w, vertical: 4.h),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDDE8FF),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Text(
+                            'Last ${top.length} ${top.length == 1 ? 'Bid' : 'Bids'}',
+                            style: TextStyle(
+                                color: _accent,
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                    ],
                   ),
                 ),
+                for (int i = 0; i < top.length; i++)
+                  _row(top[i], i + 1, first: i == 0),
               ],
             ),
           ),
-      ],
+          SizedBox(height: 14.h),
+          OutlinedButton(
+            onPressed: () => _all(context, bids),
+            style: OutlinedButton.styleFrom(
+              minimumSize: Size.fromHeight(50.h),
+              foregroundColor: _accent,
+              side: const BorderSide(color: _accent, width: 1.6),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(26.r)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Text('View All Bids',
+                    style: TextStyle(
+                        fontSize: 16.sp, fontWeight: FontWeight.w800)),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

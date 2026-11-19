@@ -247,8 +247,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                 onWishlist: () =>
                                     _toggleWishlist(effectiveProduct),
                                 onCart: () => context.push(RouteNames.cart),
-                                onExchange: () =>
-                                    _openExchange(effectiveProduct),
+                                onExchange: (typeKey) => _openExchange(
+                                  effectiveProduct,
+                                  typeKey: typeKey,
+                                ),
                               ),
                       ),
                       if (wideWeb)
@@ -383,13 +385,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         .toList();
   }
 
-  Future<void> _openExchange(ProductEntity p) async {
+  Future<void> _openExchange(ProductEntity p, {String? typeKey}) async {
     final String route = Uri(
       path: RouteNames.exchange,
       queryParameters: <String, String>{
         'productId': p.id,
         'name': p.name,
         'price': p.effectivePrice.toStringAsFixed(0),
+        if (typeKey != null) 'type': typeKey,
       },
     ).toString();
     final bool allowed = await ref
