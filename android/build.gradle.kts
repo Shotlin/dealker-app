@@ -67,6 +67,15 @@ subprojects {
     }
 }
 
+// Old plugins hard-code a low compileSdk after the block above runs; raise it again once they finish evaluating.
+subprojects {
+    if (project.name != "app" && !project.state.executed) {
+        project.afterEvaluate {
+            extensions.findByType(LibraryExtension::class.java)?.compileSdk = 36
+        }
+    }
+}
+
 subprojects {
     if (project.name != "app") {
         gradle.projectsEvaluated {

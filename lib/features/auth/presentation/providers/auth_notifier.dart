@@ -68,8 +68,8 @@ final logoutUseCaseProvider = Provider<LogoutUseCase>((Ref ref) {
   return LogoutUseCase(ref.watch(authRepositoryProvider));
 });
 
-const authNotifierProvider = authProvider;
-const authStateProvider = authNotifierProvider;
+final authNotifierProvider = authProvider;
+final authStateProvider = authNotifierProvider;
 
 @Riverpod(keepAlive: true)
 class AuthNotifier extends _$AuthNotifier {

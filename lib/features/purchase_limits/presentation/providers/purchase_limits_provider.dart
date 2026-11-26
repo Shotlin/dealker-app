@@ -30,7 +30,7 @@ final purchaseLimitsRepositoryProvider = Provider<PurchaseLimitsRepository>((
 // handled for AuthNotifier/authProvider in auth_notifier.dart (see
 // `const authNotifierProvider = authProvider;` there), so every call site
 // can use the more descriptive, intention-revealing name instead.
-const purchaseLimitsNotifierProvider = purchaseLimitsProvider;
+final purchaseLimitsNotifierProvider = purchaseLimitsProvider;
 
 @Riverpod(keepAlive: true)
 class PurchaseLimitsNotifier extends _$PurchaseLimitsNotifier {
