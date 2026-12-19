@@ -99,8 +99,9 @@ class TopBarTheme {
   }
 
   factory TopBarTheme.defaults() => const TopBarTheme(
-        backgroundColor: Color(0xFF88D4FE),
-        textColor: Color(0xFF000000),
+        // Dealkr indigo (matches the loaded header) so a cold start never flashes sky-blue first.
+        backgroundColor: Color(0xFF3936E7),
+        textColor: Color(0xFFFFFFFF),
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -205,6 +206,8 @@ class SearchZoneTheme {
     required this.searchHints,
     required this.promoBoxImageUrl,
     this.sellBoxImageUrl,
+    this.promoBoxLink,
+    this.promoChips = const <PromoChip>[],
   });
 
   final Color backgroundColor;
@@ -215,6 +218,12 @@ class SearchZoneTheme {
   /// Image-only "Mobile Sell" box next to the search bar (no text/icon is
   /// drawn by the app — whatever is in the image is what shows).
   final String? sellBoxImageUrl;
+
+  /// In-app path / URL opened when the legacy promo-box image is tapped (null = opens search).
+  final String? promoBoxLink;
+
+  /// Tappable offers right of the search bar; when non-empty they replace the single promo box.
+  final List<PromoChip> promoChips;
 
   static const List<String> _defaultSearchHints = <String>[
     'iPhone 15',
@@ -239,6 +248,14 @@ class SearchZoneTheme {
       searchHints: _parseStringList(json['searchHints'], defaults.searchHints),
       promoBoxImageUrl: _parseNullableString(json['promoBoxImageUrl']),
       sellBoxImageUrl: _parseNullableString(json['sellBoxImageUrl']),
+      promoBoxLink: _parseNullableString(json['promoBoxLink']),
+      promoChips: json['promoChips'] is List
+          ? (json['promoChips'] as List)
+              .whereType<Map>()
+              .map((Map e) => PromoChip.fromJson(Map<String, dynamic>.from(e)))
+              .where((PromoChip c) => c.active && c.title.isNotEmpty)
+              .toList()
+          : const <PromoChip>[],
     );
   }
 
@@ -255,6 +272,63 @@ class SearchZoneTheme {
         'searchHints': List<String>.from(searchHints),
         'promoBoxImageUrl': promoBoxImageUrl,
         'sellBoxImageUrl': sellBoxImageUrl,
+        'promoBoxLink': promoBoxLink,
+        'promoChips': promoChips.map((PromoChip c) => c.toJson()).toList(),
+      };
+}
+
+/// One tappable offer beside the home search bar ("Apple devices · 50% off").
+class PromoChip {
+  const PromoChip({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.imageUrl,
+    required this.bgColor,
+    required this.textColor,
+    required this.link,
+    required this.nearbyExchangeOnly,
+    required this.active,
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final String? imageUrl;
+  final Color bgColor;
+  final Color textColor;
+
+  /// In-app path (/categories/:id/products, /product/:id, /search?q=Apple) or an https URL.
+  final String link;
+
+  /// Shown only to customers within the exchange radius (5 km) of a vendor offering exchange.
+  final bool nearbyExchangeOnly;
+  final bool active;
+
+  factory PromoChip.fromJson(Map<String, dynamic> json) => PromoChip(
+        id: _parseNullableString(json['id']) ?? '',
+        title: _parseNullableString(json['title']) ?? '',
+        subtitle: _parseNullableString(json['subtitle']) ?? '',
+        imageUrl: _parseNullableString(json['imageUrl']),
+        bgColor: _parseColor(
+            _parseNullableString(json['bgColor']), const Color(0xFF1D2A6B)),
+        textColor: _parseColor(
+            _parseNullableString(json['textColor']), const Color(0xFFFFFFFF)),
+        link: _parseNullableString(json['link']) ?? '',
+        nearbyExchangeOnly: json['nearbyExchangeOnly'] == true,
+        active: json['active'] != false,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'title': title,
+        'subtitle': subtitle,
+        'imageUrl': imageUrl,
+        'bgColor': _colorToHex(bgColor),
+        'textColor': _colorToHex(textColor),
+        'link': link,
+        'nearbyExchangeOnly': nearbyExchangeOnly,
+        'active': active,
       };
 }
 

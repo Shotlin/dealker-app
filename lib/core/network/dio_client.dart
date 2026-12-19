@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:dealker_app/core/diagnostics/remote_diagnostics.dart';
 import 'package:dealker_app/core/constants/api_constants.dart';
 import 'package:dealker_app/core/constants/app_constants.dart';
 import 'package:dealker_app/core/network/app_availability_provider.dart';
@@ -54,6 +55,7 @@ class DioClient {
     );
 
     dio.interceptors.addAll(<Interceptor>[
+      DiagnosticsInterceptor(),
       EmptyJsonBodyInterceptor(),
       LoadingActivityInterceptor(ref.read(networkActivityProvider.notifier)),
       ConnectivityInterceptor(

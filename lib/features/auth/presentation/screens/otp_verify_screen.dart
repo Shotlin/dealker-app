@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -12,19 +13,23 @@ import 'package:pinput/pinput.dart';
 
 import 'package:dealker_app/core/security/screenshot_prevention.dart';
 import 'package:dealker_app/core/theme/app_colors.dart';
+import 'package:dealker_app/core/theme/web_tokens.dart';
 import 'package:dealker_app/core/utils/validators.dart';
 import 'package:dealker_app/features/auth/presentation/providers/auth_gate_controller.dart';
 import 'package:dealker_app/features/auth/presentation/providers/auth_notifier.dart';
 import 'package:dealker_app/features/auth/presentation/providers/auth_state.dart';
+import 'package:dealker_app/features/auth/presentation/widgets/web_auth_frame.dart';
 import 'package:dealker_app/shared/widgets/loading/dealker_loading_button.dart';
 
 class OtpVerifyScreen extends ConsumerStatefulWidget {
   const OtpVerifyScreen({
     required this.phone,
+    this.isWeb = kIsWeb,
     super.key,
   });
 
   final String phone;
+  final bool isWeb;
 
   @override
   ConsumerState<OtpVerifyScreen> createState() => _OtpVerifyScreenState();
@@ -107,6 +112,10 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
 
     final authState = ref.watch(authNotifierProvider);
     final isLoading = authState is AuthLoading;
+    if (WebAuthFrame.applies(context, widget.isWeb)) {
+      return _buildWide(isLoading);
+    }
+
     final screenWidth = MediaQuery.sizeOf(context).width;
     final pinWidth = ((screenWidth - 88.w) / 6).clamp(44.0, 56.0);
 
@@ -175,7 +184,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
               top: MediaQuery.paddingOf(context).top + 4.h,
               left: 8.w,
               child: IconButton(
-                onPressed: () => Navigator.of(context).maybePop(),
+                onPressed: _changeNumber,
                 icon: Icon(
                   Icons.arrow_back_ios_new_rounded,
                   color: _headingColor,
@@ -288,19 +297,8 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
                         Gap(16.h),
 
                         // ── OTP Pinput ──
-                        AnimatedBuilder(
-                          animation: _shakeController,
-                          builder: (BuildContext context, Widget? child) {
-                            final offset = math.sin(
-                                  _shakeController.value * math.pi * 6,
-                                ) *
-                                10;
-                            return Transform.translate(
-                              offset: Offset(offset, 0),
-                              child: child,
-                            );
-                          },
-                          child: Pinput(
+                        _shake(
+                          Pinput(
                             controller: _otpController,
                             length: 6,
                             // Fix #2: Do NOT autofocus — prevents keyboard from
@@ -325,18 +323,8 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
                               fontWeight: FontWeight.w600,
                               color: AppColors.errorRed,
                             ),
-                            inputFormatters: <TextInputFormatter>[
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(6),
-                            ],
-                            onChanged: (String value) {
-                              if (_hasError || _errorMessage != null) {
-                                setState(() {
-                                  _hasError = false;
-                                  _errorMessage = null;
-                                });
-                              }
-                            },
+                            inputFormatters: _otpInputFormatters(),
+                            onChanged: _onOtpChanged,
                             onCompleted: _submitOtp,
                           ),
                         ),
@@ -406,21 +394,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
                                         ],
                                       )
                                     : GestureDetector(
-                                        onTap: isLoading
-                                            ? null
-                                            : () {
-                                                _otpController.clear();
-                                                setState(() {
-                                                  _hasError = false;
-                                                  _errorMessage = null;
-                                                });
-                                                ref
-                                                    .read(
-                                                      authNotifierProvider
-                                                          .notifier,
-                                                    )
-                                                    .sendOtp(widget.phone);
-                                              },
+                                        onTap: isLoading ? null : _resendOtp,
                                         child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
@@ -543,22 +517,10 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
                                       WidgetSpan(
                                         alignment: PlaceholderAlignment.middle,
                                         child: GestureDetector(
-                                          onTap: isLoading ||
-                                                  _secondsRemaining > 0
-                                              ? null
-                                              : () {
-                                                  _otpController.clear();
-                                                  setState(() {
-                                                    _hasError = false;
-                                                    _errorMessage = null;
-                                                  });
-                                                  ref
-                                                      .read(
-                                                        authNotifierProvider
-                                                            .notifier,
-                                                      )
-                                                      .sendOtp(widget.phone);
-                                                },
+                                          onTap:
+                                              isLoading || _secondsRemaining > 0
+                                                  ? null
+                                                  : _resendOtp,
                                           child: Text(
                                             'try again.',
                                             style: TextStyle(
@@ -588,6 +550,183 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
         ),
       ),
     );
+  }
+
+  Widget _buildWide(bool isLoading) {
+    final canResend = !isLoading && _secondsRemaining == 0;
+    final countdown = _secondsRemaining == 60 ? '01:00' : _formattedCountdown;
+    final phone = widget.phone;
+    final maskedPhone =
+        phone.length > 4 ? '••••••${phone.substring(phone.length - 4)}' : phone;
+    final pinTheme = PinTheme(
+      width: 52,
+      height: 60,
+      textStyle: WebAuthFrame.heading(22),
+      decoration: BoxDecoration(
+        color: WebTokens.surface,
+        borderRadius: BorderRadius.circular(WebTokens.radiusControl),
+        border: Border.all(color: WebTokens.border),
+      ),
+    );
+    final smallText = WebAuthFrame.body.copyWith(fontSize: 13);
+
+    return WebAuthFrame(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: WebAuthLink(
+              label: '‹ Change number',
+              onPressed: _changeNumber,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Semantics(
+            header: true,
+            child: Text('Verify your number', style: WebAuthFrame.heading(32)),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text(
+                'Enter the 6-digit code sent to +91 $maskedPhone',
+                style: WebAuthFrame.body,
+              ),
+              WebAuthLink(label: 'Edit', onPressed: _changeNumber),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'This code helps us confirm that the number belongs to you.',
+            style: smallText,
+          ),
+          const SizedBox(height: 24),
+          _shake(
+            Semantics(
+              label: 'Enter 6-digit code',
+              child: Pinput(
+                controller: _otpController,
+                length: 6,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                closeKeyboardWhenCompleted: false,
+                enableInteractiveSelection: true,
+                mainAxisAlignment: MainAxisAlignment.start,
+                separatorBuilder: (_) => const SizedBox(width: 8),
+                defaultPinTheme: pinTheme,
+                submittedPinTheme: pinTheme,
+                focusedPinTheme: pinTheme.copyDecorationWith(
+                  border: Border.all(color: WebTokens.navy, width: 2),
+                ),
+                errorPinTheme: pinTheme.copyDecorationWith(
+                  border: Border.all(color: WebTokens.error),
+                ),
+                forceErrorState: _hasError,
+                inputFormatters: _otpInputFormatters(),
+                onChanged: _onOtpChanged,
+                onCompleted: _submitOtp,
+                onSubmitted: _submitOtp,
+              ),
+            ),
+          ),
+          if (_errorMessage case final message?) ...<Widget>[
+            const SizedBox(height: 8),
+            Semantics(
+              liveRegion: true,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: WebTokens.errorTint,
+                  borderRadius: BorderRadius.circular(WebTokens.radiusControl),
+                ),
+                child: Text(
+                  message,
+                  style: smallText.copyWith(color: WebTokens.error),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              WebAuthLink(
+                label: 'Resend code',
+                onPressed: canResend ? _resendOtp : null,
+              ),
+              if (_secondsRemaining > 0)
+                Text(
+                  '· You can resend the code in $countdown',
+                  style: smallText,
+                )
+              else
+                Text('· Tap to send a new code', style: smallText),
+            ],
+          ),
+          const SizedBox(height: 16),
+          WebAuthButton(
+            label: 'Verify OTP',
+            loadingLabel: 'Verifying',
+            isLoading: isLoading,
+            onPressed: () => _submitOtp(_otpController.text),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text("Didn't receive the code? Check your SMS or",
+                  style: smallText),
+              WebAuthLink(
+                label: 'try again.',
+                onPressed: canResend ? _resendOtp : null,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _shake(Widget child) => AnimatedBuilder(
+        animation: _shakeController,
+        builder: (context, child) => Transform.translate(
+          offset:
+              Offset(math.sin(_shakeController.value * math.pi * 6) * 10, 0),
+          child: child,
+        ),
+        child: child,
+      );
+
+  void _changeNumber() => Navigator.of(context).maybePop();
+
+  List<TextInputFormatter> _otpInputFormatters() => <TextInputFormatter>[
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(6),
+      ];
+
+  void _onOtpChanged(String _) {
+    if (_hasError || _errorMessage != null) {
+      setState(() {
+        _hasError = false;
+        _errorMessage = null;
+      });
+    }
+  }
+
+  void _resendOtp() {
+    _otpController.clear();
+    setState(() {
+      _hasError = false;
+      _errorMessage = null;
+    });
+    ref.read(authNotifierProvider.notifier).sendOtp(widget.phone);
   }
 
   String get _displayPhone => '+91 ${widget.phone}';

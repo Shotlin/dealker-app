@@ -10,6 +10,17 @@ class LocalNotificationService {
   static const _androidChannelId = 'dealker_notifications';
   static const _androidChannelName = 'Dealkr Notifications';
   static const _androidChannelDescription = 'Order, payment and app updates';
+  static const _repairChannelId = 'vendor_repairs';
+  static const _repairSound = 'repair_alert';
+
+  /// Channels that ring their own sound. Ids and sound names are a contract with
+  /// the backend (utils/alert-profiles.js); a channel's sound can never be changed
+  /// once created, so use a new id instead of editing one.
+  static const _alertChannels = <String, ({String name, String about, String sound})>{
+    _repairChannelId: (name: 'Repair updates', about: 'A shop quoted or accepted your repair', sound: _repairSound),
+    'customer_orders': (name: 'Order placed and delivered', about: 'Your order was received or delivered', sound: 'order_alert'),
+    'customer_auctions': (name: 'Live auctions', about: 'An auction has started', sound: 'auction_alert'),
+  };
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
@@ -59,6 +70,15 @@ class LocalNotificationService {
     final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     await androidPlugin?.createNotificationChannel(channel);
+    for (final entry in _alertChannels.entries) {
+      await androidPlugin?.createNotificationChannel(AndroidNotificationChannel(
+        entry.key,
+        entry.value.name,
+        description: entry.value.about,
+        importance: Importance.max,
+        sound: RawResourceAndroidNotificationSound(entry.value.sound),
+      ));
+    }
 
     _initialized = true;
   }
@@ -83,7 +103,17 @@ class LocalNotificationService {
         message.notification?.android?.imageUrl;
 
     AndroidNotificationDetails androidDetails;
-    if (imageUrl != null && imageUrl.startsWith('https://')) {
+    final alertId = _stringValue(message.data['channelId']);
+    final alert = _alertChannels[alertId];
+    if (alertId != null && alert != null) {
+      androidDetails = AndroidNotificationDetails(
+        alertId,
+        alert.name,
+        importance: Importance.max,
+        priority: Priority.max,
+        sound: RawResourceAndroidNotificationSound(alert.sound),
+      );
+    } else if (imageUrl != null && imageUrl.startsWith('https://')) {
       // Big picture style for image notifications
       try {
         final styleInfo = BigPictureStyleInformation(

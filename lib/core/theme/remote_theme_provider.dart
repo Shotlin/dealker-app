@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:dealker_app/core/diagnostics/remote_diagnostics.dart';
 import 'package:dealker_app/core/constants/api_constants.dart';
 import 'package:dealker_app/core/constants/storage_keys.dart';
 import 'package:dealker_app/core/network/app_availability_provider.dart';
@@ -805,7 +806,9 @@ Dio _buildDio() {
       connectTimeout: const Duration(seconds: 25),
       receiveTimeout: const Duration(seconds: 40),
     ),
-  )..interceptors.add(PriceModeInterceptor());
+  )
+    ..interceptors.add(DiagnosticsInterceptor())
+    ..interceptors.add(PriceModeInterceptor());
 }
 
 String _manifestCacheKey(String storeKey) => 'tab_themes_data_$storeKey';

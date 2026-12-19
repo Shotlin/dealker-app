@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import 'package:dealker_app/features/sell_phone/presentation/sell_status_screen.dart';
 import 'package:dealker_app/shared/widgets/loading/dealker_page_loader.dart';
 import 'package:dealker_app/core/utils/app_toast.dart';
 import 'package:dealker_app/features/addresses/domain/entities/address_entity.dart';
@@ -48,27 +49,53 @@ class _SellBookingScreenState extends ConsumerState<SellBookingScreen> {
     if (d != null) setState(() => _date = d);
   }
 
+  bool get _needsAddress => _mode == 'PICKUP' || _mode == 'MEET_UP';
+  bool get _faceToFace => _mode == 'IN_STORE' || _mode == 'MEET_UP';
+
   Future<void> _confirm(SellConfig cfg) async {
-    if (_mode == 'PICKUP') {
+    if (_needsAddress) {
       if (_addressId == null) {
         AppToast.show(
           context,
-          'Choose the address we should collect the phone from',
+          _mode == 'PICKUP'
+              ? 'Choose the address we should collect the phone from'
+              : 'Choose the address where you can meet the buyer',
         );
         return;
       }
       if (_window == null) {
-        AppToast.show(context, 'Choose a pickup time');
+        AppToast.show(
+          context,
+          _mode == 'PICKUP' ? 'Choose a pickup time' : 'Choose a time to meet',
+        );
         return;
       }
     }
     setState(() => _busy = true);
     try {
+      if (_needsAddress) {
+        // Check the choice against the server's current list so a stale
+        // cached address never reaches the API.
+        final fresh = await ref.read(getAddressesUseCaseProvider).call();
+        final List<AddressEntity>? current =
+            fresh.fold((_) => null, (List<AddressEntity> l) => l);
+        if (current != null && !current.any((a) => a.id == _addressId)) {
+          ref.invalidate(addressProvider);
+          if (mounted) {
+            setState(() => _addressId = null);
+            AppToast.show(
+              context,
+              'Your saved addresses changed. Please choose the address again.',
+            );
+          }
+          return;
+        }
+      }
       await ref
           .read(sellRepositoryProvider)
           .bookFulfilment(widget.requestId, <String, dynamic>{
         'fulfilment': _mode,
-        if (_mode == 'PICKUP') ...<String, dynamic>{
+        if (_needsAddress) ...<String, dynamic>{
           'addressId': _addressId,
           'date': DateFormat('yyyy-MM-dd').format(_date),
           'window': _window,
@@ -93,11 +120,20 @@ class _SellBookingScreenState extends ConsumerState<SellBookingScreen> {
         ref.watch(sellJourneyProvider(widget.requestId));
     final AsyncValue<List<AddressEntity>> addresses =
         ref.watch(addressProvider);
+    // Nothing to book until the buyer has confirmed: the sale page shows the waiting screen.
+    if (j.asData?.value.awaitingVendor ?? false) {
+      return SellStatusScreen(requestId: widget.requestId);
+    }
     return SellScaffold(
-      title: 'Pickup & delivery',
+      title: 'How to hand over your phone',
       onBack: () => context.go('/sell/${widget.requestId}'),
       bottom: SellButton(
-        _mode == 'PICKUP' ? 'Request pickup' : 'Confirm drop-off',
+        switch (_mode) {
+          'PICKUP' => 'Request pickup',
+          'IN_STORE' => 'Confirm store visit',
+          'MEET_UP' => 'Confirm meet-up',
+          _ => 'Confirm drop-off',
+        },
         busy: _busy,
         onPressed: cfg.hasValue ? () => _confirm(cfg.requireValue) : null,
       ),
@@ -151,7 +187,7 @@ class _SellBookingScreenState extends ConsumerState<SellBookingScreen> {
                 ),
               ),
               SizedBox(height: 16.h),
-              const SellHeading('How should we get your phone?'),
+              const SellHeading('Choose how you want to sell'),
               if (c.pickupEnabled)
                 _modeTile(
                   'PICKUP',
@@ -164,12 +200,24 @@ class _SellBookingScreenState extends ConsumerState<SellBookingScreen> {
                   'DROP_OFF',
                   Icons.storefront_rounded,
                   'Drop at the buyer\'s store',
-                  'Bring it to the buyer\'s shop when you are ready.',
+                  'Take it to the shop. The buyer checks it, then pays you there by UPI or cash. No waiting for Dealkr.',
                 ),
+              _modeTile(
+                'IN_STORE',
+                Icons.handshake_rounded,
+                'Visit the buyer\'s store',
+                'Sell face to face at the shop. Get paid on the spot by UPI or cash.',
+              ),
+              _modeTile(
+                'MEET_UP',
+                Icons.directions_walk_rounded,
+                'Meet the buyer in person',
+                'The buyer comes to you. Get paid on the spot by UPI or cash.',
+              ),
               SizedBox(height: 14.h),
-              if (_mode == 'PICKUP') ...<Widget>[
+              if (_needsAddress) ...<Widget>[
                 Text(
-                  'Pickup address',
+                  _mode == 'PICKUP' ? 'Pickup address' : 'Where can you meet?',
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontFamily: RT.head,
@@ -204,9 +252,15 @@ class _SellBookingScreenState extends ConsumerState<SellBookingScreen> {
                         ],
                       );
                     }
-                    _addressId ??= (list.firstWhere(
-                      (AddressEntity a) => a.isDefault,
-                      orElse: () => list.first,
+                    // Re-resolve on every build: the list shows the cached
+                    // addresses first and is then refreshed from the server,
+                    // so a previously chosen id may no longer exist.
+                    _addressId = (list.firstWhere(
+                      (AddressEntity a) => a.id == _addressId,
+                      orElse: () => list.firstWhere(
+                        (AddressEntity a) => a.isDefault,
+                        orElse: () => list.first,
+                      ),
                     )).id;
                     return Column(
                       children: list.map((AddressEntity a) {
@@ -277,7 +331,9 @@ class _SellBookingScreenState extends ConsumerState<SellBookingScreen> {
                 ),
                 SizedBox(height: 10.h),
                 Text(
-                  'Pickup date & time',
+                  _mode == 'PICKUP'
+                      ? 'Pickup date & time'
+                      : 'Meeting date & time',
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontFamily: RT.head,
@@ -342,24 +398,46 @@ class _SellBookingScreenState extends ConsumerState<SellBookingScreen> {
                   controller: _note,
                   maxLength: 300,
                   decoration: InputDecoration(
-                    labelText: 'Note for the pickup (optional)',
-                    hintText: 'Please call before coming',
+                    labelText: _mode == 'PICKUP'
+                        ? 'Note for the pickup (optional)'
+                        : 'Note for the buyer (optional)',
+                    hintText: _mode == 'PICKUP'
+                        ? 'Please call before coming'
+                        : 'Near the main gate, call when you arrive',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                   ),
                 ),
-              ] else
+              ] else if (_mode == 'IN_STORE')
                 const SellInlineMessage(
-                  'Once the buyer has paid you will see their store address here. Bring the phone, charger and ID.',
+                  'After you confirm, the buyer\'s store address appears on your sale screen. Take the phone, its charger and a photo ID.',
+                  icon: Icons.storefront_rounded,
+                )
+              else
+                const SellInlineMessage(
+                  'The buyer will contact you to meet. Once you confirm, you will see their phone number on your sale screen.',
                   icon: Icons.storefront_rounded,
                 ),
               SizedBox(height: 14.h),
-              const SellInlineMessage(
-                'The buyer pays Dealkr before the pickup, so your money is safe. You are paid after the phone is checked.',
-                tone: SellTone.good,
-                icon: Icons.shield_rounded,
-              ),
+              if (_faceToFace)
+                const SellInlineMessage(
+                  'The buyer pays you directly, by UPI or cash. They must upload a selfie of both of you holding the phone (and the UPI screenshot if paid by UPI). Check the money before you hand over the phone.',
+                  tone: SellTone.good,
+                  icon: Icons.verified_user_rounded,
+                )
+              else if (_mode == 'DROP_OFF')
+                const SellInlineMessage(
+                  'The buyer checks your phone at the store, then pays you there by UPI or cash. Add your UPI ID on the next screen. Check the money has reached you before you leave the phone.',
+                  tone: SellTone.good,
+                  icon: Icons.storefront_rounded,
+                )
+              else
+                const SellInlineMessage(
+                  'The buyer pays Dealkr before the pickup, so your money is safe. You are paid after the phone is checked.',
+                  tone: SellTone.good,
+                  icon: Icons.shield_rounded,
+                ),
             ],
           );
         },

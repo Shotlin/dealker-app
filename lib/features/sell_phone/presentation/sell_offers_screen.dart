@@ -1,3 +1,4 @@
+import 'package:dealker_app/features/sell_phone/presentation/sell_media.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -88,7 +89,7 @@ class _SellOffersScreenState extends ConsumerState<SellOffersScreen> {
             ),
             SizedBox(height: 8.h),
             Text(
-              'The other offers will be closed. The buyer pays Dealkr first, then your pickup is arranged. You are paid after they inspect your phone, and the price only changes if they find something different from what you described.',
+              'The other offers will be closed. Next you choose how to hand over the phone. You are paid after the buyer checks it (at the store, by UPI or cash), and the price only changes if they find something different from what you described.',
               style: TextStyle(
                 fontSize: 13.sp,
                 height: 1.4,
@@ -161,6 +162,7 @@ class _SellOffersScreenState extends ConsumerState<SellOffersScreen> {
           child: ListView(
             padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 28.h),
             children: <Widget>[
+              SellSubmissionMedia(requestId: widget.requestId),
               const SellStagesBar(current: 1),
               SizedBox(height: 16.h),
               SellGuideCard(
@@ -168,8 +170,10 @@ class _SellOffersScreenState extends ConsumerState<SellOffersScreen> {
                     ? const SellGuide(
                         art: SellArt.wait,
                         title: 'No offers came in yet',
-                        now: 'The waiting time is over and no buyer made an offer. This happens sometimes.',
-                        next: 'Tap "Ask buyers again" below. Buyers will look at your phone once more.',
+                        now:
+                            'The waiting time is over and no buyer made an offer. This happens sometimes.',
+                        next:
+                            'Tap "Ask buyers again" below. Buyers will look at your phone once more.',
                         tone: SellTone.warn,
                         needsAction: true,
                       )
@@ -186,11 +190,17 @@ class _SellOffersScreenState extends ConsumerState<SellOffersScreen> {
                 _whileYouWait()
               else if (d.offers.isNotEmpty) ...<Widget>[
                 Text(
-                  d.offers.length == 1 ? 'Your offer' : 'Your ${d.offers.length} offers',
+                  d.offers.length == 1
+                      ? 'Your offer'
+                      : 'Your ${d.offers.length} offers',
                   style: sellHead(18),
                 ),
                 SizedBox(height: 4.h),
-                Text('Tap "Accept" on the one you like. You can also chat with the buyer first.', style: sellBody(13)),
+                Text(
+                    d.offers.any((SellOffer o) => o.chatOpen)
+                        ? 'Tap "Accept" on the one you like. You can also chat with the buyer first.'
+                        : 'Tap "Accept" on the one you like. Chat opens after the buyer is confirmed.',
+                    style: sellBody(13)),
                 SizedBox(height: 10.h),
                 ...d.offers.map(
                   (SellOffer o) => Padding(
@@ -201,13 +211,15 @@ class _SellOffersScreenState extends ConsumerState<SellOffersScreen> {
               ],
               SizedBox(height: 8.h),
               SellButton(
-                d.refreshesLeft > 0
+                (d.refreshesLeft == null || d.refreshesLeft! > 0)
                     ? (d.open ? 'Check for new offers' : 'Ask buyers again')
                     : 'No more tries left',
                 icon: Icons.refresh_rounded,
                 outlined: true,
                 busy: _busy,
-                onPressed: d.refreshesLeft > 0 ? _refresh : null,
+                onPressed: (d.refreshesLeft == null || d.refreshesLeft! > 0)
+                    ? _refresh
+                    : null,
               ),
               SizedBox(height: 10.h),
               Center(
@@ -236,7 +248,8 @@ class _SellOffersScreenState extends ConsumerState<SellOffersScreen> {
         ref.watch(sellThreadsProvider(widget.requestId)).asData?.value ??
             <SellThreadSummary>[];
     if (list.isEmpty) return const SizedBox.shrink();
-    final int unread = list.fold(0, (int a, SellThreadSummary t) => a + t.unread);
+    final int unread =
+        list.fold(0, (int a, SellThreadSummary t) => a + t.unread);
     return Padding(
       padding: EdgeInsets.only(bottom: 16.h),
       child: Column(
@@ -244,7 +257,8 @@ class _SellOffersScreenState extends ConsumerState<SellOffersScreen> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(Icons.forum_rounded, size: 20.sp, color: ReturnColors.indigo),
+              Icon(Icons.forum_rounded,
+                  size: 20.sp, color: ReturnColors.indigo),
               SizedBox(width: 8.w),
               Text('Messages', style: sellHead(18)),
               if (unread > 0) ...<Widget>[
@@ -254,7 +268,8 @@ class _SellOffersScreenState extends ConsumerState<SellOffersScreen> {
             ],
           ),
           SizedBox(height: 4.h),
-          Text('Buyers who wrote to you or made an offer.', style: sellBody(12.5)),
+          Text('Buyers who wrote to you or made an offer.',
+              style: sellBody(12.5)),
           SizedBox(height: 10.h),
           ...list.map(_threadTile),
         ],
@@ -360,11 +375,9 @@ class _SellOffersScreenState extends ConsumerState<SellOffersScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(d.askingPrice != null ? 'The price you asked for' : 'Your phone is worth about', style: sellBody(12.5)),
-                  Text(
-                    d.askingPrice != null ? inr(d.askingPrice!) : inrRange(d.estimateMin, d.estimateMax),
-                    style: sellHead(21),
-                  ),
+                  Text('The price you asked for', style: sellBody(12.5)),
+                  if (d.askingPrice != null)
+                    Text(inr(d.askingPrice!), style: sellHead(21)),
                 ],
               ),
             ),
@@ -379,11 +392,15 @@ class _SellOffersScreenState extends ConsumerState<SellOffersScreen> {
           children: <Widget>[
             Text('You can close this page', style: sellHead(16)),
             SizedBox(height: 4.h),
-            Text('Nothing is lost. Offers will wait for you here.', style: sellBody(13)),
+            Text('Nothing is lost. Offers will wait for you here.',
+                style: sellBody(13)),
             SizedBox(height: 12.h),
-            _tip(SellArt.bell, 'We send a notification when a buyer makes an offer.'),
-            _tip(SellArt.timer, 'Most offers come within the waiting time shown above.'),
-            _tip(SellArt.shield, 'You are never forced to sell. You only accept the price you like.'),
+            _tip(SellArt.bell,
+                'We send a notification when a buyer makes an offer.'),
+            _tip(SellArt.timer,
+                'Most offers come within the waiting time shown above.'),
+            _tip(SellArt.shield,
+                'You are never forced to sell. You only accept the price you like.'),
           ],
         ),
       );
@@ -396,11 +413,16 @@ class _SellOffersScreenState extends ConsumerState<SellOffersScreen> {
               width: 44.w,
               height: 44.w,
               padding: EdgeInsets.all(6.w),
-              decoration: BoxDecoration(color: ReturnColors.indigoSoft, borderRadius: BorderRadius.circular(14.r)),
+              decoration: BoxDecoration(
+                  color: ReturnColors.indigoSoft,
+                  borderRadius: BorderRadius.circular(14.r)),
               child: Image.asset(art, fit: BoxFit.contain),
             ),
             SizedBox(width: 12.w),
-            Expanded(child: Text(text, style: sellBody(13.5, color: ReturnColors.ink, w: FontWeight.w600))),
+            Expanded(
+                child: Text(text,
+                    style: sellBody(13.5,
+                        color: ReturnColors.ink, w: FontWeight.w600))),
           ],
         ),
       );
@@ -564,10 +586,12 @@ class _SellOffersScreenState extends ConsumerState<SellOffersScreen> {
           SizedBox(height: 12.h),
           Row(
             children: <Widget>[
-              Expanded(
-                child: _chatButton(o, d),
-              ),
-              SizedBox(width: 10.w),
+              if (o.chatOpen) ...<Widget>[
+                Expanded(
+                  child: _chatButton(o, d),
+                ),
+                SizedBox(width: 10.w),
+              ],
               Expanded(
                 flex: 2,
                 child: SellButton(
@@ -651,7 +675,6 @@ class _SellOffersScreenState extends ConsumerState<SellOffersScreen> {
   }
 }
 
-
 /// Animated "looking for buyers" strip: gently pulsing dots, plus how long the offers stay open.
 class _WaitingStrip extends StatefulWidget {
   const _WaitingStrip({required this.left});
@@ -661,8 +684,11 @@ class _WaitingStrip extends StatefulWidget {
   State<_WaitingStrip> createState() => _WaitingStripState();
 }
 
-class _WaitingStripState extends State<_WaitingStrip> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..repeat();
+class _WaitingStripState extends State<_WaitingStrip>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1500))
+    ..repeat();
 
   @override
   void dispose() {
@@ -690,16 +716,25 @@ class _WaitingStripState extends State<_WaitingStrip> with SingleTickerProviderS
                       height: 9.w,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: kSellGold.withValues(alpha: 0.3 + 0.7 * ((((_c.value * 3 - i) % 3) < 1) ? 1 - (((_c.value * 3 - i) % 3)) : 0)),
+                        color: kSellGold.withValues(
+                            alpha: 0.3 +
+                                0.7 *
+                                    ((((_c.value * 3 - i) % 3) < 1)
+                                        ? 1 - (((_c.value * 3 - i) % 3))
+                                        : 0)),
                       ),
                     ),
                 ],
               ),
             ),
             SizedBox(width: 6.w),
-            Expanded(child: Text('Looking for buyers', style: sellBody(13.5, color: Colors.white, w: FontWeight.w700))),
+            Expanded(
+                child: Text('Looking for buyers',
+                    style: sellBody(13.5,
+                        color: Colors.white, w: FontWeight.w700))),
             if (widget.left.isNotEmpty)
-              Text(widget.left, style: sellBody(12.5, color: kSellGold, w: FontWeight.w800)),
+              Text(widget.left,
+                  style: sellBody(12.5, color: kSellGold, w: FontWeight.w800)),
           ],
         ),
       );

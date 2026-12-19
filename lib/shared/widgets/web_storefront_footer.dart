@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:dealker_app/core/theme/app_colors.dart';
+import 'package:dealker_app/core/theme/web_tokens.dart';
 import 'package:dealker_app/routing/route_names.dart';
 
 /// The footer lives in the page scroll, never over the page content.
@@ -12,12 +12,12 @@ class WebStorefrontFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: const Color(0xFF17213A),
+      color: const Color(0xFF00164A),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1200),
+            constraints: const BoxConstraints(maxWidth: WebTokens.maxContent),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -25,20 +25,39 @@ class WebStorefrontFooter extends StatelessWidget {
                   spacing: 56,
                   runSpacing: 28,
                   children: [
-                    const SizedBox(
-                      width: 240,
+                    SizedBox(
+                      width: 260,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Dealkr',
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12)),
+                                child: Image.asset(
+                                    'assets/branding/dealkr-mark.png',
+                                    height: 30),
+                              ),
+                              const SizedBox(width: 8),
+                              const Text('Dealkr',
+                                  style: TextStyle(
+                                      fontFamily: WebTokens.headingFont,
+                                      color: Colors.white,
+                                      fontSize: 26,
+                                      letterSpacing: -0.8,
+                                      fontWeight: FontWeight.w800)),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          const Text('Mobiles, electronics and more',
                               style: TextStyle(
-                                  color: AppColors.bgCard,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w800)),
-                          SizedBox(height: 8),
-                          Text('Mobiles, electronics and more',
-                              style: TextStyle(
-                                  color: Colors.white70, height: 1.5)),
+                                  color: Colors.white70,
+                                  fontSize: 14,
+                                  height: 1.5)),
                         ],
                       ),
                     ),

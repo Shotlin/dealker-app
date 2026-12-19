@@ -234,7 +234,9 @@ class RepairPayNowCard extends ConsumerWidget {
     'IN_REPAIR',
     'QC_PENDING',
     'REPAIRED',
-    'READY_FOR_DELIVERY'
+    'READY_FOR_DELIVERY',
+    'ESTIMATE_REJECTED',
+    'FAILED',
   };
 
   @override
@@ -259,7 +261,9 @@ class RepairPayNowCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(advance ? 'Pay the advance' : 'Pay the balance',
+                  Text(advance
+                        ? 'Pay the advance'
+                        : (r.isReturn ? 'Pay the inspection fee' : 'Pay the balance'),
                       style: rtHead(15.5)),
                   Text(rupees(amount), style: rtHead(20, color: RT.blue)),
                 ],
@@ -303,58 +307,113 @@ class RepairOfferPrice extends StatelessWidget {
   }
 }
 
-/// "Check & Diagnose" result as the customer sees it: every part Good / Low / Problem.
+/// "Check & Diagnose" result as the customer sees it, one block per device: the problems first, then
+/// the parts that are fine (grouped by section when the shop also ran the optional full QC).
 class RepairChecksCard extends StatelessWidget {
   const RepairChecksCard({required this.request, super.key});
 
   final RepairRequest request;
 
+  Color _color(RepairCheck c) =>
+      c.pass ? RT.green : (c.result == 'LOW' ? RT.amber : RT.red);
+
+  Widget _row(RepairCheck c) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          children: <Widget>[
+            PhosphorIcon(
+              c.pass
+                  ? PhosphorIconsFill.checkCircle
+                  : (c.result == 'LOW'
+                      ? PhosphorIconsFill.warningCircle
+                      : PhosphorIconsFill.xCircle),
+              size: 22,
+              color: _color(c),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(c.label, style: rtHead(14.5, w: FontWeight.w600))),
+            Text(
+              c.pass ? 'Pass' : (c.result == 'LOW' ? 'Low' : 'Issue'),
+              style: rtHead(13.5, color: _color(c)),
+            ),
+          ],
+        ),
+      );
+
+  Widget _device(String? name, List<RepairCheck> checks) {
+    final List<RepairCheck> bad =
+        checks.where((RepairCheck c) => !c.pass).toList();
+    final List<RepairCheck> good =
+        checks.where((RepairCheck c) => c.pass).toList();
+    final bool full = checks.any((RepairCheck c) => c.group != null);
+    return RCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (name != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(name, style: rtHead(15)),
+            ),
+          if (bad.isNotEmpty) ...<Widget>[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              margin: const EdgeInsets.only(bottom: 4),
+              decoration: BoxDecoration(
+                  color: RT.red.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(10)),
+              child: Text(
+                  '${bad.length} ${bad.length == 1 ? 'problem' : 'problems'} found',
+                  style: rtHead(13.5, color: RT.red)),
+            ),
+            for (final RepairCheck c in bad) _row(c),
+          ],
+          if (good.isNotEmpty && (bad.isEmpty || !full))
+            for (final RepairCheck c in good) _row(c)
+          else if (good.isNotEmpty)
+            Theme(
+              data: ThemeData(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: EdgeInsets.zero,
+                title: Text('${good.length} other checks are fine',
+                    style: rtHead(14, color: RT.green)),
+                children: <Widget>[
+                  for (final RepairCheck c in good) _row(c),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final List<RepairCheck> checks = request.latestChecks;
-    if (checks.isEmpty) return const SizedBox.shrink();
+    final List<({String? itemId, List<RepairCheck> checks})> all =
+        request.checksByDevice;
+    if (all.isEmpty) return const SizedBox.shrink();
+    final bool many = all.length > 1;
+    String? nameOf(String? id) {
+      if (!many) return null;
+      for (final RepairDevice d in request.devices) {
+        if (d.id == id) return d.name;
+      }
+      return 'Device';
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         const SizedBox(height: 22),
         Text('Device check', style: rtHead(18)),
         const SizedBox(height: 12),
-        RCard(
-          child: Column(
-            children: <Widget>[
-              for (final RepairCheck c in checks)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 5),
-                  child: Row(
-                    children: <Widget>[
-                      PhosphorIcon(
-                        c.pass
-                            ? PhosphorIconsFill.checkCircle
-                            : (c.result == 'LOW'
-                                ? PhosphorIconsFill.warningCircle
-                                : PhosphorIconsFill.xCircle),
-                        size: 22,
-                        color: c.pass
-                            ? RT.green
-                            : (c.result == 'LOW' ? RT.amber : RT.red),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                          child: Text(c.label,
-                              style: rtHead(14.5, w: FontWeight.w600))),
-                      Text(
-                        c.pass ? 'Pass' : (c.result == 'LOW' ? 'Low' : 'Issue'),
-                        style: rtHead(13.5,
-                            color: c.pass
-                                ? RT.green
-                                : (c.result == 'LOW' ? RT.amber : RT.red)),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
+        for (final ({String? itemId, List<RepairCheck> checks}) d in all) ...<Widget>[
+          _device(nameOf(d.itemId), d.checks),
+          const SizedBox(height: 10),
+        ],
       ],
     );
   }

@@ -101,6 +101,25 @@ class RepairShopScreen extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(sub, style: rtBody(13.5)),
                     ],
+                    // The shop's complete address, not just the area.
+                    if ((o.address ?? '').trim().isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 6),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          const Padding(
+                            padding: EdgeInsets.only(top: 2),
+                            child: PhosphorIcon(PhosphorIconsFill.mapPin,
+                                size: 14, color: RT.green),
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(o.address!.trim(),
+                                style: rtBody(13.5, h: 1.35)),
+                          ),
+                        ],
+                      ),
+                    ],
                     if (o.hasRating) ...<Widget>[
                       const SizedBox(height: 8),
                       Row(

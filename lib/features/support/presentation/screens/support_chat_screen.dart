@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:file_picker/file_picker.dart' show PlatformFile;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -12,6 +13,7 @@ import 'package:dealker_app/core/theme/app_text_styles.dart';
 import 'package:dealker_app/core/utils/app_toast.dart';
 import 'package:dealker_app/features/refund_requests/data/return_chat_repository.dart';
 import 'package:dealker_app/features/refund_requests/presentation/providers/return_providers.dart';
+import 'package:dealker_app/features/support/presentation/widgets/chat_attachments.dart';
 import 'package:dealker_app/routing/route_names.dart';
 
 /// General "Chat with Support" conversation, opened from the Account screen.
@@ -37,6 +39,8 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
   Object? _error;
   bool _loading = true;
   bool _sending = false;
+  bool _uploading = false;
+  final List<ChatAttachment> _drafts = <ChatAttachment>[];
   Timer? _poll;
   int _lastCount = 0;
 
@@ -112,20 +116,74 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
     });
   }
 
+  Future<void> _pick({required bool photo}) async {
+    if (_uploading) return;
+    final List<PlatformFile>? files = await pickChatFiles(photo: photo);
+    if (files == null || files.isEmpty || !mounted) return;
+    setState(() => _uploading = true);
+    try {
+      for (final PlatformFile f in files) {
+        if (_drafts.length >= kMaxChatAttachments) {
+          if (mounted) {
+            AppToast.show(
+                context, 'You can attach up to $kMaxChatAttachments files.');
+          }
+          break;
+        }
+        try {
+          _drafts.add(await _repo.uploadAttachment(
+            name: f.name,
+            isImage: photo || _isImageName(f.name),
+            path: f.path,
+            bytes: f.bytes,
+            size: f.size,
+          ));
+        } catch (e) {
+          if (mounted) {
+            AppToast.show(
+                context, '${f.name}: ${ReturnChatRepository.errorMessage(e)}');
+          }
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  static bool _isImageName(String n) {
+    final String l = n.toLowerCase();
+    return l.endsWith('.png') ||
+        l.endsWith('.jpg') ||
+        l.endsWith('.jpeg') ||
+        l.endsWith('.webp');
+  }
+
   Future<void> _send() async {
     final String body = _text.text.trim();
-    if (body.isEmpty || _sending) return;
+    if ((body.isEmpty && _drafts.isEmpty) || _sending || _uploading) return;
+    if (_thread == null && body.isEmpty) {
+      AppToast.show(
+          context, 'Write a short message first, then add your files.');
+      return;
+    }
     setState(() => _sending = true);
     try {
       final ReturnChatThread? cur = _thread;
+      final List<ChatAttachment> files = List<ChatAttachment>.of(_drafts);
       ReturnChatThread next;
       if (cur == null) {
+        // A new conversation takes text only; the files follow as the next message.
         next = await _repo.startGeneral(body, orderNumber: widget.orderNumber);
+        if (files.isNotEmpty) {
+          await _repo.send(next.ticketId, '', attachments: files);
+          next = await _repo.open(next.ticketId);
+        }
       } else {
-        await _repo.send(cur.ticketId, body);
+        await _repo.send(cur.ticketId, body, attachments: files);
         next = await _repo.open(cur.ticketId);
       }
       _text.clear();
+      _drafts.clear();
       if (mounted) setState(() => _thread = next);
       _scrollIfNew();
     } catch (e) {
@@ -260,67 +318,81 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
         color: AppColors.bgCard,
         border: Border(top: BorderSide(color: AppColors.divider)),
       ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: TextField(
-              controller: _text,
-              minLines: 1,
-              maxLines: 4,
-              textInputAction: TextInputAction.newline,
-              style: AppTextStyles.bodyMedium.copyWith(fontSize: 14.sp),
-              decoration: InputDecoration(
-                hintText: 'Type your message',
-                filled: true,
-                fillColor: AppColors.bgInput,
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24.r),
-                  borderSide: BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24.r),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24.r),
-                  borderSide: const BorderSide(color: AppColors.orderViolet),
+      child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+        DraftChips(
+          drafts: _drafts,
+          uploading: _uploading,
+          onRemove: (int i) => setState(() => _drafts.removeAt(i)),
+        ),
+        Row(
+          children: <Widget>[
+            AttachButtons(
+              enabled: !_sending &&
+                  !_uploading &&
+                  _drafts.length < kMaxChatAttachments,
+              onPhoto: () => _pick(photo: true),
+              onFile: () => _pick(photo: false),
+            ),
+            Expanded(
+              child: TextField(
+                controller: _text,
+                minLines: 1,
+                maxLines: 4,
+                textInputAction: TextInputAction.newline,
+                style: AppTextStyles.bodyMedium.copyWith(fontSize: 14.sp),
+                decoration: InputDecoration(
+                  hintText: 'Type your message',
+                  filled: true,
+                  fillColor: AppColors.bgInput,
+                  contentPadding:
+                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(24.r),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(24.r),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(24.r),
+                    borderSide: const BorderSide(color: AppColors.orderViolet),
+                  ),
                 ),
               ),
             ),
-          ),
-          SizedBox(width: 8.w),
-          SizedBox(
-            width: 44.w,
-            height: 44.w,
-            child: ElevatedButton(
-              onPressed: _sending ? null : _send,
-              style: ElevatedButton.styleFrom(
-                padding: EdgeInsets.zero,
-                backgroundColor: AppColors.orderViolet,
-                foregroundColor: Colors.white,
-                shape: const CircleBorder(),
-                elevation: 0,
-              ),
-              child: _sending
-                  ? SizedBox(
-                      width: 18.w,
-                      height: 18.w,
-                      child: const CircularProgressIndicator(
-                        strokeWidth: 2,
+            SizedBox(width: 8.w),
+            SizedBox(
+              width: 44.w,
+              height: 44.w,
+              child: ElevatedButton(
+                onPressed: _sending ? null : _send,
+                style: ElevatedButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  backgroundColor: AppColors.orderViolet,
+                  foregroundColor: Colors.white,
+                  shape: const CircleBorder(),
+                  elevation: 0,
+                ),
+                child: _sending
+                    ? SizedBox(
+                        width: 18.w,
+                        height: 18.w,
+                        child: const CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : PhosphorIcon(
+                        PhosphorIcons.paperPlaneTiltFill,
+                        size: 18.sp,
                         color: Colors.white,
                       ),
-                    )
-                  : PhosphorIcon(
-                      PhosphorIcons.paperPlaneTiltFill,
-                      size: 18.sp,
-                      color: Colors.white,
-                    ),
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+      ]),
     );
   }
 }
@@ -363,14 +435,16 @@ class _Bubble extends StatelessWidget {
                   ),
                 ),
               ),
-            Text(
-              message.body,
-              style: TextStyle(
-                fontSize: 13.sp,
-                height: 1.35,
-                color: mine ? Colors.white : AppColors.textPrimary,
+            BubbleAttachments(items: message.attachments, onDark: mine),
+            if (message.body.isNotEmpty)
+              Text(
+                message.body,
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  height: 1.35,
+                  color: mine ? Colors.white : AppColors.textPrimary,
+                ),
               ),
-            ),
             SizedBox(height: 3.h),
             Text(
               DateFormat('dd MMM, hh:mm a').format(message.at),

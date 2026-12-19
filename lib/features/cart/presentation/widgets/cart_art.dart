@@ -65,7 +65,8 @@ enum CartArt {
   crown,
   mail,
   call,
-  fingerprint;
+  fingerprint,
+  shopFollow;
 
   String get asset => switch (this) {
         CartArt.wallet => 'assets/loading/wallet.png',
@@ -107,7 +108,8 @@ enum CartArt {
         CartArt.crown ||
         CartArt.mail ||
         CartArt.call ||
-        CartArt.fingerprint =>
+        CartArt.fingerprint ||
+        CartArt.shopFollow =>
           'assets/profile/$name.png',
         _ => 'assets/cart/$name.png',
       };

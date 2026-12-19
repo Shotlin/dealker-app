@@ -152,7 +152,7 @@ class AddressBottomSheet extends ConsumerWidget {
               filled: true,
               onTap: () {
                 Navigator.pop(context);
-                context.go(
+                context.push(
                   current != null ? RouteNames.addresses : RouteNames.addAddress,
                 );
               },
@@ -165,7 +165,7 @@ class AddressBottomSheet extends ConsumerWidget {
                 filled: false,
                 onTap: () {
                   Navigator.pop(context);
-                  context.go(RouteNames.addAddress);
+                  context.push(RouteNames.addAddress);
                 },
               ),
             ],

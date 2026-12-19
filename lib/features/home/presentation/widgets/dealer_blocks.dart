@@ -1,3 +1,5 @@
+import 'package:dealker_app/shared/widgets/web_home_viewport.dart';
+import 'package:dealker_app/shared/widgets/web_section_header.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
@@ -206,6 +208,28 @@ class _LiveAuctionSectionState extends ConsumerState<LiveAuctionSection> {
         ref.watch(liveAuctionProvider(liveAuctionMax(config))).asData?.value ??
             const <LiveAuctionData>[];
     if (list.isEmpty) return const SizedBox.shrink();
+    if (WebHomeViewport.widthOf(context) != null) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        WebSectionHeader(
+            title: _s(config, 'title', 'Live auctions'), route: '/auctions'),
+        LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: IntrinsicHeight(
+                      child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                        for (final data in list)
+                          Padding(
+                              padding: const EdgeInsets.only(right: 16),
+                              child: SizedBox(
+                                  width: constraints.maxWidth.clamp(0.0, 420.0),
+                                  child:
+                                      AuctionCard(config: config, data: data))),
+                      ])),
+                )),
+      ]);
+    }
     if (list.length == 1) {
       return Padding(
         padding: _outer,

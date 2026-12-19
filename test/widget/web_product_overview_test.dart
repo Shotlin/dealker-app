@@ -36,7 +36,7 @@ void main() {
                 onWishlist: () {}))));
     expect(find.byTooltip('Add to wishlist'), findsOneWidget);
     expect(find.text('Check exchange value'), findsNothing);
-    expect(find.text('Sample device'), findsOneWidget);
+    expect(find.text('Sample device'), findsWidgets); // breadcrumb + title
     expect(find.textContaining('2,000'), findsOneWidget);
     expect(find.textContaining('A seller'), findsOneWidget);
     await tester.tap(find.text('Add to cart'));

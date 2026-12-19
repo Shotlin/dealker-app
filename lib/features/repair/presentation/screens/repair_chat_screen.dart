@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +10,11 @@ import 'package:dealker_app/core/theme/repair_tokens.dart';
 import 'package:dealker_app/core/utils/server_error.dart';
 import 'package:dealker_app/features/repair/presentation/widgets/repair_helpers.dart';
 import 'package:dealker_app/features/repair/presentation/widgets/repair_ui.dart';
+import 'package:dealker_app/core/utils/app_toast.dart';
+import 'package:dealker_app/features/refund_requests/data/return_chat_repository.dart';
+import 'package:dealker_app/features/refund_requests/presentation/providers/return_providers.dart';
 import 'package:dealker_app/features/repair/repair_providers.dart';
+import 'package:dealker_app/features/support/presentation/widgets/chat_attachments.dart';
 
 /// Chat with the shop that was chosen for this repair.
 class RepairChatScreen extends ConsumerStatefulWidget {
@@ -29,6 +34,14 @@ class _RepairChatScreenState extends ConsumerState<RepairChatScreen> {
   Object? _error;
   bool _sending = false;
   int _count = 0;
+  late final ChatDrafts _drafts = ChatDrafts((
+          {required String name,
+          required bool isImage,
+          String? path,
+          Uint8List? bytes,
+          int? size}) =>
+      ref.read(returnChatRepositoryProvider).uploadAttachment(
+          name: name, isImage: isImage, path: path, bytes: bytes, size: size));
 
   @override
   void initState() {
@@ -43,6 +56,7 @@ class _RepairChatScreenState extends ConsumerState<RepairChatScreen> {
     _poll?.cancel();
     _text.dispose();
     _scroll.dispose();
+    _drafts.dispose();
     super.dispose();
   }
 
@@ -73,16 +87,19 @@ class _RepairChatScreenState extends ConsumerState<RepairChatScreen> {
 
   Future<void> _send([String? preset]) async {
     final String body = (preset ?? _text.text).trim();
-    if (body.isEmpty || _sending) return;
+    final List<ChatAttachment> files = _drafts.snapshot();
+    if ((body.isEmpty && files.isEmpty) || _sending || _drafts.uploading)
+      return;
     setState(() => _sending = true);
     try {
-      await ref.read(repairApiProvider).sendMessage(widget.repairId, body);
+      await ref
+          .read(repairApiProvider)
+          .sendMessage(widget.repairId, body, attachments: files);
       _text.clear();
+      _drafts.clear();
       await _load();
     } catch (e) {
-      if (mounted)
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(ServerError.from(e).message)));
+      if (mounted) AppToast.show(context, ServerError.from(e).message);
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -142,11 +159,15 @@ class _RepairChatScreenState extends ConsumerState<RepairChatScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: <Widget>[
-                                  Text(m[i].body,
-                                      style: rtBody(14.5,
-                                          color: m[i].mine
-                                              ? Colors.white
-                                              : RT.ink)),
+                                  BubbleAttachments(
+                                      items: m[i].attachments,
+                                      onDark: m[i].mine),
+                                  if (m[i].body.isNotEmpty)
+                                    Text(m[i].body,
+                                        style: rtBody(14.5,
+                                            color: m[i].mine
+                                                ? Colors.white
+                                                : RT.ink)),
                                   if (m[i].at != null)
                                     Text(fmtTime(m[i].at!),
                                         style: rtBody(10.5,
@@ -163,41 +184,64 @@ class _RepairChatScreenState extends ConsumerState<RepairChatScreen> {
                   top: false,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
-                    child: Row(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        Expanded(
-                          child: TextField(
-                            controller: _text,
-                            minLines: 1,
-                            maxLines: 3,
-                            maxLength: 1000,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: InputDecoration(
-                              hintText: 'Type a message',
-                              counterText: '',
-                              filled: true,
-                              fillColor: RT.field,
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 10),
-                              border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(24),
-                                  borderSide: BorderSide.none),
-                            ),
-                          ),
+                        ListenableBuilder(
+                          listenable: _drafts,
+                          builder: (BuildContext _, Widget? __) => DraftChips(
+                              drafts: _drafts.items,
+                              uploading: _drafts.uploading,
+                              onRemove: _drafts.removeAt),
                         ),
-                        const SizedBox(width: 8),
-                        GestureDetector(
-                          onTap: _sending ? null : _send,
-                          child: Container(
-                            width: 46,
-                            height: 46,
-                            decoration: const BoxDecoration(
-                                color: RT.blue, shape: BoxShape.circle),
-                            child: const PhosphorIcon(
-                                PhosphorIconsFill.paperPlaneTilt,
-                                color: Colors.white,
-                                size: 22),
-                          ),
+                        Row(
+                          children: <Widget>[
+                            ListenableBuilder(
+                              listenable: _drafts,
+                              builder: (BuildContext c, Widget? __) =>
+                                  AttachButtons(
+                                      enabled: _drafts.canAdd && !_sending,
+                                      onPhoto: () =>
+                                          _drafts.pick(c, photo: true),
+                                      onFile: () =>
+                                          _drafts.pick(c, photo: false)),
+                            ),
+                            Expanded(
+                              child: TextField(
+                                controller: _text,
+                                minLines: 1,
+                                maxLines: 3,
+                                maxLength: 1000,
+                                textCapitalization:
+                                    TextCapitalization.sentences,
+                                decoration: InputDecoration(
+                                  hintText: 'Type a message',
+                                  counterText: '',
+                                  filled: true,
+                                  fillColor: RT.field,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 10),
+                                  border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(24),
+                                      borderSide: BorderSide.none),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            GestureDetector(
+                              onTap: _sending ? null : _send,
+                              child: Container(
+                                width: 46,
+                                height: 46,
+                                decoration: const BoxDecoration(
+                                    color: RT.blue, shape: BoxShape.circle),
+                                child: const PhosphorIcon(
+                                    PhosphorIconsFill.paperPlaneTilt,
+                                    color: Colors.white,
+                                    size: 22),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

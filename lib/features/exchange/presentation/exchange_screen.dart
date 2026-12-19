@@ -1,14 +1,23 @@
+import 'package:dealker_app/core/media/video_upload.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:dealker_app/core/theme/repair_tokens.dart';
 import 'package:dealker_app/core/utils/app_toast.dart';
+import 'package:dealker_app/features/cart/presentation/providers/cart_provider.dart';
 import 'package:dealker_app/features/exchange/data/exchange_models.dart';
+import 'package:dealker_app/features/sell_phone/data/qc_models.dart';
+import 'package:dealker_app/features/sell_phone/presentation/sell_providers.dart';
+import 'package:dealker_app/features/sell_phone/presentation/sell_qc_widgets.dart';
+import 'package:dealker_app/shared/widgets/attention_card.dart';
+
 import 'package:dealker_app/features/exchange/data/exchange_repository.dart';
 import 'package:dealker_app/features/exchange/presentation/exchange_art.dart';
+import 'package:dealker_app/features/exchange/presentation/exchange_photos.dart';
 import 'package:dealker_app/features/exchange/presentation/exchange_providers.dart';
 import 'package:dealker_app/shared/widgets/app_image.dart';
 import 'package:dealker_app/shared/widgets/loading/dealker_loading_button.dart';
@@ -54,15 +63,30 @@ class _ExchangeScreenState extends ConsumerState<ExchangeScreen> {
   final TextEditingController _imei = TextEditingController();
   final TextEditingController _search = TextEditingController();
 
+  final Map<String, XFile> _photos = <String, XFile>{};
+  late final VideoUploadTask _video = VideoUploadTask(
+    send: ref.read(exchangeRepositoryProvider).uploadVideo,
+    discard: ref.read(exchangeRepositoryProvider).discardMedia,
+    compressor: ref.read(videoCompressorProvider),
+  );
   ExchangeQuote? _quote;
   String? _code;
+  bool _applied = false;
+  final Map<String, String> _selfCheck = <String, String>{};
   bool _busy = false;
   bool _skippedTypeStep = false;
   final GlobalKey _modelKey = GlobalKey();
   final GlobalKey _optionsKey = GlobalKey();
 
   @override
+  void initState() {
+    super.initState();
+    _video; // built while ref is usable, so dispose never creates it
+  }
+
+  @override
   void dispose() {
+    _video.dispose();
     _imei.dispose();
     _search.dispose();
     super.dispose();
@@ -92,6 +116,43 @@ class _ExchangeScreenState extends ConsumerState<ExchangeScreen> {
       faceIdIssue: t.hasCamera && _issues.contains(_Issue.camera),
       cameraIssue: t.hasCamera && _issues.contains(_Issue.camera),
       powersOn: !_issues.contains(_Issue.notOn),
+      selfCheck: Map<String, String>.of(_selfCheck),
+    );
+  }
+
+  /// Phones and tablets get the same full phone check as selling a phone. Required before the offer.
+  int _selfCheckLeft() {
+    if (!(_type?.needsImei ?? false)) return 0;
+    final List<QcSection> sections = ref.read(sellSelfCheckProvider).value ?? const <QcSection>[];
+    return <QcCheck>[for (final QcSection s in sections) ...s.checks]
+        .where((QcCheck c) => !_selfCheck.containsKey(c.key))
+        .length;
+  }
+
+  Widget _selfCheckCard() {
+    final List<QcSection> sections = ref.watch(sellSelfCheckProvider).value ?? const <QcSection>[];
+    if (sections.isEmpty) return const SizedBox.shrink();
+    final int total = sections.fold<int>(0, (int a, QcSection s) => a + s.checks.length);
+    final int left = _selfCheckLeft();
+    return Padding(
+      padding: EdgeInsets.only(top: 20.h),
+      child: AttentionCard(
+        highlight: left > 0,
+        icon: Image.asset('assets/repair/fullcheck.png', fit: BoxFit.contain),
+        title: 'Full phone check (required)',
+        subtitle: left == 0
+            ? 'Done - all $total answered'
+            : _selfCheck.isEmpty
+                ? 'Screen lines, buttons, sound, network and more. You need to finish this to continue.'
+                : '${total - left} of $total answered - $left left',
+        titleStyle: _head(14.5),
+        subtitleStyle: _body(12.5),
+        onTap: () async {
+          await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+              builder: (_) => SellSelfCheckScreen(sections: sections, answers: _selfCheck, required: true)));
+          if (mounted) setState(() {});
+        },
+      ),
     );
   }
 
@@ -146,6 +207,18 @@ class _ExchangeScreenState extends ConsumerState<ExchangeScreen> {
         if (_type!.needsImei && !_imeiOk(_imei.text.trim())) {
           return _warn('Enter the 15-digit IMEI number (dial *#06#)');
         }
+        // A chosen video is optional, but must be finished or removed.
+        if (_video.phase != VideoPhase.empty && _video.result == null) {
+          _warn(_video.waitingReason!);
+          return;
+        }
+        if (_photos.length < kExchangePhotoSlots.length) {
+          return _warn('Add all three photos of your device');
+        }
+        final int checkLeft = _selfCheckLeft();
+        if (checkLeft > 0) {
+          return _warn('Finish the full phone check first - $checkLeft ${checkLeft == 1 ? 'question is' : 'questions are'} left');
+        }
         await _getOffer();
       case 3:
         await _save();
@@ -189,21 +262,56 @@ class _ExchangeScreenState extends ConsumerState<ExchangeScreen> {
     }
   }
 
+  /// The exchange is deducted from this product's line, so the product must be in the cart.
+  Future<void> _ensureInCart() async {
+    final CartNotifier cart = ref.read(cartProvider.notifier);
+    final current = await ref.read(cartProvider.future);
+    final bool there = current.items.any((i) => i.productId == widget.target.productId);
+    if (!there) {
+      await cart.addItem(
+        widget.target.productId,
+        1,
+        shopProductId: widget.target.shopProductId,
+      );
+    }
+  }
+
   Future<void> _save() async {
     setState(() => _busy = true);
     try {
-      final String code = await ref.read(exchangeRepositoryProvider).submit(
-            model: _model!,
-            variant: _variant!,
-            color: _color!,
-            imei: _type!.needsImei ? _imei.text.trim() : null,
-            qa: _qa(),
-            target: widget.target,
-          );
+      final ExchangeRepository repo = ref.read(exchangeRepositoryProvider);
+      final List<String> mediaIds = <String>[];
+      for (final (String, String) s in kExchangePhotoSlots) {
+        mediaIds.add(await repo.uploadMedia(_photos[s.$1]!));
+      }
+      if (_video.result != null) mediaIds.add(_video.result!);
+      final ({String id, String code}) saved = await repo.submit(
+        model: _model!,
+        variant: _variant!,
+        color: _color!,
+        imei: _type!.needsImei ? _imei.text.trim() : null,
+        qa: _qa(),
+        target: widget.target,
+        mediaIds: mediaIds,
+      );
+      _video.keepUpload();
+      // Put it on the product: the cart, checkout and the order all deduct what the server says.
+      bool applied = false;
+      String? applyError;
+      try {
+        await repo.apply(productId: widget.target.productId, requestId: saved.id);
+        applied = true;
+        ref.invalidate(appliedExchangeProvider(widget.target.productId));
+        await _ensureInCart();
+      } catch (e) {
+        applyError = ExchangeRepository.errorMessage(e);
+      }
+      if (applyError != null && mounted) _warn('Saved, but not added to this product: $applyError');
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       setState(() {
-        _code = code;
+        _code = saved.code;
+        _applied = applied;
         _step = 4;
       });
     } catch (e) {
@@ -617,6 +725,7 @@ class _ExchangeScreenState extends ConsumerState<ExchangeScreen> {
               _Pill(label: a.$1, selected: _age == a.$2, onTap: () => setState(() => _age = a.$2)),
           ],
         ),
+        if (t.needsImei) _selfCheckCard(),
         if (t.needsImei) ...<Widget>[
           SizedBox(height: 20.h),
           _label('5', 'IMEI number'),
@@ -647,6 +756,17 @@ class _ExchangeScreenState extends ConsumerState<ExchangeScreen> {
             ),
           ),
         ],
+        SizedBox(height: 20.h),
+        _label(t.needsImei ? '6' : '5', 'Photos of your device'),
+        SizedBox(height: 4.h),
+        Text('Front, back and the screen switched on. The delivery person checks your device against these.', style: _body(12)),
+        SizedBox(height: 10.h),
+        ExchangePhotoPicker(
+          photos: _photos,
+          video: _video,
+          compressor: ref.read(videoCompressorProvider),
+          onPhoto: (String slot, XFile f) => setState(() => _photos[slot] = f),
+        ),
       ],
     );
   }
@@ -657,7 +777,7 @@ class _ExchangeScreenState extends ConsumerState<ExchangeScreen> {
     final ExchangeQuote q = _quote!;
     final double price = widget.target.price;
     final double credit = q.credit;
-    final double pay = (price - credit).clamp(0, double.infinity).toDouble();
+    final double pay = q.netPrice ?? price;
     final bool capped = credit < q.value;
     return ListView(
       padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
@@ -755,10 +875,12 @@ class _ExchangeScreenState extends ConsumerState<ExchangeScreen> {
                   Transform.scale(scale: v, child: ExArt(kExSwap, size: 170.w)),
             ),
             SizedBox(height: 18.h),
-            Text('Your exchange is saved', textAlign: TextAlign.center, style: _head(22)),
+            Text(_applied ? 'Exchange added' : 'Your exchange is saved', textAlign: TextAlign.center, style: _head(22)),
             SizedBox(height: 8.h),
             Text(
-              'Your offer is ${_inr(_quote?.credit ?? 0)} off. Our team will check your device and connect it to your order.',
+              _applied
+                  ? '${_inr(_quote?.credit ?? 0)} off is added to this product. Buy it now and hand over your old device when it is delivered.'
+                  : 'Your offer is ${_inr(_quote?.credit ?? 0)} off. Open the product again to add it to your order.',
               textAlign: TextAlign.center,
               style: _body(13.5),
             ),
@@ -772,10 +894,17 @@ class _ExchangeScreenState extends ConsumerState<ExchangeScreen> {
             ],
             const Spacer(),
             DealkerLoadingButton(
-              label: 'Back to the product',
+              label: _applied ? 'Go to cart' : 'Back to the product',
               yellow: true,
-              onPressed: _back,
+              onPressed: _applied ? () => context.pushReplacement('/cart') : _back,
             ),
+            if (_applied) ...<Widget>[
+              SizedBox(height: 8.h),
+              TextButton(
+                onPressed: _back,
+                child: Text('Back to the product', style: _body(13.5, color: RT.blue, w: FontWeight.w700)),
+              ),
+            ],
             SizedBox(height: 8.h),
             TextButton(
               onPressed: () => context.go('/home'),

@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:dealker_app/core/constants/api_constants.dart';
 import 'package:dealker_app/core/theme/remote_theme_provider.dart';
+import 'package:dealker_app/features/exchange/presentation/exchange_providers.dart';
+import 'package:dealker_app/features/promo/promo_links.dart';
+import 'package:dealker_app/shared/utils/link_tap_handler.dart';
 import 'package:dealker_app/shared/widgets/app_image.dart';
 
 import 'package:dealker_app/core/theme/remote_theme_model.dart';
@@ -113,18 +116,86 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
     );
   }
 
+  /// Opens a chip's link (in-app path or URL); a chip without one opens search, as the old promo box did.
+  void _openLink(String? link) {
+    final String target = link?.trim() ?? '';
+    if (target.isEmpty) {
+      widget.onSearchTap();
+      return;
+    }
+    handleLinkTap(context, target);
+  }
+
+  Widget _chipBox(PromoChip chip, double w, double h, double k) {
+    final String? art = ApiConstants.resolveMediaUrl(chip.imageUrl);
+    if (art != null) return _imageBox(art, w, h, k);
+    return Container(
+      width: w,
+      height: h,
+      padding: EdgeInsets.symmetric(horizontal: 22 * k),
+      decoration: BoxDecoration(
+        color: chip.bgColor,
+        borderRadius: BorderRadius.circular(22 * k),
+      ),
+      alignment: Alignment.centerLeft,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            chip.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 26 * k,
+              fontWeight: FontWeight.w800,
+              color: chip.textColor,
+              height: 1.1,
+            ),
+          ),
+          if (chip.subtitle.isNotEmpty)
+            Text(
+              chip.subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 20 * k,
+                fontWeight: FontWeight.w600,
+                color: chip.textColor.withValues(alpha: 0.92),
+                height: 1.2,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer(
       builder: (BuildContext context, WidgetRef ref, Widget? _) {
         final HomeLookTheme look = ref.watch(activeTabThemeProvider
             .select((RemoteTheme t) => t.sections.homeLook));
-        return _buildRow(context, look);
+        final List<PromoChip> all = widget.searchTheme?.promoChips ??
+            const <PromoChip>[];
+        // Exchange offers are local: only ask (and show them) when a chip needs it, and fail closed.
+        final bool needsNearby =
+            all.any((PromoChip c) => c.nearbyExchangeOnly);
+        final bool nearbyExchange = needsNearby &&
+            (ref.watch(exchangeNearbyProvider).asData?.value ?? false);
+        final List<PromoChip> visible = <PromoChip>[
+          for (final PromoChip c in all)
+            if (!c.nearbyExchangeOnly || nearbyExchange) c,
+        ];
+        return _buildRow(context, look, visible);
       },
     );
   }
 
-  Widget _buildRow(BuildContext context, HomeLookTheme look) {
+  Widget _buildRow(
+      BuildContext context, HomeLookTheme look, List<PromoChip> chips) {
     final double k = MediaQuery.sizeOf(context).width / _designWidth;
     final List<String> searchHints = _resolvedSearchHints;
     final String hint = searchHints[_hintIndex % searchHints.length];
@@ -213,10 +284,18 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
                 child: _imageBox(sellUrl, _sellBoxW * k, h, k),
               ),
             ],
-            if (promoUrl != null) ...<Widget>[
+            if (chips.isNotEmpty)
+              for (final PromoChip chip in chips) ...<Widget>[
+                SizedBox(width: 10 * k),
+                GestureDetector(
+                  onTap: () => _openLink(promoLinkForChip(chip.id, chip.link)),
+                  child: _chipBox(chip, _promoBoxW * k, h, k),
+                ),
+              ]
+            else if (promoUrl != null) ...<Widget>[
               SizedBox(width: 10 * k),
               GestureDetector(
-                onTap: widget.onSearchTap,
+                onTap: () => _openLink(widget.searchTheme?.promoBoxLink),
                 child: _imageBox(promoUrl, _promoBoxW * k, h, k),
               ),
             ],

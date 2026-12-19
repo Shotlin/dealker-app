@@ -8,8 +8,13 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: WebCartColumns(items: [Text('Cart items')], summary: [Text('Order summary')]))));
-    expect(tester.getTopLeft(find.text('Order summary')).dx, greaterThan(tester.getTopLeft(find.text('Cart items')).dx));
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+            body: WebCartColumns(
+                items: [Text('Cart items')],
+                summary: [Text('Order summary')]))));
+    expect(tester.getTopLeft(find.text('Order summary')).dx,
+        greaterThan(tester.getTopLeft(find.text('Cart items')).dx));
     expect(tester.takeException(), isNull);
   });
 }

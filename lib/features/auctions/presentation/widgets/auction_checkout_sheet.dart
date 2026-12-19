@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -54,6 +55,10 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
   bool _busy = false;
   String? _error;
 
+  /// The amount the SERVER says is due (re-read when the sheet opens). The value passed in from the previous
+  /// screen is only a placeholder until then, never the number the winner is asked to pay.
+  late double _amountDue = widget.amountDue;
+
   @override
   void initState() {
     super.initState();
@@ -77,6 +82,18 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
       final double bal = (w is Map && w['data'] is Map)
           ? ((w['data']['balance'] as num?) ?? 0).toDouble()
           : 0;
+      // Ask the server what is due right now.
+      try {
+        final dynamic det =
+            (await dio.get<dynamic>('/auctions/${widget.auctionId}')).data;
+        final dynamic my = (det is Map && det['data'] is Map)
+            ? (det['data'] as Map)['my']
+            : null;
+        final dynamic due = my is Map ? my['amount_due'] : null;
+        if (due is num) _amountDue = due.toDouble();
+      } catch (_) {
+        // keep the value passed in; the server still refuses a different amount at pay time
+      }
       if (!mounted) return;
       setState(() {
         _addresses = list;
@@ -86,7 +103,7 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
                 (Map<String, dynamic> r) => r['isDefault'] == true,
                 orElse: () => list.first)['id'] as String);
         _wallet = bal;
-        _method = bal >= widget.amountDue ? 'WALLET' : 'ONLINE';
+        _method = bal >= _amountDue ? 'WALLET' : 'ONLINE';
         _loading = false;
       });
     } catch (_) {
@@ -110,14 +127,16 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
         '/auctions/${widget.auctionId}/checkout',
         data: <String, dynamic>{
           'addressId': _addressId,
-          'paymentMethod': _method
+          'paymentMethod': _method,
+          // The amount shown on this sheet — the server refuses (409) if it is no longer what is due.
+          'expectedAmount': double.parse(_amountDue.toStringAsFixed(2)),
         },
       );
       final dynamic d = r.data is Map ? (r.data as Map)['data'] : null;
       if (d is! Map) throw StateError('bad response');
       if (_method == 'ONLINE' && d['payment_required'] == true) {
         final double total =
-            ((d['amount_due'] as num?) ?? widget.amountDue).toDouble();
+            ((d['amount_due'] as num?) ?? _amountDue).toDouble();
         final PaymentActionResult res =
             await ref.read(paymentProvider.notifier).startRazorpayFlow(
                   PlacedOrderEntity(
@@ -148,7 +167,20 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
       }
     } catch (e) {
       final ServerError err = ServerError.from(e);
-      if (mounted) setState(() => _error = err.message);
+      // 409 PRICE_CHANGED: show the real amount due and ask again — nothing was charged.
+      String? changed;
+      if (e is DioException && e.response?.data is Map) {
+        final Map<dynamic, dynamic> body = e.response!.data as Map;
+        if (body['code'] == 'PRICE_CHANGED' && body['data'] is Map) {
+          final dynamic due = (body['data'] as Map)['amount_due'];
+          if (due is num) {
+            _amountDue = due.toDouble();
+            changed =
+                'The amount to pay changed to ${_amountDue.toInrCurrency}. Nothing was charged — review it and tap Pay again.';
+          }
+        }
+      }
+      if (mounted) setState(() => _error = changed ?? err.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -156,7 +188,7 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bool walletOk = _wallet >= widget.amountDue;
+    final bool walletOk = _wallet >= _amountDue;
     return Padding(
       padding: EdgeInsets.fromLTRB(
           20.w, 20.h, 20.w, 20.h + MediaQuery.viewInsetsOf(context).bottom),
@@ -179,7 +211,7 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
                 ),
                 SizedBox(height: 4.h),
                 Text(
-                  'Amount to pay: ${widget.amountDue.toInrCurrency}',
+                  'Amount to pay: ${_amountDue.toInrCurrency}',
                   style:
                       TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
                 ),
@@ -294,7 +326,7 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
                               strokeWidth: 2.4, color: Colors.white),
                         )
                       : Text(
-                          'Pay ${widget.amountDue.toInrCurrency}',
+                          'Pay ${_amountDue.toInrCurrency}',
                           style: TextStyle(
                               fontSize: 15.sp, fontWeight: FontWeight.w800),
                         ),

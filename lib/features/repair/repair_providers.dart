@@ -1,7 +1,10 @@
+import 'package:dealker_app/core/media/video_upload.dart';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:dealker_app/features/refund_requests/data/return_chat_repository.dart'
+    show ChatAttachment;
 import 'package:dealker_app/core/network/picked_file_upload.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -188,8 +191,6 @@ class RepairList {
   static const Set<String> _closed = <String>{
     'CANCELLED',
     'REJECTED',
-    'FAILED',
-    'ESTIMATE_REJECTED',
   };
 
   List<RepairRequest> get active => items
@@ -329,6 +330,31 @@ class RepairApi {
     return '${(first['media'] as Map)['id']}';
   }
 
+  /// [uploadMedia] for a video: reports progress and can be cancelled.
+  Future<String> uploadVideo(
+    XFile file, {
+    void Function(int sent, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) async {
+    final Response<dynamic> r = await _dio.post<dynamic>(
+      '/repairs/media',
+      data: FormData.fromMap(
+        <String, dynamic>{'files': await pickedFileMultipart(file)},
+      ),
+      onSendProgress: onProgress,
+      cancelToken: cancelToken,
+      options: videoUploadOptions(),
+    );
+    final dynamic files = _data(r.data)['files'];
+    if (files is! List || files.isEmpty) throw StateError('Upload failed');
+    final Map<String, dynamic> first =
+        Map<String, dynamic>.from(files.first as Map);
+    if (first['ok'] != true) {
+      throw StateError('${first['message'] ?? 'Upload failed'}');
+    }
+    return '${(first['media'] as Map)['id']}';
+  }
+
   Future<void> deleteMedia(String id) async {
     try {
       await _dio.delete<dynamic>('/repairs/media/$id');
@@ -341,7 +367,9 @@ class RepairApi {
     required String model,
     required List<String> issues,
     required String addressId,
+    Map<String, String> selfCheck = const <String, String>{},
     String? description,
+    required String imei,
     List<String> mediaIds = const <String>[],
   }) async {
     final Response<dynamic> r = await _dio.post<dynamic>(
@@ -363,6 +391,8 @@ class RepairApi {
             'problemCategories': issues,
             if ((description ?? '').trim().isNotEmpty)
               'problemDescription': description!.trim(),
+            'imeiSerial': imei,
+            if (selfCheck.isNotEmpty) 'selfCheck': selfCheck,
             'warrantyStatus': 'OUT_OF_WARRANTY',
           },
         ],
@@ -440,9 +470,31 @@ class RepairApi {
     ];
   }
 
-  Future<void> sendMessage(String id, String body) =>
-      _dio.post<dynamic>('/repairs/$id/messages',
-          data: <String, dynamic>{'body': body});
+  Future<void> sendMessage(String id, String body,
+          {List<ChatAttachment> attachments = const <ChatAttachment>[]}) =>
+      _dio.post<dynamic>('/repairs/$id/messages', data: <String, dynamic>{
+        'body': body,
+        if (attachments.isNotEmpty)
+          'attachments':
+              attachments.map((ChatAttachment a) => a.toJson()).toList(),
+      });
+
+  // ── Quality recheck answer ───────────────────────────────────────────────
+
+  Future<void> answerRecheck(
+    String id,
+    int recheckId,
+    String choice, {
+    List<String>? lines,
+  }) =>
+      _dio.post<dynamic>(
+        '/repairs/$id/recheck/respond',
+        data: <String, dynamic>{
+          'recheckId': recheckId,
+          'choice': choice,
+          if (lines != null) 'lines': lines,
+        },
+      );
 
   // ── QC mismatch answer ───────────────────────────────────────────────────
 
@@ -494,18 +546,27 @@ class RepairApi {
 
 class RepairMessage {
   const RepairMessage(
-      {required this.id, required this.mine, required this.body, this.at});
+      {required this.id,
+      required this.mine,
+      required this.body,
+      this.at,
+      this.attachments = const <ChatAttachment>[]});
 
   factory RepairMessage.fromJson(Map<String, dynamic> j) => RepairMessage(
       id: (j['id'] as num?)?.toInt() ?? 0,
       mine: j['mine'] == true,
       body: '${j['body'] ?? ''}',
-      at: DateTime.tryParse('${j['at']}')?.toLocal());
+      at: DateTime.tryParse('${j['at']}')?.toLocal(),
+      attachments: ((j['attachments'] as List?) ?? const <dynamic>[])
+          .map(ChatAttachment.fromJson)
+          .whereType<ChatAttachment>()
+          .toList());
 
   final int id;
   final bool mine;
   final String body;
   final DateTime? at;
+  final List<ChatAttachment> attachments;
 }
 
 class RepairPayOptions {
@@ -515,6 +576,7 @@ class RepairPayOptions {
       required this.due,
       required this.online,
       required this.walletBalance,
+      this.atShop = true,
       this.kind,
       this.amount});
 
@@ -532,10 +594,12 @@ class RepairPayOptions {
       kind: now['kind'] as String?,
       amount: (now['amount'] as num?)?.toDouble(),
       online: m['online'] == true,
+      atShop: m['atShop'] != false,
       walletBalance: (j['walletBalance'] as num?)?.toDouble() ?? 0,
     );
   }
 
+  final bool atShop;
   final double total;
   final double paid;
   final double due;
@@ -556,9 +620,13 @@ class RepairPhoto {
     this.mediaId,
     this.uploading = false,
     this.failed = false,
+    this.video,
   });
 
   final XFile file;
+
+  /// Set for videos: compression, upload progress and retry live here.
+  final VideoUploadTask? video;
   String get path => file.path;
   bool get isVideo {
     if (file.mimeType?.startsWith('video/') ?? false) return true;
@@ -580,6 +648,7 @@ class RepairPhoto {
         mediaId: mediaId ?? this.mediaId,
         uploading: uploading ?? this.uploading,
         failed: failed ?? this.failed,
+        video: video,
       );
 }
 
@@ -592,6 +661,8 @@ class RepairDraft {
     this.notes = '',
     this.photos = const <RepairPhoto>[],
     this.addressId,
+    this.imei = '',
+    this.selfCheck = const <String, String>{},
   });
 
   final String? brand;
@@ -601,6 +672,14 @@ class RepairDraft {
   final String notes;
   final List<RepairPhoto> photos;
   final String? addressId;
+
+  /// Last 4 digits of the phone's IMEI. Required before a request can be sent.
+  final String imei;
+
+  /// Optional answers from the same phone check the Sell flow uses; sent to the repair shop.
+  final Map<String, String> selfCheck;
+
+  bool get hasImei => RegExp(r'^\d{4}$').hasMatch(imei);
 
   bool get hasDevice => (brand ?? '').isNotEmpty && (model ?? '').isNotEmpty;
   String get deviceName => '${brand ?? ''} ${model ?? ''}'.trim();
@@ -614,6 +693,8 @@ class RepairDraft {
     String? notes,
     List<RepairPhoto>? photos,
     Object? addressId = _keep,
+    String? imei,
+    Map<String, String>? selfCheck,
   }) =>
       RepairDraft(
         brand: identical(brand, _keep) ? this.brand : brand as String?,
@@ -626,6 +707,8 @@ class RepairDraft {
         photos: photos ?? this.photos,
         addressId:
             identical(addressId, _keep) ? this.addressId : addressId as String?,
+        imei: imei ?? this.imei,
+        selfCheck: selfCheck ?? this.selfCheck,
       );
 
   static const Object _keep = Object();
@@ -635,8 +718,14 @@ class RepairDraftNotifier extends Notifier<RepairDraft> {
   @override
   RepairDraft build() => const RepairDraft();
 
-  void reset({List<String> issues = const <String>[]}) =>
-      state = RepairDraft(issues: issues);
+  void reset({List<String> issues = const <String>[]}) {
+    // A video still on its way is abandoned. Finished ones now belong to the
+    // request (or the bulk list), so they are left alone.
+    for (final RepairPhoto p in state.photos) {
+      if (p.video?.busy ?? false) p.video!.dispose();
+    }
+    state = RepairDraft(issues: issues);
+  }
 
   void setBrand(String brand) {
     if (state.brand == brand) return;
@@ -652,13 +741,19 @@ class RepairDraftNotifier extends Notifier<RepairDraft> {
     state = state.copyWith(issues: next);
   }
 
+  void setSelfCheck(Map<String, String> v) =>
+      state = state.copyWith(selfCheck: Map<String, String>.of(v));
+
   void setNotes(String v) => state = state.copyWith(notes: v);
+
+  void setImei(String v) => state = state.copyWith(imei: v);
 
   void setAddress(String? id) => state = state.copyWith(addressId: id);
 
   /// Adds a picked file and uploads it straight away so the thumbnail can show
   /// progress, a failure with Retry, or a finished upload.
   Future<void> addPhoto(XFile file) async {
+    if (RepairPhoto(file: file).isVideo) return _addVideo(file);
     final path = file.path;
     state = state.copyWith(
       photos: <RepairPhoto>[
@@ -669,7 +764,34 @@ class RepairDraftNotifier extends Notifier<RepairDraft> {
     await _upload(path);
   }
 
+  Future<void> _addVideo(XFile file) {
+    final RepairApi api = ref.read(repairApiProvider);
+    final VideoUploadTask task = VideoUploadTask(
+      send: api.uploadVideo,
+      discard: api.deleteMedia,
+      compressor: ref.read(videoCompressorProvider),
+    );
+    task.addListener(() => _patch(
+          file.path,
+          (RepairPhoto p) => p.copyWith(
+            mediaId: task.result,
+            uploading: task.busy,
+            failed: task.phase == VideoPhase.failed,
+          ),
+        ));
+    state = state.copyWith(
+      photos: <RepairPhoto>[
+        ...state.photos,
+        RepairPhoto(file: file, uploading: true, video: task),
+      ],
+    );
+    return task.select(file);
+  }
+
   Future<void> retryPhoto(String path) async {
+    final VideoUploadTask? video =
+        state.photos.where((RepairPhoto p) => p.path == path).firstOrNull?.video;
+    if (video != null) return video.retry();
     _patch(path, (RepairPhoto p) => p.copyWith(uploading: true, failed: false));
     await _upload(path);
   }
@@ -696,7 +818,10 @@ class RepairDraftNotifier extends Notifier<RepairDraft> {
   void removePhoto(String path) {
     final RepairPhoto? p =
         state.photos.where((RepairPhoto x) => x.path == path).firstOrNull;
-    if (p?.mediaId != null) {
+    // A video task deletes its own upload (and stops one still running).
+    if (p?.video != null) {
+      p!.video!.dispose();
+    } else if (p?.mediaId != null) {
       unawaited(ref.read(repairApiProvider).deleteMedia(p!.mediaId!));
     }
     state = state.copyWith(
@@ -732,13 +857,16 @@ String repairStatusLabel(RepairRequest r) {
     'IN_REPAIR' => 'In repair',
     'QC_PENDING' => 'Quality check',
     'REPAIRED' => 'Ready',
+    'READY_FOR_DELIVERY' when r.isReturn =>
+      r.isStore ? 'Ready to collect' : 'Being returned',
+    'COMPLETED' when r.isReturn => 'Phone returned',
     'READY_FOR_DELIVERY' =>
-      r.isStore ? 'Ready to collect' : 'Ready for delivery',
+      r.isStore ? 'Ready to collect' : 'Ready',
     'COMPLETED' => 'Completed',
     'CANCELLED' => 'Cancelled',
     'REJECTED' => 'Rejected',
     'ESTIMATE_REJECTED' => 'Price declined',
-    'FAILED' => 'Couldn’t be repaired',
+    'FAILED' => 'Not repairable',
     _ => r.status,
   };
 }

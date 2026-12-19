@@ -31,21 +31,17 @@
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>NSCameraUsageDescription</key>
-		<string>Take a photo for your profile picture.</string>
+		<string>Take photos and videos for a device sale, repair or return.</string>
 		<key>NSFaceIDUsageDescription</key>
-		<string>Use Face ID to access your Dealkr Wallet securely.</string>
-		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-		<string>Dealkr needs your location to autofill your delivery address.</string>
+		<string>Use Face ID to unlock your Dealkr Wallet and confirm transfers.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>Dealkr needs your location to autofill your delivery address.</string>
+		<string>Use your current location to find nearby stores and fill in your delivery address.</string>
 		<key>NSMicrophoneUsageDescription</key>
-		<string>Dealkr needs your microphone for voice search.</string>
+		<string>Use your microphone for voice search and to record sound in device and return videos.</string>
 		<key>NSSpeechRecognitionUsageDescription</key>
 		<string>Dealkr uses speech recognition to turn your voice search into text.</string>
-		<key>NSPhotoLibraryAddUsageDescription</key>
-		<string>Save your profile photo.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>Choose a photo for your profile picture.</string>
+		<string>Choose photos and videos for a device sale, repair or return.</string>
 		<key>UIApplicationSceneManifest</key>
 		<dict>
 			<key>UIApplicationSupportsMultipleScenes</key>

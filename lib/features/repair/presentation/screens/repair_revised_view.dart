@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:dealker_app/core/theme/repair_tokens.dart';
 import 'package:dealker_app/core/utils/server_error.dart';
 import 'package:dealker_app/features/repair/presentation/widgets/repair_helpers.dart';
+import 'package:dealker_app/features/repair/presentation/widgets/repair_extras.dart';
 import 'package:dealker_app/features/repair/presentation/widgets/repair_ui.dart';
 import 'package:dealker_app/features/repair/repair_models.dart';
 import 'package:dealker_app/features/repair/repair_providers.dart';
@@ -96,16 +97,23 @@ class _RepairRevisedViewState extends ConsumerState<RepairRevisedView> {
     final double fee =
         ref.watch(repairConfigProvider).asData?.value.diagnosticFee ?? 0;
 
-    // Lines that are new or priced differently from the original quote.
+    // Lines that are new or priced differently from the original quote. Lines tagged with a repair type
+    // are compared per repair type (the shop words them differently); others by description and price.
     final List<OfferLine> before = chosen?.lines ?? const <OfferLine>[];
+    final List<OfferLine> now = q?.lines ?? const <OfferLine>[];
+    double total(List<OfferLine> ls, String? issue) => ls
+        .where((OfferLine x) => x.issue == issue)
+        .fold(0.0, (double a, OfferLine x) => a + x.amount);
     final List<OfferLine> changed = <OfferLine>[
-      for (final OfferLine l in q?.lines ?? const <OfferLine>[])
-        if (!before.any(
-          (OfferLine b) =>
-              b.description == l.description &&
-              b.unitPrice == l.unitPrice &&
-              b.qty == l.qty,
-        ))
+      for (final OfferLine l in now)
+        if (l.issue != null && before.any((OfferLine b) => b.issue != null)
+            ? total(before, l.issue) != total(now, l.issue)
+            : !before.any(
+                (OfferLine b) =>
+                    b.description == l.description &&
+                    b.unitPrice == l.unitPrice &&
+                    b.qty == l.qty,
+              ))
           l,
     ];
     final List<OfferLine> shown =
@@ -223,6 +231,59 @@ class _RepairRevisedViewState extends ConsumerState<RepairRevisedView> {
               ],
             ),
           ),
+          // What the shop found when it checked the phone: the customer sees it before deciding on the new price.
+          RepairChecksCard(request: widget.request),
+          if (q != null && q.lines.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 22),
+            Text('New price, part by part', style: rtHead(18)),
+            const SizedBox(height: 12),
+            RCard(
+              child: Column(
+                children: <Widget>[
+                  for (final OfferLine l in q.lines) ...<Widget>[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            l.description,
+                            style: rtBody(14.5, h: 1.3),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(rupees(l.amount), style: rtHead(14.5)),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  const Divider(height: 16, color: RT.border),
+                  if (q.taxAmount > 0) ...<Widget>[
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                            child: Text('Repair price', style: rtBody(14))),
+                        Text(rupees(q.subtotal), style: rtBody(14)),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: <Widget>[
+                        Expanded(child: Text('GST', style: rtBody(14))),
+                        Text(rupees(q.taxAmount), style: rtBody(14)),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  Row(
+                    children: <Widget>[
+                      Expanded(child: Text('Total price', style: rtHead(16))),
+                      Text(rupees(q.total), style: rtHead(16, color: RT.blue)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (q?.validUntil != null) ...<Widget>[
             const SizedBox(height: 12),
             Text(
@@ -243,7 +304,7 @@ class _RepairRevisedViewState extends ConsumerState<RepairRevisedView> {
             children: <Widget>[
               Expanded(
                 child: RButton(
-                  label: 'Decline & return phone',
+                  label: 'Decline price',
                   maxLines: 2,
                   outline: true,
                   danger: true,

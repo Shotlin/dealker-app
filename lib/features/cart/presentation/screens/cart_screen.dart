@@ -211,8 +211,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               blocking: blocking,
               b2bCredit: b2bCredit,
               address: address,
-              codEnabled: known?.paymentMethods.cod.enabled ?? true,
+              codEnabled: (known?.paymentMethods.cod.enabled ?? true) &&
+                  (known?.paymentMethods.cod.available ?? true),
               onlineEnabled: known?.paymentMethods.razorpay.enabled ?? true,
+              partial: (known?.partialPayment.available ?? false) &&
+                      (known?.paymentMethods.cod.enabled ?? true) &&
+                      (known?.paymentMethods.razorpay.enabled ?? true)
+                  ? known?.partialPayment
+                  : null,
             ))
           : null,
     );
@@ -573,13 +579,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     required AddressEntity? address,
     required bool codEnabled,
     required bool onlineEnabled,
+    PartialPaymentInfo? partial,
   }) {
     String label = b2bCredit ? 'Place order request' : 'Place order';
     VoidCallback? action = () => _placeOrderTapped(
         toPay: toPay,
         b2bCredit: b2bCredit,
         codEnabled: codEnabled,
-        onlineEnabled: onlineEnabled);
+        onlineEnabled: onlineEnabled,
+        partial: partial);
     String? note;
     if (blocking) {
       action = null;
@@ -615,11 +623,16 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       {required double toPay,
       required bool b2bCredit,
       required bool codEnabled,
-      required bool onlineEnabled}) async {
+      required bool onlineEnabled,
+      PartialPaymentInfo? partial}) async {
     if (b2bCredit) return _handlePlaceOrderOnCredit(context);
     if (toPay <= 0) return _placeCovered(codEnabled: codEnabled);
-    if (onlineEnabled && !codEnabled) return _handlePayOnline(context);
-    if (codEnabled && !onlineEnabled) return _handleCod(context);
+    final PartialPaymentInfo? part = partial;
+    // Only one way to pay -> skip the sheet. Partial payment counts as its own way (it works even when plain COD is over the limit).
+    if (part == null) {
+      if (onlineEnabled && !codEnabled) return _handlePayOnline(context);
+      if (codEnabled && !onlineEnabled) return _handleCod(context);
+    }
     final String? pick = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
@@ -636,19 +649,57 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 SizedBox(height: 4.h),
                 Text('To pay ${inr(toPay)}', style: dm(14.sp)),
                 SizedBox(height: 14.h),
-                _payTile(c, 'online', PhosphorIconsRegular.creditCard,
-                    'Pay online', 'UPI, cards, net banking'),
-                SizedBox(height: 10.h),
-                _payTile(c, 'cod', PhosphorIconsRegular.money,
-                    'Cash on delivery', 'Pay when your order arrives'),
+                if (onlineEnabled)
+                  _payTile(c, 'online', PhosphorIconsRegular.creditCard,
+                      'Pay online', 'UPI, cards, net banking'),
+                if (part != null) ...<Widget>[
+                  if (onlineEnabled) SizedBox(height: 10.h),
+                  _partialTile(c, part),
+                ],
+                if (codEnabled) ...<Widget>[
+                  SizedBox(height: 10.h),
+                  _payTile(c, 'cod', PhosphorIconsRegular.money,
+                      'Cash on delivery', 'Pay when your order arrives'),
+                ],
               ]),
         ),
       ),
     );
     if (!mounted || pick == null) return;
     if (pick == 'online') return _handlePayOnline(context);
+    if (pick == 'partial') return _handlePartial(context);
     return _handleCod(context);
   }
+
+  /// Per-product partial payment: a small advance online, the rest in cash on delivery.
+  Widget _partialTile(BuildContext c, PartialPaymentInfo info) => InkWell(
+        borderRadius: BorderRadius.circular(14.r),
+        onTap: () => Navigator.pop(c, 'partial'),
+        child: Container(
+          padding: EdgeInsets.all(14.w),
+          decoration: BoxDecoration(
+              color: const Color(0xFFE8F7EE),
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(color: const Color(0xFF86D4A3))),
+          child: Row(children: <Widget>[
+            CartIconTile(
+                icon: PhosphorIconsRegular.handCoins,
+                bg: Colors.white,
+                fg: const Color(0xFF15803D)),
+            SizedBox(width: 14.w),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                  Text('Pay ${inr(info.payNow)} now', style: jakarta(15.5.sp)),
+                  SizedBox(height: 2.h),
+                  Text('${inr(info.payOnDelivery)} cash on delivery',
+                      style: dm(13.sp))
+                ])),
+            Icon(PhosphorIconsBold.caretRight, size: 16.sp, color: AU.muted),
+          ]),
+        ),
+      );
 
   Widget _payTile(BuildContext c, String value, IconData icon, String title,
           String sub) =>
@@ -975,6 +1026,18 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     }
     ref.read(checkoutProvider.notifier).selectAddress(address);
     await _placeOrder(context, PaymentMethod.online);
+  }
+
+  Future<void> _handlePartial(BuildContext context) async {
+    if (ref.read(checkoutProvider).isPlacingOrder) {
+      return;
+    }
+    final address = await _validateForPayment(context);
+    if (address == null || !context.mounted) {
+      return;
+    }
+    ref.read(checkoutProvider.notifier).selectAddress(address);
+    await _placeOrder(context, PaymentMethod.partial);
   }
 
   /// "Cash on Delivery" — wallet is no longer a separate exclusive method

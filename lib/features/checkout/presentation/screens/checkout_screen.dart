@@ -65,6 +65,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         unawaited(ref.read(walletProvider.notifier).refreshWallet());
+        // Always price the bill fresh when checkout opens — never trust one fetched on an earlier screen.
+        ref.invalidate(billSummaryProvider);
       }
     });
     // Refresh the address list every time checkout opens. addressProvider
@@ -216,6 +218,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
                   paymentState.isPendingConfirmation ||
                   billSummaryLoading,
               onPlaceOrder: () => _handlePayment(checkoutState.paymentMethod),
+              partial: checkoutState.paymentMethod == PaymentMethod.partial
+                  ? billSummary?.partialPayment
+                  : null,
               showWalletToggle: showWalletToggle,
               walletBalance: walletBalance ?? 0.0,
               walletLoading: walletLoading,
@@ -244,6 +249,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
     }
     final DealkerLoadingKind processingKind =
         (checkoutState.paymentMethod == PaymentMethod.online ||
+                checkoutState.paymentMethod == PaymentMethod.partial ||
                 paymentState.isPendingConfirmation)
             ? DealkerLoadingKind.payment
             : DealkerLoadingKind.order;
@@ -350,6 +356,24 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
 
       Gap(12.h),
 
+      // ── Partial payment (per-product advance) — only when the cart's products allow it ─
+      if (billSummary != null &&
+          billSummary.partialPayment.available &&
+          paymentMethods.razorpay.enabled &&
+          cod.enabled) ...<Widget>[
+        _PartialPaymentCard(
+          info: billSummary.partialPayment,
+          selected: selectedMethod == PaymentMethod.partial,
+          onSelect: () => ref
+              .read(checkoutProvider.notifier)
+              .selectPaymentMethod(PaymentMethod.partial),
+          onPay: () => _handlePayment(PaymentMethod.partial),
+          isPlacingOrder: checkoutState.paymentMethod == PaymentMethod.partial &&
+              checkoutState.isPlacingOrder,
+        ),
+        Gap(12.h),
+      ],
+
       // ── Razorpay Card — hidden entirely when the admin disables it ─
       if (paymentMethods.razorpay.enabled)
         _RazorpayPaymentCard(
@@ -451,7 +475,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
     }
 
     if (kIsWeb &&
-        method == PaymentMethod.online &&
+        (method == PaymentMethod.online || method == PaymentMethod.partial) &&
         !ref.read(razorpayServiceProvider).isAvailable) {
       AppToast.show(
           context, 'Online checkout is unavailable. Please try again later.',
@@ -472,9 +496,35 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
       return;
     }
 
+    if (result.isPriceChanged) {
+      await _showPriceChangedDialog(result.priceChangedTotal!);
+      return;
+    }
+
     if (result.errorMessage != null) {
       AppToast.show(context, result.errorMessage!);
     }
+  }
+
+  /// The server refused to charge a different amount than the one confirmed. The bill behind this screen has been
+  /// reloaded; the customer sees the new total and must tap Pay again to confirm it.
+  Future<void> _showPriceChangedDialog(double newTotal) async {
+    final amount = newTotal >= 0 ? ' The new total is ₹${newTotal.toStringAsFixed(2)}.' : '';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Price updated'),
+        content: Text(
+          'The price of your order changed.$amount Nothing was charged — please review it and tap Pay again to confirm.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Review'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// "Pay via Wallet" — the wallet row's dedicated one-tap action once the
@@ -783,6 +833,20 @@ class _BillAccordion extends StatelessWidget {
           _BillRow(
             label: 'Coupon discount',
             value: bs.couponDiscount,
+            prefix: '-',
+            valueColor: AppColors.successGreen,
+          ),
+        );
+    }
+    for (final ExchangeBillItem x in bs.exchange?.items ?? const <ExchangeBillItem>[]) {
+      rows
+        ..add(Gap(8.h))
+        ..add(
+          _BillRow(
+            label: x.deviceName.isEmpty
+                ? 'Exchange discount'
+                : 'Exchange discount · ${x.deviceName}',
+            value: x.credit,
             prefix: '-',
             valueColor: AppColors.successGreen,
           ),
@@ -2022,6 +2086,7 @@ class _CheckoutBottomBar extends StatelessWidget {
     required this.summary,
     required this.isLoading,
     required this.onPlaceOrder,
+    this.partial,
     required this.showWalletToggle,
     required this.walletBalance,
     required this.walletLoading,
@@ -2036,6 +2101,7 @@ class _CheckoutBottomBar extends StatelessWidget {
   final CheckoutSummaryEntity summary;
   final bool isLoading;
   final VoidCallback onPlaceOrder;
+  final PartialPaymentInfo? partial;
   final bool showWalletToggle;
   final double walletBalance;
   final bool walletLoading;
@@ -2052,6 +2118,7 @@ class _CheckoutBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final part = partial;
     return SafeArea(
       top: false,
       child: Container(
@@ -2063,6 +2130,18 @@ class _CheckoutBottomBar extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            // Green pop-up pill, sits just above the pay button.
+            AnimatedSize(
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutBack,
+              alignment: Alignment.bottomCenter,
+              child: part == null
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: EdgeInsets.only(bottom: 20.h),
+                      child: _PartialPill(info: part),
+                    ),
+            ),
             if (showWalletToggle) ...<Widget>[
               _WalletToggleRow(
                 walletBalance: walletBalance,
@@ -2085,12 +2164,12 @@ class _CheckoutBottomBar extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        'Total payable',
+                        part != null ? 'Pay now' : 'Total payable',
                         style: AppTextStyles.bodySmall
                             .copyWith(color: AppColors.textSecondary),
                       ),
                       Text(
-                        summary.total.toInrCurrency,
+                        (part != null ? part.payNow : summary.total).toInrCurrency,
                         style: AppTextStyles.h2.copyWith(
                           fontSize: 20.sp,
                           fontWeight: FontWeight.w800,
@@ -2116,7 +2195,7 @@ class _CheckoutBottomBar extends StatelessWidget {
                     child: isLoading
                         ? const DealkerBounceDots(color: Colors.white)
                         : Text(
-                            'Place Order',
+                            part != null ? 'Pay ${part.payNow.toInrCurrency} & Order' : 'Place Order',
                             style: AppTextStyles.buttonMedium.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
@@ -2622,3 +2701,201 @@ class _AddressPickerSheet extends StatelessWidget {
 }
 
 
+
+
+const Color _kPartialGreen = Color(0xFF15803D);
+const Color _kPartialGreenSoft = Color(0xFFE8F7EE);
+
+/// Green animated pop-up above the pay button: "Pay ₹X now · ₹Y on delivery".
+class _PartialPill extends StatelessWidget {
+  const _PartialPill({required this.info});
+  final PartialPaymentInfo info;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      key: ValueKey<double>(info.payNow),
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.elasticOut,
+      builder: (BuildContext context, double t, Widget? child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, (1 - t) * 14),
+          child: Transform.scale(scale: 0.9 + 0.1 * t, child: child),
+        ),
+      ),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+        decoration: BoxDecoration(
+          color: _kPartialGreen,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: _kPartialGreen.withValues(alpha: 0.28),
+              blurRadius: 14,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(Icons.verified_rounded, color: Colors.white, size: 18.sp),
+            Gap(8.w),
+            Flexible(
+              child: Text(
+                'Pay ${info.payNow.toInrCurrency} now · ${info.payOnDelivery.toInrCurrency} on delivery',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13.sp,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Payment option card with the Pay now / Pay on delivery summary.
+class _PartialPaymentCard extends StatelessWidget {
+  const _PartialPaymentCard({
+    required this.info,
+    required this.selected,
+    required this.onSelect,
+    required this.onPay,
+    required this.isPlacingOrder,
+  });
+
+  final PartialPaymentInfo info;
+  final bool selected;
+  final VoidCallback onSelect;
+  final VoidCallback onPay;
+  final bool isPlacingOrder;
+
+  @override
+  Widget build(BuildContext context) {
+    return _PaymentCardShell(
+      selected: selected,
+      onSelect: onSelect,
+      child: Padding(
+        padding: EdgeInsets.all(16.w),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                const _PaymentIconTile(
+                  icon: Icons.handshake_rounded,
+                  background: _kPartialGreenSoft,
+                  foreground: _kPartialGreen,
+                ),
+                Gap(12.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Flexible(
+                            child: Text(
+                              'Pay part now, rest on delivery',
+                              style: AppTextStyles.labelLarge.copyWith(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15.sp,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Gap(2.h),
+                      Text(
+                        'Pay ${info.payNow.toInrCurrency} now, ${info.payOnDelivery.toInrCurrency} in cash at your door',
+                        style: AppTextStyles.bodySmall
+                            .copyWith(color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                Gap(8.w),
+                _SelectionRadio(selected: selected),
+              ],
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: selected
+                  ? Padding(
+                      padding: EdgeInsets.only(top: 14.h),
+                      child: Column(
+                        children: <Widget>[
+                          Container(
+                            padding: EdgeInsets.all(12.w),
+                            decoration: BoxDecoration(
+                              color: _kPartialGreenSoft,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              children: <Widget>[
+                                _PartialRow(
+                                  label: 'Pay now (online)',
+                                  amount: info.payNow,
+                                  strong: true,
+                                ),
+                                Gap(6.h),
+                                _PartialRow(
+                                  label: 'Pay on delivery (cash)',
+                                  amount: info.payOnDelivery,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Gap(12.h),
+                          _PaymentActionButton(
+                            label: 'Pay ${info.payNow.toInrCurrency} now',
+                            icon: Icons.lock_rounded,
+                            isLoading: isPlacingOrder,
+                            onPressed: isPlacingOrder ? null : onPay,
+                          ),
+                        ],
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PartialRow extends StatelessWidget {
+  const _PartialRow({required this.label, required this.amount, this.strong = false});
+  final String label;
+  final double amount;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: <Widget>[
+        Text(label,
+            style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textSecondary,
+                fontWeight: strong ? FontWeight.w700 : FontWeight.w500)),
+        Text(amount.toInrCurrency,
+            style: AppTextStyles.bodyMedium.copyWith(
+                color: strong ? _kPartialGreen : AppColors.textPrimary,
+                fontWeight: FontWeight.w800)),
+      ],
+    );
+  }
+}

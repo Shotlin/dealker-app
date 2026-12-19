@@ -150,7 +150,8 @@ class QaGradeTile extends StatelessWidget {
                 ),
                 SizedBox(height: 6.h),
                 Text(label,
-                    style: sellHead(14.5, color: selected ? tint : ReturnColors.ink)),
+                    style: sellHead(14.5,
+                        color: selected ? tint : ReturnColors.ink)),
                 SizedBox(height: 2.h),
                 Text(sub,
                     textAlign: TextAlign.center,
@@ -317,8 +318,7 @@ class QaChoiceStrip<T> extends StatelessWidget {
               onTap: () => onChanged(o.value),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
-                padding:
-                    EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
                 decoration: BoxDecoration(
                   color: o.value == value ? ReturnColors.indigo : Colors.white,
                   borderRadius: BorderRadius.circular(14.r),
@@ -372,7 +372,9 @@ class QaAccessoryTile extends StatelessWidget {
           duration: const Duration(milliseconds: 160),
           padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 6.w),
           decoration: BoxDecoration(
-            color: value ? ReturnColors.green.withValues(alpha: 0.08) : Colors.white,
+            color: value
+                ? ReturnColors.green.withValues(alpha: 0.08)
+                : Colors.white,
             borderRadius: BorderRadius.circular(16.r),
             border: Border.all(
                 color: value ? ReturnColors.green : ReturnColors.line,
@@ -400,7 +402,8 @@ class QaAccessoryTile extends StatelessWidget {
               SizedBox(height: 6.h),
               Text(label,
                   textAlign: TextAlign.center,
-                  style: sellBody(12, color: ReturnColors.ink, w: FontWeight.w700)),
+                  style: sellBody(12,
+                      color: ReturnColors.ink, w: FontWeight.w700)),
               Text(value ? 'Included' : 'Not included',
                   style: sellBody(10.5,
                       color: value ? ReturnColors.green : ReturnColors.muted)),

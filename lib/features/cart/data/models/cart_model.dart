@@ -23,6 +23,7 @@ abstract class CartModel with _$CartModel {
     @JsonKey(name: 'count') @Default(0) int itemCount,
     @JsonKey(fromJson: _cartSubtotalFromJson) @Default(0) double tipAmount,
     String? deliveryInstructions,
+    @Default(0) int cartVersion,
   }) = _CartModel;
 
   factory CartModel.fromJson(Map<String, dynamic> json) =>
@@ -35,6 +36,7 @@ abstract class CartModel with _$CartModel {
       itemCount: itemCount,
       tipAmount: tipAmount,
       deliveryInstructions: deliveryInstructions,
+      cartVersion: cartVersion,
     );
   }
 }

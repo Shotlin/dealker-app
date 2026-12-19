@@ -178,7 +178,10 @@ class RefreshInterceptor extends Interceptor {
     RequestOptions requestOptions,
     String accessToken,
   ) {
+    // A multipart body can only be read once; a retried upload needs a copy.
+    final Object? data = requestOptions.data;
     final options = requestOptions.copyWith(
+      data: data is FormData ? data.clone() : data,
       headers: <String, dynamic>{
         ...requestOptions.headers,
         'Authorization': 'Bearer $accessToken',

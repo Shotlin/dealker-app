@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "802646854363",
-    "project_id": "dealker",
-    "storage_bucket": "dealker.firebasestorage.app"
+    "project_number": "558136740376",
+    "project_id": "dealkr-app",
+    "storage_bucket": "dealkr-app.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:802646854363:android:7384771e7f36d1bd665afe",
+        "mobilesdk_app_id": "1:558136740376:android:1e8c5f61adbc33643c516d",
         "android_client_info": {
           "package_name": "com.dealkr.app"
         }
@@ -15,7 +15,26 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBJJqvLI-10Smy4kp3OwPX0Ooi46PFhOR8"
+          "current_key": "AIzaSyA95kU2Yc8kEkwNKBNNY2DLqXqz1-Aze3M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:558136740376:android:8023235af5f011cc3c516d",
+        "android_client_info": {
+          "package_name": "com.dealkr.dealkr_vendor"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA95kU2Yc8kEkwNKBNNY2DLqXqz1-Aze3M"
         }
       ],
       "services": {

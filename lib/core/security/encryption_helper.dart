@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'package:dealker_app/core/constants/storage_keys.dart';
+import 'package:dealker_app/core/storage/safe_secure_storage.dart';
 
 class EncryptionHelper {
   EncryptionHelper({FlutterSecureStorage? secureStorage})
@@ -18,27 +19,27 @@ class EncryptionHelper {
             );
 
   final FlutterSecureStorage _secureStorage;
+  late final SafeSecureStorage _safe = SafeSecureStorage(_secureStorage);
 
   Future<HiveAesCipher> getHiveCipher() async {
-    final base64Key = await _secureStorage.read(
-      key: StorageKeys.hiveEncryptionKey,
-    );
+    final base64Key = await _safe.read(StorageKeys.hiveEncryptionKey);
 
     if (base64Key == null || base64Key.isEmpty) {
       final newKey = _generateKey();
-      await _secureStorage.write(
-        key: StorageKeys.hiveEncryptionKey,
-        value: base64Encode(newKey),
+      await _safe.write(StorageKeys.hiveEncryptionKey, base64Encode(newKey),
       );
       return HiveAesCipher(newKey);
     }
 
-    final decoded = base64Decode(base64Key);
+    List<int> decoded;
+    try {
+      decoded = base64Decode(base64Key);
+    } on FormatException {
+      decoded = const <int>[];
+    }
     if (decoded.length != 32) {
       final newKey = _generateKey();
-      await _secureStorage.write(
-        key: StorageKeys.hiveEncryptionKey,
-        value: base64Encode(newKey),
+      await _safe.write(StorageKeys.hiveEncryptionKey, base64Encode(newKey),
       );
       return HiveAesCipher(newKey);
     }

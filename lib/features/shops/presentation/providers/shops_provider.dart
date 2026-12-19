@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -36,9 +37,39 @@ final nearbyShopsProvider =
   ];
 });
 
+/// The signed-in customer's followed shops (Account → Followed shops). Falls back to the nearby list filtered
+/// by follow state when the server has no dedicated endpoint yet.
+final followedShopsProvider =
+    FutureProvider.autoDispose<List<ShopSummary>>((Ref ref) async {
+  final dio = ref.watch(dioClientProvider);
+  final origin = ref.watch(shopOriginProvider);
+  try {
+    final response = await dio.get<dynamic>(
+      '/discovery/shops/following',
+      queryParameters: <String, dynamic>{
+        if (origin != null) 'lat': origin.lat,
+        if (origin != null) 'lng': origin.lng,
+        if (origin?.addressId != null) 'addressId': origin!.addressId,
+      },
+    );
+    final body = response.data;
+    if (body is Map && body['data'] is List) {
+      return <ShopSummary>[
+        for (final dynamic row in body['data'] as List)
+          if (row is Map) ShopSummary.fromJson(Map<String, dynamic>.from(row)),
+      ];
+    }
+  } on DioException catch (e) {
+    if (e.response?.statusCode == 401) rethrow;
+  }
+  final List<ShopSummary> nearby = await ref.watch(nearbyShopsProvider(30).future);
+  return nearby.where((ShopSummary s) => s.isFollowing).toList();
+});
+
 /// Follow state the customer just changed (shop id -> following), applied on
 /// top of the list so the button flips instantly and survives list refreshes.
 class ShopFollowNotifier extends Notifier<Map<String, bool>> {
+  final Set<String> _pending = <String>{};
   @override
   Map<String, bool> build() => const <String, bool>{};
 
@@ -60,6 +91,7 @@ class ShopFollowNotifier extends Notifier<Map<String, bool>> {
               message: 'Follow your favourite shops and find them quickly.',
             );
     if (!allowed) return;
+    if (!_pending.add(shop.id)) return;
     final bool next = !isFollowing(shop);
     state = <String, bool>{...state, shop.id: next};
     try {
@@ -73,6 +105,8 @@ class ShopFollowNotifier extends Notifier<Map<String, bool>> {
       state = <String, bool>{...state, shop.id: !next};
       if (context.mounted)
         AppToast.show(context, 'Could not update. Try again.');
+    } finally {
+      _pending.remove(shop.id);
     }
   }
 }

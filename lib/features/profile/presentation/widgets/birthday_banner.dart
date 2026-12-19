@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
+import 'package:intl/intl.dart';
 
 import 'package:dealker_app/core/theme/app_colors.dart';
 import 'package:dealker_app/features/cart/presentation/widgets/cart_ui.dart';
@@ -8,32 +9,20 @@ import 'package:dealker_app/features/cart/presentation/widgets/cart_ui.dart';
 class BirthdayBanner extends StatelessWidget {
   const BirthdayBanner({
     required this.birthday,
-    required this.onSelectBirthday,
+    required this.onTap,
     super.key,
   });
 
   final DateTime? birthday;
-  final ValueChanged<DateTime> onSelectBirthday;
+
+  /// Opens Edit profile, where the birthday is filled in and saved.
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    if (birthday != null) {
-      return const SizedBox.shrink();
-    }
-
+    final saved = birthday;
     return InkWell(
-      onTap: () async {
-        final now = DateTime.now();
-        final selected = await showDatePicker(
-          context: context,
-          initialDate: DateTime(now.year - 20, now.month, now.day),
-          firstDate: DateTime(1950),
-          lastDate: now,
-        );
-        if (selected != null) {
-          onSelectBirthday(selected);
-        }
-      },
+      onTap: onTap,
       borderRadius: BorderRadius.circular(20.r),
       child: Ink(
         decoration: BoxDecoration(
@@ -51,10 +40,15 @@ class BirthdayBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('Add your birthday', style: jakarta(15.5.sp)),
+                    Text(
+                      saved == null ? 'Add your birthday' : 'Your birthday',
+                      style: jakarta(15.5.sp),
+                    ),
                     Gap(3.h),
                     Text(
-                      'Optional · get a surprise on your day',
+                      saved == null
+                          ? 'Optional · get a surprise on your day'
+                          : DateFormat('dd MMM yyyy').format(saved),
                       style: dm(12.5.sp, color: AU.muted),
                     ),
                   ],

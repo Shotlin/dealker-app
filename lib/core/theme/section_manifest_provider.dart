@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import 'package:dealker_app/core/diagnostics/remote_diagnostics.dart';
 import 'package:dealker_app/core/constants/api_constants.dart';
 import 'package:dealker_app/core/network/price_mode_interceptor.dart';
 import 'package:dealker_app/core/providers/store_provider.dart';
@@ -252,6 +253,12 @@ Future<SectionManifestResponse?> _fetchAndCacheSectionManifest(
     }
 
     if (cachedEncoded != encodedData) {
+      RemoteDiagnostics.log('sections_changed', data: <String, dynamic>{
+        'store': storeKey,
+        'tab': tabKey,
+        'sections': parsed.sections.length,
+        'hadCache': cachedEncoded != null,
+      });
       ref.read(_sectionManifestEpochProvider.notifier).bump();
     }
 
@@ -329,7 +336,9 @@ Dio _buildDio() {
       connectTimeout: const Duration(seconds: 25),
       receiveTimeout: const Duration(seconds: 40),
     ),
-  )..interceptors.add(PriceModeInterceptor());
+  )
+    ..interceptors.add(DiagnosticsInterceptor())
+    ..interceptors.add(PriceModeInterceptor());
 }
 
 Map<String, dynamic> _decodeToMap(dynamic cached) {

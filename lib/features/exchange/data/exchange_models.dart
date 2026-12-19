@@ -148,6 +148,7 @@ class ExchangeQa {
     required this.faceIdIssue,
     required this.cameraIssue,
     this.powersOn = true,
+    this.selfCheck = const <String, String>{},
   });
 
   final int ageMonths;
@@ -162,7 +163,11 @@ class ExchangeQa {
   final bool cameraIssue;
   final bool powersOn;
 
+  /// Optional checklist answers by check key (sell flow).
+  final Map<String, String> selfCheck;
+
   Map<String, dynamic> toJson() => <String, dynamic>{
+        if (selfCheck.isNotEmpty) 'selfCheck': selfCheck,
         'ageMonths': ageMonths,
         'screenScratches': screenScratches,
         'bodyDents': bodyDents,
@@ -185,6 +190,7 @@ class ExchangeQuote {
     required this.condition,
     required this.base,
     required this.deductions,
+    this.netPrice,
   });
 
   factory ExchangeQuote.fromJson(Map<String, dynamic> j) => ExchangeQuote(
@@ -198,8 +204,11 @@ class ExchangeQuote {
             .whereType<Map>()
             .map((Map e) => '${e['label']}')
             .toList(),
+        netPrice: (j['netPrice'] as num?)?.toDouble(),
       );
 
+  /// What the product costs after the credit — made by the server, never subtracted here.
+  final double? netPrice;
   final double value;
 
   /// What is taken off the new product (the value, capped to the programme's share of its price).
@@ -222,14 +231,52 @@ class ExchangeTarget {
     required this.productId,
     required this.name,
     required this.price,
+    this.shopProductId,
+    this.shopId,
   });
   final String productId;
   final String name;
   final double price;
+  final String? shopProductId;
+  final String? shopId;
 }
 
 class ExchangeSummary {
   const ExchangeSummary({required this.enabled, required this.maxValue});
   final bool enabled;
   final double maxValue;
+}
+
+/// A saved exchange applied to a product (server's `GET/POST /cart/exchange`). Every number is the server's.
+class AppliedExchange {
+  const AppliedExchange({
+    required this.requestId,
+    required this.productId,
+    required this.deviceName,
+    required this.credit,
+    required this.price,
+    required this.netPrice,
+    this.requestCode = '',
+    this.color,
+  });
+
+  factory AppliedExchange.fromJson(Map<String, dynamic> j) => AppliedExchange(
+        requestId: '${j['requestId']}',
+        requestCode: '${j['requestCode'] ?? ''}',
+        productId: '${j['productId']}',
+        deviceName: '${j['deviceName'] ?? ''}',
+        color: j['color'] as String?,
+        credit: (j['credit'] as num?)?.toDouble() ?? 0,
+        price: (j['price'] as num?)?.toDouble() ?? 0,
+        netPrice: (j['netPrice'] as num?)?.toDouble() ?? 0,
+      );
+
+  final String requestId;
+  final String requestCode;
+  final String productId;
+  final String deviceName;
+  final String? color;
+  final double credit;
+  final double price;
+  final double netPrice;
 }

@@ -1,4 +1,7 @@
+import 'package:dealker_app/core/media/video_upload.dart';
+import 'package:dealker_app/core/media/video_upload_card.dart';
 import 'package:dealker_app/shared/widgets/app_image.dart';
+import 'package:dealker_app/shared/widgets/attention_card.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -15,6 +18,9 @@ import 'package:dealker_app/features/repair/presentation/widgets/repair_art.dart
 import 'package:dealker_app/features/repair/presentation/widgets/repair_ui.dart';
 import 'package:dealker_app/features/repair/repair_models.dart';
 import 'package:dealker_app/features/repair/repair_providers.dart';
+import 'package:dealker_app/features/sell_phone/data/qc_models.dart';
+import 'package:dealker_app/features/sell_phone/presentation/sell_providers.dart';
+import 'package:dealker_app/features/sell_phone/presentation/sell_qc_widgets.dart';
 
 /// Issues offered on the problems step, in the design's order.
 const List<String> _problemKeys = <String>[
@@ -75,6 +81,8 @@ class _RepairRequestScreenState extends ConsumerState<RepairRequestScreen> {
         issues: d.issues,
         addressId: d.addressId!,
         description: d.notes,
+        imei: d.imei,
+        selfCheck: d.selfCheck,
         mediaIds: <String>[
           for (final RepairPhoto p in d.photos)
             if (p.mediaId != null) p.mediaId!,
@@ -101,7 +109,7 @@ class _RepairRequestScreenState extends ConsumerState<RepairRequestScreen> {
     final RepairDraft d = ref.watch(repairDraftProvider);
     final bool canNext = switch (_step) {
       0 => d.hasDevice,
-      1 => d.issues.isNotEmpty && !d.uploading,
+      1 => d.issues.isNotEmpty && !d.uploading && d.hasImei,
       _ => d.addressId != null,
     };
     final String cta = switch (_step) {
@@ -241,6 +249,19 @@ class _DeviceStep extends ConsumerStatefulWidget {
 
 class _DeviceStepState extends ConsumerState<_DeviceStep> {
   final TextEditingController _search = TextEditingController();
+  final GlobalKey _modelKey = GlobalKey();
+
+  /// Brand picked: bring the model list straight into view (no hunting down a long page).
+  void _revealModels() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final BuildContext? c = _modelKey.currentContext;
+      if (c != null && mounted) {
+        Scrollable.ensureVisible(c,
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOut);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -368,6 +389,7 @@ class _DeviceStepState extends ConsumerState<_DeviceStep> {
               selected: d.brand,
               onTap: (RepairBrand b) {
                 ref.read(repairDraftProvider.notifier).setBrand(b.name);
+                _revealModels();
                 _search.clear();
                 setState(() {});
               },
@@ -376,7 +398,7 @@ class _DeviceStepState extends ConsumerState<_DeviceStep> {
         ),
         if ((d.brand ?? '').isNotEmpty) ...<Widget>[
           const SizedBox(height: 22),
-          Text('Choose model', style: rtHead(16)),
+          Text('Choose model', key: _modelKey, style: rtHead(16)),
           const SizedBox(height: 10),
           ref.watch(repairModelsProvider(d.brand!)).when(
                 loading: () => const Column(
@@ -736,13 +758,44 @@ class _ProblemsStep extends ConsumerStatefulWidget {
 }
 
 class _ProblemsStepState extends ConsumerState<_ProblemsStep> {
+  late final TextEditingController _imei =
+      TextEditingController(text: ref.read(repairDraftProvider).imei);
   late final TextEditingController _notes =
       TextEditingController(text: ref.read(repairDraftProvider).notes);
 
   @override
   void dispose() {
     _notes.dispose();
+    _imei.dispose();
     super.dispose();
+  }
+
+  /// Optional full phone check (same checklist as Sell). The shop sees the answers with the request.
+  Widget _selfCheckCard() {
+    final List<QcSection> sections =
+        ref.watch(sellSelfCheckProvider).value ?? const <QcSection>[];
+    if (sections.isEmpty) return const SizedBox.shrink();
+    final Map<String, String> answers = ref.watch(repairDraftProvider).selfCheck;
+    return AttentionCard(
+      highlight: answers.isEmpty,
+      icon: Image.asset('assets/repair/fullcheck.png', fit: BoxFit.contain),
+      title: 'Full phone check (optional)',
+      subtitle: answers.isEmpty
+          ? 'Screen, buttons, sound, network and more. The shop gets these details with your request.'
+          : '${answers.length} answered',
+      titleStyle: rtHead(15),
+      subtitleStyle: rtBody(12.5),
+      onTap: () async {
+        final Map<String, String> work = Map<String, String>.of(answers);
+        await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+            builder: (_) =>
+                SellSelfCheckScreen(
+                    sections: sections, answers: work, allGood: true)));
+        if (mounted) {
+          ref.read(repairDraftProvider.notifier).setSelfCheck(work);
+        }
+      },
+    );
   }
 
   Future<void> _add(RepairConfig cfg) async {
@@ -778,9 +831,12 @@ class _ProblemsStepState extends ConsumerState<_ProblemsStep> {
             ),
           );
         case 'video':
-          final XFile? v = await picker.pickVideo(
-            source: ImageSource.gallery,
-            maxDuration: const Duration(minutes: 2),
+        case 'record':
+          if (!mounted) return;
+          final XFile? v = await pickCheckedVideo(
+            context,
+            ref.read(videoCompressorProvider),
+            choice == 'record' ? ImageSource.camera : ImageSource.gallery,
           );
           if (v != null) files.add(v);
       }
@@ -903,6 +959,8 @@ class _ProblemsStepState extends ConsumerState<_ProblemsStep> {
               );
             },
           ),
+        const SizedBox(height: 20),
+        _selfCheckCard(),
         const SizedBox(height: 24),
         Row(
           children: <Widget>[
@@ -968,14 +1026,36 @@ class _ProblemsStepState extends ConsumerState<_ProblemsStep> {
           ),
         ),
         const SizedBox(height: 24),
+        Text('Last 4 digits of IMEI', style: rtHead(16)),
+        const SizedBox(height: 10),
+        TextField(
+          key: const Key('repair-imei'),
+          controller: _imei,
+          maxLength: 4,
+          keyboardType: TextInputType.number,
+          inputFormatters: <TextInputFormatter>[
+            FilteringTextInputFormatter.digitsOnly
+          ],
+          onChanged: ref.read(repairDraftProvider.notifier).setImei,
+          decoration: InputDecoration(
+            counterText: '',
+            hintText: 'Required · dial *#06# to see the IMEI',
+            filled: true,
+            fillColor: RT.field,
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none),
+          ),
+        ),
+        const SizedBox(height: 24),
         Row(children: <Widget>[
-          Text('Add photos ', style: rtHead(16)),
+          Text('Add photos or video ', style: rtHead(16)),
           Text('(optional)',
               style: rtBody(12.5, color: RT.grey, w: FontWeight.w600)),
         ]),
         const SizedBox(height: 6),
         Text(
-          'A photo helps the shop give you the right price.',
+          'Photos or a short video help the shop give you the right price.',
           style: rtBody(13.5),
         ),
         const SizedBox(height: 12),
@@ -985,7 +1065,7 @@ class _ProblemsStepState extends ConsumerState<_ProblemsStep> {
             scrollDirection: Axis.horizontal,
             children: <Widget>[
               _AddTile(
-                label: 'Add photo',
+                label: 'Photo / video',
                 icon: PhosphorIconsRegular.uploadSimple,
                 onTap: canAdd ? () => _add(cfg) : null,
               ),
@@ -1008,6 +1088,17 @@ class _ProblemsStepState extends ConsumerState<_ProblemsStep> {
             ],
           ),
         ),
+        for (final RepairPhoto p in d.photos)
+          if (p.video != null && p.mediaId == null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: VideoProgressCard(
+                task: p.video!,
+                onRemove: () => ref
+                    .read(repairDraftProvider.notifier)
+                    .removePhoto(p.path),
+              ),
+            ),
         const SizedBox(height: 8),
         Row(
           children: <Widget>[
@@ -1254,8 +1345,15 @@ class _SourceSheet extends StatelessWidget {
               ),
               row(
                 PhosphorIconsRegular.videoCamera,
+                'Record a video',
+                'Up to 2 minutes',
+                'record',
+                canVideo,
+              ),
+              row(
+                PhosphorIconsRegular.videoCamera,
                 'Choose a video',
-                'Show the problem in action',
+                'From your gallery, up to 2 minutes',
                 'video',
                 canVideo,
               ),

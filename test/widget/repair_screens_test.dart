@@ -342,10 +342,18 @@ void main() {
     await _pump(t, const RepairRequestScreen(), const <Override>[],
         container: c);
     await _shot(t, '02-device');
-    await t.tap(find.text('Next — describe the problem'));
+    await t.tap(find.text('Next'));
     await t.pump(const Duration(milliseconds: 300));
     await _shot(t, '03-problems');
-    await t.tap(find.text('Next — where are you?'));
+    // Without the last 4 IMEI digits, Next does not move on.
+    c.read(repairDraftProvider.notifier).setImei('12');
+    await t.pump();
+    await t.tap(find.text('Next'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('repair-imei'), skipOffstage: false), findsOneWidget);
+    c.read(repairDraftProvider.notifier).setImei('1234');
+    await t.pump();
+    await t.tap(find.text('Next'));
     await t.pump(const Duration(milliseconds: 300));
     await t.pump(const Duration(milliseconds: 300));
     await _shot(t, '04-location');

@@ -1,7 +1,9 @@
+import 'package:dartz/dartz.dart' show Either;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:dealker_app/core/di/providers.dart';
+import 'package:dealker_app/core/errors/failure.dart';
 import 'package:dealker_app/features/addresses/domain/entities/address_entity.dart';
 import 'package:dealker_app/features/addresses/presentation/providers/address_provider.dart';
 import 'package:dealker_app/features/cart/data/datasources/cart_enhancements_remote_datasource.dart';
@@ -23,10 +25,16 @@ final cartEnhancementsDataSourceProvider =
 class BillSummaryNotifier extends _$BillSummaryNotifier {
   @override
   Future<BillSummaryEntity> build() async {
-    final cart = await ref.watch(cartProvider.future);
+    // The bill is fetched only for a SERVER-CONFIRMED cart. It deliberately does NOT watch the (optimistic)
+    // cart itself: doing that fired GET /cart/summary in parallel with the PUT that changes the quantity, the
+    // GET read the old cart, and the equal server cart then caused no second fetch — the stale bill stayed.
+    // `revision` only moves after a cart change was confirmed by the server (and nothing else is queued).
+    ref.watch(cartSyncProvider.select((s) => s.revision));
+    final cart = await ref.read(cartProvider.future);
     if (cart.isEmpty) {
       return BillSummaryEntity.empty();
     }
+    final expectedCartVersion = cart.cartVersion;
 
     // Watch the applied coupon so the bill summary rebuilds whenever the user
     // applies or removes a coupon, without requiring a separate refresh call.
@@ -34,35 +42,51 @@ class BillSummaryNotifier extends _$BillSummaryNotifier {
 
     // Watch the confirmed Quick Delivery selection so the bill (and the
     // surcharge line + faster delivery estimate that come with it) rebuild
-    // the moment the customer confirms it in the schedule sheet — this was
-    // previously never sent to the backend at all, so the surcharge silently
-    // never applied to the total.
+    // the moment the customer confirms it in the schedule sheet.
     final quickDeliverySelected = ref.watch(
       checkoutProvider.select(
         (s) => s.selectedDeliverySlot?.quickDeliverySelected ?? false,
       ),
     );
 
-    // BUG FIX: this previously never sent an addressId at all, so the
-    // preview always priced delivery against the customer's DEFAULT saved
-    // address — even when they'd picked a different one for this order —
-    // while placeOrder() (orders.service.js) always uses the real submitted
-    // address. Ordering to a non-default address showed one delivery
-    // fee/free-delivery threshold here and charged a different one at
-    // checkout. `cartSelectedAddress` already resolves the right address
-    // (checkout selection, falling back to default) — it just wasn't wired
-    // into this request.
+    // `cartSelectedAddress` resolves the right address (checkout selection, falling back to default) so
+    // delivery is priced against the address the order will really use.
     final selectedAddress = ref.watch(cartSelectedAddressProvider);
 
-    final result =
-        await ref.read(cartEnhancementsDataSourceProvider).getCartSummary(
-              quickDeliverySelected: quickDeliverySelected,
-              addressId: selectedAddress?.id,
-            );
+    // A bill older than the cart is never shown: if the server priced an older cart version, ask again.
+    late Either<Failure, BillSummaryEntity> result;
+    for (var attempt = 0; attempt < 4; attempt++) {
+      result = await ref.read(cartEnhancementsDataSourceProvider).getCartSummary(
+            quickDeliverySelected: quickDeliverySelected,
+            addressId: selectedAddress?.id,
+            couponCode: appliedCoupon?.code,
+          );
+      final fetched = result.fold((_) => null, (b) => b);
+      if (fetched == null) break; // a failure is handled below
+      final stale = expectedCartVersion > 0 &&
+          fetched.cartVersion > 0 &&
+          fetched.cartVersion < expectedCartVersion;
+      if (!stale) break;
+      if (attempt == 3) {
+        throw StateError('Your bill is still updating. Please try again.');
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
 
     return result.fold(
       (failure) => throw StateError(failure.message),
       (summary) {
+        // Server priced the coupon itself (same function that charges the order): use its numbers as they are.
+        if (appliedCoupon != null && summary.coupon != null) {
+          if (summary.coupon!['valid'] != true) {
+            // The server refused this coupon for this cart — drop it, so what is shown is what is charged.
+            Future<void>.microtask(
+              () => ref.read(checkoutProvider.notifier).removeCoupon(),
+            );
+          }
+          return summary;
+        }
+        // Older server (does not price coupons): fall back to the client-side overlay below.
         // A manually-typed coupon code lives in client-side Riverpod state,
         // not the server session, so it isn't reflected in the backend
         // response at all. `summary.couponDiscount`/`totalPayable` may
@@ -117,7 +141,10 @@ class BillSummaryNotifier extends _$BillSummaryNotifier {
         final gstAmount = summary.fees
             .firstWhere((f) => f.code == 'GST', orElse: () => const FeeLine())
             .amount;
-        final preTaxTotalOld = basePayable - gstAmount - summary.tipAmount;
+        // The server deducts the trade-in AFTER GST, so add it back to find the pre-tax base, subtract it again below.
+        final exchangeOff = summary.exchange?.total ?? 0;
+        final preTaxTotalOld =
+            basePayable + exchangeOff - gstAmount - summary.tipAmount;
         final gstRate = (gstAmount > 0 && preTaxTotalOld > 0)
             ? gstAmount / preTaxTotalOld
             : 0.0;
@@ -139,7 +166,8 @@ class BillSummaryNotifier extends _$BillSummaryNotifier {
         }
 
         final gstAmountNew = preTaxTotalNew * gstRate;
-        final newPayable = preTaxTotalNew + gstAmountNew + summary.tipAmount;
+        final newPayable = (preTaxTotalNew + gstAmountNew + summary.tipAmount - exchangeOff)
+            .clamp(0.0, double.infinity);
 
         // The "Your savings" breakdown is computed server-side from whichever
         // auto-applied discount was active — first-time-offer OR cart-

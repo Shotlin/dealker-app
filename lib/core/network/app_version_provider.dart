@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:dealker_app/core/diagnostics/remote_diagnostics.dart';
 import 'package:dealker_app/core/constants/api_constants.dart';
 
 part 'app_version_provider.g.dart';
@@ -61,7 +62,7 @@ Future<AppVersionCheckResult> appVersionCheck(Ref ref) async {
         connectTimeout: const Duration(seconds: 5),
         receiveTimeout: const Duration(seconds: 5),
       ),
-    );
+    )..interceptors.add(DiagnosticsInterceptor());
 
     final response = await dio.get<dynamic>(
       ApiConstants.appVersionCheck,

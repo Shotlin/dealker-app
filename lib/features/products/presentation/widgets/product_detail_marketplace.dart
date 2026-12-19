@@ -4,6 +4,9 @@ import 'package:dealker_app/core/theme/app_colors.dart';
 import 'package:dealker_app/shared/widgets/app_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:dealker_app/core/config/app_config.dart';
+import 'package:dealker_app/shared/widgets/media_gallery.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -86,11 +89,37 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
     return list;
   }
 
+  String? get _video {
+    final String v = (widget.product.videoUrl ?? '').trim();
+    return v.isEmpty ? null : v;
+  }
+
+  void _openMedia(BuildContext c, List<String> imgs, String? video, int i) {
+    if (video == null && i < imgs.length) {
+      FullscreenImageViewer.open(
+        c,
+        images: imgs.map<String>((String u) => webImageSource(u)).toList(),
+        initialIndex: i,
+      );
+      return;
+    }
+    MediaViewer.open(
+      c,
+      items: <GalleryItem>[
+        ...imgs.map((String u) => GalleryItem(webImageSource(u))),
+        if (video != null) GalleryItem(video, isVideo: true),
+      ],
+      initialIndex: i,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ProductEntity p = widget.product;
     final ({String title, String? chip}) name = splitProductName(p.name);
     final List<String> imgs = _images;
+    final String? video = _video;
+    final int total = imgs.length + (video != null ? 1 : 0);
     final bool wished = ref.watch(
       wishlistIdsProvider.select((Set<String> ids) => ids.contains(p.id)),
     );
@@ -126,6 +155,17 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
                     onPressed: widget.onBack,
                   ),
                   const Spacer(),
+                  IconButton(
+                    tooltip: 'Share',
+                    icon: const Icon(Icons.ios_share_rounded, color: _ink),
+                    onPressed: () {
+                      final String slug = p.slug.trim();
+                      final String link = slug.isEmpty
+                          ? AppConfig.defaultWebBaseUrl
+                          : '${AppConfig.defaultWebBaseUrl}/products/$slug';
+                      Share.share('${p.name}\n$link');
+                    },
+                  ),
                   IconButton(
                     icon: Icon(
                       wished ? Icons.favorite : Icons.favorite_border_rounded,
@@ -175,38 +215,47 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
                 children: <Widget>[
                   PageView.builder(
                     controller: _pc,
-                    itemCount: imgs.isEmpty ? 1 : imgs.length,
+                    itemCount: total == 0 ? 1 : total,
                     onPageChanged: (int i) => setState(() => _i = i),
                     itemBuilder: (BuildContext c, int i) => GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: imgs.isEmpty
+                      onTap: total == 0
                           ? null
-                          : () => FullscreenImageViewer.open(
-                                c,
-                                images: imgs
-                                    .map<String>(
-                                      (dynamic u) => webImageSource('$u'),
-                                    )
-                                    .toList(),
-                                initialIndex: i,
-                              ),
+                          : () => _openMedia(c, imgs, video, i),
                       child: Padding(
                         padding: EdgeInsets.symmetric(
                             horizontal: 36.w, vertical: 6.h),
-                        child: imgs.isEmpty
+                        child: total == 0
                             ? const Icon(
                                 Icons.image_not_supported_outlined,
                                 color: _muted,
                                 size: 48,
                               )
-                            : Image.network(
-                                webImageSource(imgs[i]),
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.image_not_supported_outlined,
-                                  color: _muted,
-                                  size: 48,
-                                ),
+                            : Stack(
+                                alignment: Alignment.center,
+                                fit: StackFit.expand,
+                                children: <Widget>[
+                                  if (imgs.isNotEmpty)
+                                    Image.network(
+                                      webImageSource(
+                                          imgs[i < imgs.length ? i : 0]),
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, __, ___) => const Icon(
+                                        Icons.image_not_supported_outlined,
+                                        color: _muted,
+                                        size: 48,
+                                      ),
+                                    ),
+                                  if (i >= imgs.length)
+                                    const Center(
+                                      child: Icon(
+                                        Icons.play_circle_fill_rounded,
+                                        key: ValueKey<String>('pdp-video-play'),
+                                        color: _indigo,
+                                        size: 64,
+                                      ),
+                                    ),
+                                ],
                               ),
                       ),
                     ),
@@ -217,7 +266,7 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
                       top: 6.h,
                       child: ConditionTag(condition: widget.condition!),
                     ),
-                  if (imgs.length > 1)
+                  if (total > 1)
                     Positioned(
                       right: 20.w,
                       bottom: 8.h,
@@ -231,7 +280,7 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
                           borderRadius: BorderRadius.circular(14.r),
                         ),
                         child: Text(
-                          '${_i + 1}/${imgs.length}',
+                          '${_i + 1}/$total',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 11.sp,
@@ -243,13 +292,13 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
                 ],
               ),
             ),
-            if (imgs.length > 1)
+            if (total > 1)
               SizedBox(
                 height: 62.h,
                 child: ListView.separated(
                   padding: EdgeInsets.symmetric(horizontal: 16.w),
                   scrollDirection: Axis.horizontal,
-                  itemCount: imgs.length,
+                  itemCount: total,
                   separatorBuilder: (_, __) => SizedBox(width: 10.w),
                   itemBuilder: (BuildContext c, int i) => GestureDetector(
                     onTap: () => _pc.animateToPage(
@@ -268,11 +317,16 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
                           width: i == _i ? 2 : 1,
                         ),
                       ),
-                      child: Image.network(
-                        webImageSource(imgs[i]),
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const SizedBox(),
-                      ),
+                      child: i >= imgs.length
+                          ? const Center(
+                              child: Icon(Icons.play_circle_fill_rounded,
+                                  color: _indigo, size: 30),
+                            )
+                          : Image.network(
+                              webImageSource(imgs[i]),
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const SizedBox(),
+                            ),
                     ),
                   ),
                 ),
@@ -443,6 +497,11 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
                       product: p,
                       offer: exchange,
                       onCheckValue: widget.onExchange,
+                      applied: ref.watch(appliedExchangeProvider(p.id)).asData?.value,
+                      onRemove: () async {
+                        await ref.read(exchangeRepositoryProvider).remove(p.id);
+                        ref.invalidate(appliedExchangeProvider(p.id));
+                      },
                     ),
                   ],
                   SizedBox(height: 8.h),
@@ -523,8 +582,6 @@ class _PdpHeadState extends ConsumerState<PdpHead> {
       ),
     );
   }
-
-
 }
 
 /// Add to Cart (outlined) + Buy Now (filled) — design bottom bar.

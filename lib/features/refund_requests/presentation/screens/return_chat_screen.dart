@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import 'package:dealker_app/features/refund_requests/data/return_chat_repository
 import 'package:dealker_app/features/refund_requests/domain/entities/refund_request_status_entity.dart';
 import 'package:dealker_app/features/refund_requests/presentation/providers/return_providers.dart';
 import 'package:dealker_app/features/refund_requests/presentation/widgets/return_ui.dart';
+import 'package:dealker_app/features/support/presentation/widgets/chat_attachments.dart';
 
 /// Chat with the Dealkr team about one return (the support conversation linked to the refund request).
 /// The conversation is created with the first message; new replies arrive by polling while the screen is open.
@@ -41,6 +43,21 @@ class _ReturnChatScreenState extends ConsumerState<ReturnChatScreen> {
 
   ReturnChatRepository get _repo => ref.read(returnChatRepositoryProvider);
 
+  late final ChatDrafts _drafts = ChatDrafts(({
+    required String name,
+    required bool isImage,
+    String? path,
+    Uint8List? bytes,
+    int? size,
+  }) =>
+      _repo.uploadAttachment(
+        name: name,
+        isImage: isImage,
+        path: path,
+        bytes: bytes,
+        size: size,
+      ));
+
   @override
   void initState() {
     super.initState();
@@ -53,6 +70,7 @@ class _ReturnChatScreenState extends ConsumerState<ReturnChatScreen> {
     _poll?.cancel();
     _text.dispose();
     _scroll.dispose();
+    _drafts.dispose();
     super.dispose();
   }
 
@@ -106,7 +124,15 @@ class _ReturnChatScreenState extends ConsumerState<ReturnChatScreen> {
 
   Future<void> _send() async {
     final String body = _text.text.trim();
-    if (body.isEmpty || _sending) return;
+    final List<ChatAttachment> files = _drafts.snapshot();
+    if ((body.isEmpty && files.isEmpty) || _sending || _drafts.uploading) {
+      return;
+    }
+    if (_thread == null && body.isEmpty) {
+      AppToast.show(
+          context, 'Write a short message first, then add your files.');
+      return;
+    }
     setState(() => _sending = true);
     try {
       final ReturnChatThread? cur = _thread;
@@ -118,11 +144,17 @@ class _ReturnChatScreenState extends ConsumerState<ReturnChatScreen> {
           returnNumber: widget.request.returnNumber ?? widget.order.orderNumber,
           message: body,
         );
+        // A new conversation takes text only; the files follow as the next message.
+        if (files.isNotEmpty) {
+          await _repo.send(next.ticketId, '', attachments: files);
+          next = await _repo.open(next.ticketId);
+        }
       } else {
-        await _repo.send(cur.ticketId, body);
+        await _repo.send(cur.ticketId, body, attachments: files);
         next = await _repo.open(cur.ticketId);
       }
       _text.clear();
+      _drafts.clear();
       if (mounted) setState(() => _thread = next);
       _scrollIfNew();
     } catch (e) {
@@ -143,64 +175,86 @@ class _ReturnChatScreenState extends ConsumerState<ReturnChatScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12.sp, color: ReturnColors.muted),
             )
-          : Row(
+          : Column(
+              mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Expanded(
-                  child: TextField(
-                    controller: _text,
-                    minLines: 1,
-                    maxLines: 4,
-                    textInputAction: TextInputAction.newline,
-                    style: TextStyle(fontSize: 13.sp),
-                    decoration: InputDecoration(
-                      hintText: 'Type your message',
-                      filled: true,
-                      fillColor: ReturnColors.indigoSoft.withValues(alpha: 0.5),
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 14.w,
-                        vertical: 10.h,
+                ListenableBuilder(
+                  listenable: _drafts,
+                  builder: (BuildContext _, Widget? __) => DraftChips(
+                    drafts: _drafts.items,
+                    uploading: _drafts.uploading,
+                    onRemove: _drafts.removeAt,
+                  ),
+                ),
+                Row(
+                  children: <Widget>[
+                    ListenableBuilder(
+                      listenable: _drafts,
+                      builder: (BuildContext c, Widget? __) => AttachButtons(
+                        enabled: _drafts.canAdd && !_sending,
+                        onPhoto: () => _drafts.pick(c, photo: true),
+                        onFile: () => _drafts.pick(c, photo: false),
                       ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(22.r),
-                        borderSide: BorderSide.none,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(22.r),
-                        borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(22.r),
-                        borderSide: const BorderSide(
-                          color: ReturnColors.indigoLine,
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: _text,
+                        minLines: 1,
+                        maxLines: 4,
+                        textInputAction: TextInputAction.newline,
+                        style: TextStyle(fontSize: 13.sp),
+                        decoration: InputDecoration(
+                          hintText: 'Type your message',
+                          filled: true,
+                          fillColor:
+                              ReturnColors.indigoSoft.withValues(alpha: 0.5),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 14.w,
+                            vertical: 10.h,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(22.r),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(22.r),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(22.r),
+                            borderSide: const BorderSide(
+                              color: ReturnColors.indigoLine,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-                SizedBox(width: 8.w),
-                SizedBox(
-                  width: 44.w,
-                  height: 44.w,
-                  child: ElevatedButton(
-                    onPressed: _sending ? null : _send,
-                    style: ElevatedButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      backgroundColor: ReturnColors.indigo,
-                      foregroundColor: Colors.white,
-                      shape: const CircleBorder(),
-                      elevation: 0,
+                    SizedBox(width: 8.w),
+                    SizedBox(
+                      width: 44.w,
+                      height: 44.w,
+                      child: ElevatedButton(
+                        onPressed: _sending ? null : _send,
+                        style: ElevatedButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          backgroundColor: ReturnColors.indigo,
+                          foregroundColor: Colors.white,
+                          shape: const CircleBorder(),
+                          elevation: 0,
+                        ),
+                        child: _sending
+                            ? SizedBox(
+                                width: 18.w,
+                                height: 18.w,
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Icon(Icons.send_rounded, size: 20.sp),
+                      ),
                     ),
-                    child: _sending
-                        ? SizedBox(
-                            width: 18.w,
-                            height: 18.w,
-                            child: const CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Icon(Icons.send_rounded, size: 20.sp),
-                  ),
+                  ],
                 ),
               ],
             ),
@@ -313,14 +367,16 @@ class _Bubble extends StatelessWidget {
                   ),
                 ),
               ),
-            Text(
-              message.body,
-              style: TextStyle(
-                fontSize: 12.5.sp,
-                height: 1.35,
-                color: mine ? Colors.white : ReturnColors.ink,
+            BubbleAttachments(items: message.attachments, onDark: mine),
+            if (message.body.isNotEmpty)
+              Text(
+                message.body,
+                style: TextStyle(
+                  fontSize: 12.5.sp,
+                  height: 1.35,
+                  color: mine ? Colors.white : ReturnColors.ink,
+                ),
               ),
-            ),
             SizedBox(height: 3.h),
             Text(
               DateFormat('dd MMM, hh:mm a').format(message.at),

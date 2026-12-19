@@ -10,6 +10,7 @@ import 'package:dealker_app/shared/widgets/loading/dealker_loading_screen.dart';
 import 'package:dealker_app/shared/widgets/loading/dealker_page_loader.dart';
 import 'package:dealker_app/core/analytics/analytics_service.dart';
 import 'package:dealker_app/core/theme/app_colors.dart';
+import 'package:dealker_app/core/theme/web_tokens.dart';
 import 'package:dealker_app/core/utils/app_toast.dart';
 import 'package:dealker_app/features/auth/presentation/providers/auth_gate_controller.dart';
 import 'package:dealker_app/features/business_account/presentation/providers/price_mode_provider.dart';
@@ -202,27 +203,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         // (white time/battery/signal) unreadable against it — force dark
         // icons here regardless of collapsed state, matching the pattern
         // already used on the Home screen.
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: const SystemUiOverlayStyle(
-            statusBarIconBrightness: Brightness.dark,
-            statusBarBrightness: Brightness.light,
-            systemNavigationBarIconBrightness: Brightness.dark,
-          ),
-          child: Scaffold(
-            backgroundColor: AppColors.bgPrimary,
-            body: Center(
-              child: ConstrainedBox(
-                constraints:
-                    BoxConstraints(maxWidth: wideWeb ? 1200 : double.infinity),
-                child: AnimatedBuilder(
-                  animation: _scrollController,
-                  builder: (context, _) => CustomScrollView(
-                    controller: _scrollController,
-                    slivers: <Widget>[
+        final List<Widget> contentSlivers = <Widget>[
                       SliverToBoxAdapter(
                         child: wideWeb
                             ? Padding(
-                                padding: const EdgeInsets.all(20),
+                                padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
                                 child: WebProductOverview(
                                   product: effectiveProduct,
                                   onExchange: exchange?.eligible == true
@@ -303,12 +288,41 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           child: SizedBox(height: 80),
                         ),
                       ),
-                      if (wideWeb)
-                        SliverToBoxAdapter(
-                          child: WebStorefrontFooter(
-                              onNavigate: (path) => context.go(path)),
-                        ),
-                    ],
+                    ];
+
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: const SystemUiOverlayStyle(
+            statusBarIconBrightness: Brightness.dark,
+            statusBarBrightness: Brightness.light,
+            systemNavigationBarIconBrightness: Brightness.dark,
+          ),
+          child: Scaffold(
+            backgroundColor: wideWeb ? WebTokens.canvas : AppColors.bgPrimary,
+            body: Center(
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxWidth: double.infinity),
+                child: AnimatedBuilder(
+                  animation: _scrollController,
+                  builder: (context, _) => CustomScrollView(
+                    controller: _scrollController,
+                    slivers: wideWeb
+                        ? <Widget>[
+                            SliverPadding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: ((MediaQuery.sizeOf(context).width -
+                                            (WebTokens.maxContent - 32)) /
+                                        2)
+                                    .clamp(0.0, double.infinity),
+                              ),
+                              sliver: SliverMainAxisGroup(slivers: contentSlivers),
+                            ),
+                            SliverToBoxAdapter(
+                              child: WebStorefrontFooter(
+                                  onNavigate: (path) => context.push(path)),
+                            ),
+                          ]
+                        : contentSlivers,
                   ),
                 ),
               ),
@@ -392,6 +406,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         'productId': p.id,
         'name': p.name,
         'price': p.effectivePrice.toStringAsFixed(0),
+        if ((p.shopProductId ?? '').isNotEmpty) 'shopProductId': p.shopProductId!,
+        if ((p.shopId ?? '').isNotEmpty) 'shopId': p.shopId!,
         if (typeKey != null) 'type': typeKey,
       },
     ).toString();
@@ -413,7 +429,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       context.push(RouteNames.cart);
   }
 
-  /// A shared product link (e.g. dealker.in/products/:slug, opened via App
+  /// A shared product link (e.g. dealkr.com/products/:slug, opened via App
   /// Links) cold-starts the app directly onto this screen with nothing
   /// else on the navigation stack. `Navigator.pop` on an empty stack left
   /// the user staring at a black screen instead of leaving the app or

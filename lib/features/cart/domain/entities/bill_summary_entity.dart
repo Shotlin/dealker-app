@@ -26,12 +26,21 @@ abstract class BillSummaryEntity with _$BillSummaryEntity {
     @Default(DistanceInfo()) DistanceInfo distance,
     @Default(FreeDeliveryInfo()) FreeDeliveryInfo freeDelivery,
     @Default(0) double totalPayable,
+    // Trade-in credit already deducted from totalPayable by the server (null = no exchange).
+    ExchangeBill? exchange,
     @Default(<FeeLine>[]) List<FeeLine> fees,
     @Default(PaymentMethodsInfo()) PaymentMethodsInfo paymentMethods,
+    @Default(PartialPaymentInfo()) PartialPaymentInfo partialPayment,
     @Default(CartMilestoneProgress()) CartMilestoneProgress cartMilestone,
     @Default(QuickDeliveryInfo()) QuickDeliveryInfo quickDelivery,
     FirstTimeOfferInfo? firstTimeOffer,
     FirstTimeOfferTeaserInfo? firstTimeOfferTeaser,
+    // Version of the server cart this bill was priced for (0 = older server). Used to drop a bill that is older
+    // than the cart, and sent back with POST /orders so the server can refuse a stale confirmation.
+    @Default(0) int cartVersion,
+    // Server's verdict on the coupon code sent with the request: {code, valid, discount, freeDelivery, message}.
+    // null = the server did not look at a coupon (older server, or none sent).
+    Map<String, dynamic>? coupon,
   }) = _BillSummaryEntity;
 
   factory BillSummaryEntity.fromJson(Map<String, dynamic> json) =>
@@ -341,4 +350,44 @@ abstract class QuickDeliveryInfo with _$QuickDeliveryInfo {
 
   factory QuickDeliveryInfo.fromJson(Map<String, dynamic> json) =>
       _$QuickDeliveryInfoFromJson(json);
+}
+
+/// Exchange (trade-in) deduction on the bill. All numbers are the server's.
+@freezed
+abstract class ExchangeBill with _$ExchangeBill {
+  const factory ExchangeBill({
+    @Default(0) double total,
+    @Default(<ExchangeBillItem>[]) List<ExchangeBillItem> items,
+  }) = _ExchangeBill;
+
+  factory ExchangeBill.fromJson(Map<String, dynamic> json) =>
+      _$ExchangeBillFromJson(json);
+}
+
+@freezed
+abstract class ExchangeBillItem with _$ExchangeBillItem {
+  const factory ExchangeBillItem({
+    @Default('') String requestId,
+    @Default('') String productId,
+    @Default('') String productName,
+    @Default('') String deviceName,
+    @Default(0) double credit,
+  }) = _ExchangeBillItem;
+
+  factory ExchangeBillItem.fromJson(Map<String, dynamic> json) =>
+      _$ExchangeBillItemFromJson(json);
+}
+
+/// Per-product "partial payment" for this cart: pay [payNow] online, the rest on delivery.
+/// Computed server-side — the app never decides the amount.
+@freezed
+abstract class PartialPaymentInfo with _$PartialPaymentInfo {
+  const factory PartialPaymentInfo({
+    @Default(false) bool available,
+    @Default(0) double payNow,
+    @Default(0) double payOnDelivery,
+  }) = _PartialPaymentInfo;
+
+  factory PartialPaymentInfo.fromJson(Map<String, dynamic> json) =>
+      _$PartialPaymentInfoFromJson(json);
 }

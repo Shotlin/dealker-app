@@ -16,6 +16,10 @@ class PlaceOrderParams {
     this.quickDeliverySelected = false,
     this.useWallet = false,
     this.loyaltyPointsToRedeem = 0,
+    this.expectedTotal,
+    this.cartVersion,
+    this.expectedPayable,
+    this.expectedAdvance,
   });
 
   final String addressId;
@@ -38,6 +42,16 @@ class PlaceOrderParams {
 
   /// Dealkr Points to spend on this order. The server clamps it to the balance and the admin cap.
   final int loyaltyPointsToRedeem;
+
+  /// The bill total (before wallet / points) the customer saw on the last screen, and the server cart version it
+  /// was priced for. The server refuses with 409 PRICE_CHANGED when either differs from what it would charge now.
+  final double? expectedTotal;
+  final int? cartVersion;
+
+  /// The exact amount the Pay button showed: the remainder after wallet (COD / full online), or the advance
+  /// (PARTIAL). Only sent when the app knows it exactly (no points redeemed).
+  final double? expectedPayable;
+  final double? expectedAdvance;
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
@@ -66,6 +80,13 @@ class PlaceOrderParams {
       'useWallet': useWallet,
       if (loyaltyPointsToRedeem > 0)
         'loyaltyPointsToRedeem': loyaltyPointsToRedeem,
+      if (expectedTotal != null)
+        'expectedTotal': double.parse(expectedTotal!.toStringAsFixed(2)),
+      if (cartVersion != null && cartVersion! > 0) 'cartVersion': cartVersion,
+      if (expectedPayable != null)
+        'expectedPayable': double.parse(expectedPayable!.toStringAsFixed(2)),
+      if (expectedAdvance != null)
+        'expectedAdvance': double.parse(expectedAdvance!.toStringAsFixed(2)),
     };
   }
 }

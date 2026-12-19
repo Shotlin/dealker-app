@@ -46,8 +46,10 @@ class _CartBillCardState extends State<CartBillCard> {
     final double productDiscount = (mrp - discounted).clamp(0, double.infinity);
     // A coupon shrinks the amount GST is charged on. billSummaryProvider already re-derives the total at that rate,
     // so the GST row shows the matching amount (total − everything else) instead of the pre-coupon figure.
+    final double exchangeOff = s.exchange?.total ?? 0;
     final double nonGst = discounted -
-        s.couponDiscount +
+        s.couponDiscount -
+        exchangeOff +
         s.fees
             .where((FeeLine f) => f.code != 'GST')
             .fold<double>(0, (double a, FeeLine f) => a + f.amount) +
@@ -96,6 +98,14 @@ class _CartBillCardState extends State<CartBillCard> {
                       ? 'Coupon discount (${widget.couponCode})'
                       : (s.firstTimeOffer?.name ?? 'Offer discount'),
                   '- ${inr(s.couponDiscount)}',
+                  green: true),
+            // Trade-in already taken off by the server (also inside payable / Grand total).
+            for (final ExchangeBillItem x in s.exchange?.items ?? const <ExchangeBillItem>[])
+              _row(
+                  x.deviceName.isEmpty
+                      ? 'Exchange discount'
+                      : 'Exchange discount (${x.deviceName})',
+                  '- ${inr(x.credit)}',
                   green: true),
             if (widget.pointsOff > 0)
               _row('Dealkr Points (${widget.pointsUsed})',

@@ -345,6 +345,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.0.1"
+  file_picker:
+    dependency: "direct main"
+    description:
+      name: file_picker
+      sha256: f2d9f173c2c14635cc0e9b14c143c49ef30b4934e8d1d274d6206fcb0086a06f
+      url: "https://pub.dev"
+    source: hosted
+    version: "10.3.3"
   file_selector_linux:
     dependency: transitive
     description:
@@ -1183,6 +1191,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.13.0"
+  material_ui:
+    dependency: "direct main"
+    description:
+      name: material_ui
+      sha256: "47b4acbb50683230000996cedd2a5ea511c2106c818db8ee28155ba0f0e26063"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.0.1"
   meta:
     dependency: transitive
     description:
@@ -1940,6 +1956,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.4"
+  video_compressor_plus:
+    dependency: "direct main"
+    description:
+      name: video_compressor_plus
+      sha256: f320b8e13379039c19b7f29c4f3ddbd85ba2c479d8b75a137e5a5404a728effb
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.1.1"
   video_player:
     dependency: "direct main"
     description:

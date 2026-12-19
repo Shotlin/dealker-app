@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:dealker_app/features/home/presentation/widgets/home_skeleton_page.dart';
 import 'package:dealker_app/shared/widgets/app_image.dart';
 import 'package:dealker_app/shared/widgets/web_storefront_footer.dart';
-import 'package:dealker_app/shared/widgets/web_store_selector.dart';
+import 'package:dealker_app/shared/widgets/web_category_rail.dart';
+import 'package:dealker_app/shared/widgets/web_home_viewport.dart';
+import 'package:dealker_app/shared/widgets/web_trust_strip.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +23,7 @@ import 'package:dealker_app/core/theme/remote_theme_provider.dart';
 import 'package:dealker_app/core/theme/section_manifest_provider.dart';
 import 'package:dealker_app/core/theme/tab_home_content_model.dart';
 import 'package:dealker_app/core/theme/app_colors.dart';
+import 'package:dealker_app/core/theme/web_tokens.dart';
 import 'package:dealker_app/core/theme/app_text_styles.dart';
 import 'package:dealker_app/features/addresses/presentation/providers/address_provider.dart';
 import 'package:dealker_app/features/auth/presentation/providers/auth_notifier.dart';
@@ -698,7 +702,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   void _openSearch() {
-    context.go(RouteNames.search);
+    context.push(RouteNames.search);
   }
 
   /// Called immediately when the selected category/tab changes.
@@ -955,6 +959,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           (theme) => theme.sections.searchZone.sellBoxImageUrl,
         ),
       ),
+      promoBoxLink: ref.watch(
+        activeTabThemeProvider.select(
+          (theme) => theme.sections.searchZone.promoBoxLink,
+        ),
+      ),
+      promoChips: ref.watch(
+        activeTabThemeProvider.select(
+          (theme) => theme.sections.searchZone.promoChips,
+        ),
+      ),
     );
     final activeTabKey = ref.watch(activeTabKeyProvider);
     final manifestIsLoading = ref.watch(
@@ -975,7 +989,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         (theme) => theme.sections.categoryTabs.visible,
       ),
     );
-    final homeAsync = ref.watch(homeProvider);
+    // The home feed (banners / categories / featured) only warms caches for the sections below; the page itself is
+    // drawn from the theme + section manifest. Never hold the whole screen behind it: a slow call used to leave
+    // the user on a grey skeleton (or an error) even though everything needed to draw Home was already there.
+    ref.watch(homeProvider);
+    const AsyncValue<HomeScreenData?> homeAsync = AsyncValue<HomeScreenData?>.data(null);
     final deliveryEtaMinutes = ref.watch(
       tabThemesProvider.select(
         (tabThemesAsync) => tabThemesAsync.asData?.value.deliveryEtaMinutes,
@@ -1006,12 +1024,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         );
       },
       child: Scaffold(
-        backgroundColor: ref.watch(
-              activeTabThemeProvider.select(
-                (theme) => theme.sections.homeLook.canvasColor,
-              ),
-            ) ??
-            topBarTheme.backgroundColor,
+        backgroundColor: kIsWeb && MediaQuery.sizeOf(context).width >= 700
+            ? WebTokens.canvas
+            : ref.watch(
+                  activeTabThemeProvider.select(
+                    (theme) => theme.sections.homeLook.canvasColor,
+                  ),
+                ) ??
+                Colors.white,
         // Keep the last loaded home on screen while a refresh/invalidation
         // reloads it; otherwise every pull-to-refresh, login or price-mode
         // change tears the page down to the loading skeleton.
@@ -1023,57 +1043,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           data: (_) {
             if (kIsWeb && MediaQuery.sizeOf(context).width >= 700) {
               final window = MediaQuery.sizeOf(context);
-              final contentWidth = (window.width - 48).clamp(0.0, 1200.0);
+              final gutter = WebTokens.gutter(window.width);
+              final contentWidth = (window.width - gutter * 2)
+                  .clamp(0.0, WebTokens.maxContent - 64);
               final sidePadding = (window.width - contentWidth) / 2;
               return RefreshIndicator(
                 onRefresh: _refresh,
                 child: CustomScrollView(
                   controller: _homeScrollController,
                   slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(sidePadding, 16, sidePadding, 8),
-                      sliver: SliverToBoxAdapter(
-                        child: StorePaletteScope(
-                          builder: (context, palette, _) => Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const OrderTrackingTopBanner(),
-                              Consumer(builder: (context, ref, _) {
-                                final stores = ref.watch(storesProvider);
-                                final selected = ref.watch(selectedStoreProvider);
-                                return stores.when(
-                                  data: (items) => WebStoreSelector(
-                                    stores: items,
-                                    selectedId: selected.id,
-                                    onSelect: (store) {
-                                      ref.read(selectedStoreProvider.notifier).select(store);
-                                      ref.read(selectedCategoryIdProvider.notifier).select('');
-                                    },
-                                  ),
-                                  loading: () => const LinearProgressIndicator(),
-                                  error: (_, __) => const SizedBox.shrink(),
-                                );
-                              }),
-                              const StoreClosedBanner(),
-                              if (showCategoryTabs)
-                                ColoredBox(
-                                  color: palette.tabFill,
-                                  child: CategoryTabsRow(colorOverride: palette.onBackground),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: EdgeInsets.symmetric(horizontal: sidePadding),
-                      sliver: MediaQuery(
+                    const SliverToBoxAdapter(child: OrderTrackingTopBanner()),
+                    const SliverToBoxAdapter(child: StoreClosedBanner()),
+                    SliverPersistentHeader(
+                        pinned: true, delegate: WebCategoryRailDelegate()),
+                    WebHomeViewport(
+                      width: window.width,
+                      child: MediaQuery(
                         data: MediaQuery.of(context).copyWith(
                           size: Size(contentWidth, window.height),
                         ),
-                        child: showSkeletonSections
-                            ? const SliverToBoxAdapter(child: _HomeSectionsSkeleton())
-                            : DynamicHomeSections(key: ValueKey<String>(activeTabKey)),
+                        child: SliverPadding(
+                          padding:
+                              EdgeInsets.symmetric(horizontal: sidePadding),
+                          sliver: showSkeletonSections
+                              ? const SliverToBoxAdapter(
+                                  child: Column(children: [
+                                  SizedBox(height: 24),
+                                  WebTrustStrip(),
+                                  _HomeSectionsSkeleton(),
+                                ]))
+                              : DynamicHomeSections(
+                                  key: ValueKey<String>(activeTabKey)),
+                        ),
                       ),
                     ),
                     SliverFillRemaining(
@@ -1081,7 +1082,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          WebStorefrontFooter(onNavigate: (path) => context.go(path)),
+                          const SizedBox(height: 32),
+                          WebStorefrontFooter(
+                              onNavigate: (path) => context.push(path)),
                         ],
                       ),
                     ),
@@ -1089,6 +1092,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ),
               );
             }
+            // Nothing to draw yet: a clean white skeleton (no coloured header, no spinner).
+            if (showSkeletonSections) return const HomeSkeletonPage();
             if (_stickyHeaderTriggerOffset == null) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted) {

@@ -1,4 +1,4 @@
-import 'package:dealker_app/features/auth/presentation/widgets/web_auth_frame.dart';
+import 'package:dealker_app/core/diagnostics/remote_diagnostics.dart';
 import 'package:dealker_app/shared/widgets/adaptive_web_route.dart';
 import 'package:flutter/material.dart';
 import 'package:dealker_app/features/exchange/data/exchange_models.dart';
@@ -45,7 +45,9 @@ import 'package:dealker_app/features/orders/presentation/screens/order_detail_sc
 import 'package:dealker_app/features/orders/presentation/screens/orders_screen.dart';
 import 'package:dealker_app/features/orders/presentation/screens/order_success_screen.dart';
 import 'package:dealker_app/features/products/presentation/screens/product_detail_screen.dart';
+import 'package:dealker_app/features/promo/presentation/screens/promo_page_screen.dart';
 import 'package:dealker_app/features/products/presentation/screens/product_qc_screen.dart';
+import 'package:dealker_app/features/profile/presentation/screens/delete_account_screen.dart';
 import 'package:dealker_app/features/profile/presentation/screens/profile_screen.dart';
 import 'package:dealker_app/features/support/presentation/screens/support_chat_screen.dart';
 import 'package:dealker_app/features/profile/presentation/screens/edit_profile_screen.dart';
@@ -58,6 +60,7 @@ import 'package:dealker_app/features/auth/presentation/providers/auth_notifier.d
 import 'package:dealker_app/features/auth/presentation/providers/auth_state.dart';
 import 'package:dealker_app/features/search/presentation/screens/search_screen.dart';
 import 'package:dealker_app/features/shops/presentation/screens/shop_profile_screen.dart';
+import 'package:dealker_app/features/shops/presentation/screens/followed_shops_screen.dart';
 import 'package:dealker_app/features/shops/presentation/screens/shops_list_screen.dart';
 import 'package:dealker_app/features/splash/splash_screen.dart';
 import 'package:dealker_app/features/tracking/presentation/screens/order_tracking_screen.dart';
@@ -101,7 +104,7 @@ bool isAuthenticated(Ref ref) {
 GoRouter appRouter(Ref ref) {
   final authGuard = ref.watch(authGuardProvider.notifier);
 
-  return GoRouter(
+  final GoRouter router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: RouteNames.splash,
     refreshListenable: authGuard,
@@ -127,9 +130,11 @@ GoRouter appRouter(Ref ref) {
           !isSplashRoute &&
           !isOnboardingRoute &&
           RouteAccess.isProtectedLocation(location)) {
-        ref
-            .read(authGateControllerProvider)
-            .rememberRouteIntent(state.uri.toString());
+        if (location != RouteNames.deleteAccount) {
+          ref
+              .read(authGateControllerProvider)
+              .rememberRouteIntent(state.uri.toString());
+        }
         return RouteNames.phone;
       }
 
@@ -149,17 +154,21 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: RouteNames.phone,
         builder: (BuildContext context, GoRouterState state) {
-          return const WebAuthFrame(child: PhoneEntryScreen());
+          return const PhoneEntryScreen();
         },
       ),
       GoRoute(
         path: RouteNames.otp,
         builder: (BuildContext context, GoRouterState state) {
-          return WebAuthFrame(
-              child: OtpVerifyScreen(
+          return OtpVerifyScreen(
             phone: state.uri.queryParameters['phone'] ?? '',
-          ));
+          );
         },
+      ),
+      GoRoute(
+        path: RouteNames.followedShops,
+        builder: (BuildContext context, GoRouterState state) =>
+            const FollowedShopsScreen(),
       ),
       GoRoute(
         path: RouteNames.shops,
@@ -206,6 +215,8 @@ GoRouter appRouter(Ref ref) {
               productId: q['productId'] ?? '',
               name: q['name'] ?? '',
               price: double.tryParse(q['price'] ?? '') ?? 0,
+              shopProductId: q['shopProductId'],
+              shopId: q['shopId'],
             ),
           ));
         },
@@ -402,6 +413,16 @@ GoRouter appRouter(Ref ref) {
           ));
         },
       ),
+      // Brand / offer landing pages ("Apple Days") built from typed blocks.
+      GoRoute(
+        path: '/promo/:slug',
+        builder: (BuildContext context, GoRouterState state) {
+          return AdaptiveWebRoute(
+              child: PromoPageScreen(
+            slug: state.pathParameters['slug'] ?? '',
+          ));
+        },
+      ),
       // Matches dealker-customer-web's real product URL shape
       // (/products/:slug, plural, slug-based) so App Links opened from a
       // shared product link resolve here. The backend's GET /products/:id
@@ -541,6 +562,7 @@ GoRouter appRouter(Ref ref) {
                     },
                     routes: <RouteBase>[
                       GoRoute(
+                        parentNavigatorKey: _rootNavigatorKey,
                         path: 'track',
                         builder: (BuildContext context, GoRouterState state) {
                           return AdaptiveWebRoute(
@@ -565,6 +587,7 @@ GoRouter appRouter(Ref ref) {
                 },
                 routes: <RouteBase>[
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: ':categoryId/products',
                     builder: (BuildContext context, GoRouterState state) {
                       return CategoryProductsScreen(
@@ -586,6 +609,11 @@ GoRouter appRouter(Ref ref) {
                 },
                 routes: <RouteBase>[
                   GoRoute(
+                    path: 'delete-account',
+                    parentNavigatorKey: _rootNavigatorKey,
+                    builder: (context, state) => const DeleteAccountScreen(),
+                  ),
+                  GoRoute(
                     path: 'edit',
                     // Also pushed from Cart (cart_ordering_for.dart), outside
                     // the shell — same reasoning as the addresses routes
@@ -598,6 +626,7 @@ GoRouter appRouter(Ref ref) {
                     },
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'wallet',
                     builder: (BuildContext context, GoRouterState state) {
                       return const WalletScreen();
@@ -631,6 +660,7 @@ GoRouter appRouter(Ref ref) {
                         },
                       ),
                       GoRoute(
+                        parentNavigatorKey: _rootNavigatorKey,
                         path: 'send',
                         builder: (BuildContext context, GoRouterState state) {
                           return const SendMoneyScreen();
@@ -639,6 +669,7 @@ GoRouter appRouter(Ref ref) {
                     ],
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'wishlist',
                     builder: (BuildContext context, GoRouterState state) {
                       return const WishlistScreen();
@@ -673,12 +704,14 @@ GoRouter appRouter(Ref ref) {
                     ],
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'notifications',
                     builder: (BuildContext context, GoRouterState state) {
                       return const NotificationsScreen();
                     },
                     routes: <RouteBase>[
                       GoRoute(
+                        parentNavigatorKey: _rootNavigatorKey,
                         path: 'preferences',
                         builder: (BuildContext context, GoRouterState state) {
                           return const NotificationPreferencesScreen();
@@ -687,18 +720,21 @@ GoRouter appRouter(Ref ref) {
                     ],
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'reviews',
                     builder: (BuildContext context, GoRouterState state) {
                       return const ReviewsScreen();
                     },
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'business-account',
                     builder: (BuildContext context, GoRouterState state) {
                       return const BusinessAccountScreen();
                     },
                   ),
                   GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
                     path: 'settings',
                     builder: (BuildContext context, GoRouterState state) {
                       return const _RoutePlaceholderScreen('SettingsScreen');
@@ -712,6 +748,11 @@ GoRouter appRouter(Ref ref) {
       ),
     ],
   );
+  router.routerDelegate.addListener(() {
+    RemoteDiagnostics.route(
+        router.routerDelegate.currentConfiguration.uri.toString());
+  });
+  return router;
 }
 
 class _RoutePlaceholderScreen extends StatelessWidget {

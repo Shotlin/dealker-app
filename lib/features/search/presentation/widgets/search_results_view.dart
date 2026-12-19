@@ -238,7 +238,7 @@ class _SearchResultsViewState extends State<SearchResultsView> {
       );
     }
     if (kIsWeb && MediaQuery.sizeOf(context).width >= 700 && !widget.hasMore) {
-      return WebStorefrontFooter(onNavigate: (path) => context.go(path));
+      return WebStorefrontFooter(onNavigate: (path) => context.push(path));
     }
     return const SizedBox(height: 28);
   }

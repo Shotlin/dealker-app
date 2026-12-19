@@ -3,8 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('browser location denial explains site settings without offering native settings', (tester) async {
-    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) => TextButton(onPressed: () => LocationPermissionDeniedDialog.show(context, isWeb: true), child: const Text('Show')))));
+  testWidgets(
+      'browser location denial explains site settings without offering native settings',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Builder(
+            builder: (context) => TextButton(
+                onPressed: () =>
+                    LocationPermissionDeniedDialog.show(context, isWeb: true),
+                child: const Text('Show')))));
     await tester.tap(find.text('Show'));
     await tester.pumpAndSettle();
     expect(find.textContaining('browser'), findsOneWidget);

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,15 +13,19 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:dealker_app/core/constants/api_constants.dart';
 import 'package:dealker_app/core/theme/app_colors.dart';
+import 'package:dealker_app/core/theme/web_tokens.dart';
 import 'package:dealker_app/core/utils/validators.dart';
 import 'package:dealker_app/features/auth/presentation/providers/auth_gate_controller.dart';
 import 'package:dealker_app/features/auth/presentation/providers/auth_notifier.dart';
 import 'package:dealker_app/features/auth/presentation/providers/auth_state.dart';
+import 'package:dealker_app/features/auth/presentation/widgets/web_auth_frame.dart';
 import 'package:dealker_app/routing/route_names.dart';
 import 'package:dealker_app/shared/widgets/loading/dealker_loading_button.dart';
 
 class PhoneEntryScreen extends ConsumerStatefulWidget {
-  const PhoneEntryScreen({super.key});
+  const PhoneEntryScreen({this.isWeb = kIsWeb, super.key});
+
+  final bool isWeb;
 
   @override
   ConsumerState<PhoneEntryScreen> createState() => _PhoneEntryScreenState();
@@ -51,8 +56,8 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
   Future<void> _openLegalPage(String path) async {
     final uri = Uri.parse('${ApiConstants.webBaseUrl}$path');
     // NOT externalApplication: this app is a verified Android App Links
-    // handler for dealker.in (for shared product links), so the OS hands
-    // a dealker.in/* URL straight back to this same app instead of a
+    // handler for dealkr.com (for shared product links), so the OS hands
+    // a dealkr.com/* URL straight back to this same app instead of a
     // browser — go_router then throws "no routes for location" since
     // /privacy and /terms are web-only pages. inAppWebView renders the
     // URL directly without going through OS link resolution at all.
@@ -95,6 +100,10 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
         ? Validators.validatePhone(_phoneController.text.trim())
         : null;
 
+    if (WebAuthFrame.applies(context, widget.isWeb)) {
+      return _buildWide(context, isLoading, phoneError);
+    }
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarIconBrightness: Brightness.dark,
@@ -119,7 +128,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
               top: MediaQuery.paddingOf(context).top + 8.h,
               right: 16.w,
               child: GestureDetector(
-                onTap: () => context.go(RouteNames.home),
+                onTap: _skip,
                 child: Container(
                   padding: EdgeInsets.symmetric(
                     horizontal: 16.w,
@@ -240,13 +249,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                           controller: _phoneController,
                           brandPurple: _brandPurple,
                           hasError: phoneError != null,
-                          onChanged: (_) {
-                            if (!_hasInteracted) {
-                              setState(() => _hasInteracted = true);
-                              return;
-                            }
-                            setState(() {});
-                          },
+                          onChanged: _onPhoneChanged,
                           onSubmitted: (_) => _submitPhone(),
                         )
                             .animate()
@@ -373,6 +376,143 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
     );
   }
 
+  Widget _buildWide(BuildContext context, bool isLoading, String? phoneError) {
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(WebTokens.radiusControl),
+      borderSide: BorderSide(
+        color: phoneError == null ? WebTokens.border : WebTokens.error,
+      ),
+    );
+    final focusedBorder = border.copyWith(
+      borderSide: const BorderSide(color: WebTokens.navy, width: 2),
+    );
+
+    return WebAuthFrame(
+      onSkip: _skip,
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (!WebAuthFrame.isSplit(context)) ...<Widget>[
+              Semantics(
+                header: true,
+                child: Text(
+                  WebAuthFrame.welcomeTitle,
+                  style: WebAuthFrame.heading(32),
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                WebAuthFrame.welcomeSubtitle,
+                style: WebAuthFrame.body,
+              ),
+              const SizedBox(height: 24),
+            ],
+            SizedBox(
+              height: 56,
+              child: Semantics(
+                label: 'Mobile number, country code plus 91',
+                child: TextFormField(
+                  controller: _phoneController,
+                  autofocus: true,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: _phoneInputFormatters(),
+                  validator: Validators.validatePhone,
+                  errorBuilder: (_, __) => const SizedBox.shrink(),
+                  onChanged: _onPhoneChanged,
+                  onFieldSubmitted: (_) {
+                    if (!isLoading) _submitPhone();
+                  },
+                  cursorColor: WebTokens.navy,
+                  style: WebAuthFrame.body.copyWith(color: WebTokens.navy),
+                  decoration: InputDecoration(
+                    hintText: 'Enter your number',
+                    hintStyle: WebAuthFrame.body,
+                    isDense: true,
+                    filled: true,
+                    fillColor: WebTokens.surface,
+                    prefixIconConstraints: const BoxConstraints(minWidth: 64),
+                    prefixIcon: ExcludeSemantics(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            '+91',
+                            style: WebAuthFrame.body.copyWith(
+                              color: WebTokens.navy,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: 16,
+                      horizontal: 14,
+                    ),
+                    border: border,
+                    enabledBorder: border,
+                    errorBorder: border,
+                    focusedErrorBorder: focusedBorder,
+                    focusedBorder: focusedBorder,
+                  ),
+                ),
+              ),
+            ),
+            if (phoneError != null) ...<Widget>[
+              const SizedBox(height: 8),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  phoneError,
+                  style: WebAuthFrame.body.copyWith(
+                    fontSize: 13,
+                    color: WebTokens.error,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            WebAuthButton(
+              label: 'Continue',
+              loadingLabel: 'Sending OTP',
+              isLoading: isLoading,
+              onPressed: _submitPhone,
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                Text(
+                  'By continuing, you agree to our',
+                  style: WebAuthFrame.body.copyWith(fontSize: 13),
+                ),
+                WebAuthLink(
+                  label: 'Terms & Conditions',
+                  onPressed: () => _openLegalPage('/terms'),
+                ),
+                Text('and', style: WebAuthFrame.body.copyWith(fontSize: 13)),
+                WebAuthLink(
+                  label: 'Privacy Policy',
+                  onPressed: () => _openLegalPage('/privacy'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _skip() => context.go(RouteNames.home);
+
+  void _onPhoneChanged(String _) => setState(() => _hasInteracted = true);
+
   void _submitPhone() {
     setState(() {
       _hasInteracted = true;
@@ -386,6 +526,11 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
     ref.read(authNotifierProvider.notifier).sendOtp(normalizedPhone);
   }
 }
+
+List<TextInputFormatter> _phoneInputFormatters() => <TextInputFormatter>[
+      FilteringTextInputFormatter.digitsOnly,
+      LengthLimitingTextInputFormatter(10),
+    ];
 
 /// Phone input box matching the reference: a light rounded field with the
 /// "+91 ▾" prefix, a divider, and the number input. Limited to 10 digits — an
@@ -455,10 +600,7 @@ class _PhoneInputBox extends StatelessWidget {
               ),
               cursorColor: brandPurple,
               // Digits only + hard cap at 10 — the 11th digit never appears.
-              inputFormatters: <TextInputFormatter>[
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(10),
-              ],
+              inputFormatters: _phoneInputFormatters(),
               validator: Validators.validatePhone,
               autovalidateMode: AutovalidateMode.disabled,
               onChanged: onChanged,

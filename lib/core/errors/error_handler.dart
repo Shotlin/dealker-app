@@ -69,6 +69,16 @@ Failure _mapResponseError(Response<dynamic>? response) {
     case 404:
       return NotFoundFailure(message: message);
     case 409:
+      if (data is Map && data['code'] == 'PRICE_CHANGED') {
+        final extra = data['data'];
+        final newTotal = extra is Map ? extra['newTotal'] : null;
+        final version = extra is Map ? extra['cartVersion'] : null;
+        return PriceChangedFailure(
+          message: message,
+          newTotal: newTotal is num ? newTotal.toDouble() : null,
+          cartVersion: version is num ? version.toInt() : null,
+        );
+      }
       return ServerFailure(message: message);
     case 429:
       return RateLimitFailure(

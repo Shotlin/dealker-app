@@ -120,6 +120,7 @@ class CartRemoteDataSource {
         items: items,
         subtotal: subtotal,
         itemCount: itemCount,
+        cartVersion: (json['cartVersion'] as num?)?.toInt() ?? 0,
       ),
       warnings: warnings,
     );

@@ -24,9 +24,9 @@ class AppConstants {
 
   // Official company contact — shown in the in-app Support sheet, and must
   // match Privacy Policy / Terms / Play Console Store Settings exactly.
-  static const supportPhone = '+91 99249 98906';
-  static const supportPhoneDialable = '+919924998906';
-  static const supportEmail = 'support@dealker.in';
+  static const supportPhone = '+91 70117 49005';
+  static const supportPhoneDialable = '+917011749005';
+  static const supportEmail = 'support@dealkr.com';
 
   // Wallet-to-wallet transfer (send money to another Dealkr user) is
   // disabled for this release: it requires RBI Full-KYC PPI authorization

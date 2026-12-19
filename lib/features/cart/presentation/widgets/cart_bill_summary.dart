@@ -109,6 +109,21 @@ class CartBillSummary extends StatelessWidget {
                 Gap(14.h),
               ],
 
+              // ── Exchange (trade-in): the server already took it off the total ──
+              if (summary.exchange != null &&
+                  summary.exchange!.total > 0) ...<Widget>[
+                for (final ExchangeBillItem x in summary.exchange!.items) ...<Widget>[
+                  _CouponDiscountRow(
+                    amount: x.credit,
+                    label: x.deviceName.isEmpty
+                        ? 'Exchange discount'
+                        : 'Exchange discount · ${x.deviceName}',
+                    icon: PhosphorIcons.arrowsClockwise,
+                  ),
+                  Gap(14.h),
+                ],
+              ],
+
               // ── Cashback already earned on this order ───────────
               // Unlike the discount above, cashback doesn't reduce what's
               // payable now — it's a wallet credit after the order — so

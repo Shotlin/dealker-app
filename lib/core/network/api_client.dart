@@ -138,6 +138,7 @@ abstract class ApiClient {
   Future<ApiResponse<BillSummaryEntity>> getCartSummary({
     @Query('quickDeliverySelected') bool quickDeliverySelected = false,
     @Query('addressId') String? addressId,
+    @Query('couponCode') String? couponCode,
   });
 
   @GET(ApiConstants.cartQuickAdd)

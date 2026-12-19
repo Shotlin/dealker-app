@@ -60,6 +60,8 @@ class SellArt {
   static const String bank = 'assets/sell/bank.png';
   static const String upi = 'assets/sell/upi.png';
   static const String timer = 'assets/sell/timer.png';
+  static const String store = 'assets/sell/store.png';
+  static const String cash = 'assets/sell/cash.png';
 }
 
 class SellImage extends StatelessWidget {
@@ -123,12 +125,12 @@ class SellScaffold extends StatelessWidget {
               ),
             ),
             Expanded(
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeTop: true,
-                  child: child,
-                ),
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: child,
               ),
+            ),
             if (bottom != null)
               Container(
                 decoration: const BoxDecoration(
@@ -205,6 +207,7 @@ class SellButton extends StatelessWidget {
     this.busy = false,
     this.outlined = false,
     this.danger = false,
+    this.onDark = false,
     this.icon,
     super.key,
   });
@@ -213,11 +216,47 @@ class SellButton extends StatelessWidget {
   final bool busy;
   final bool outlined;
   final bool danger;
+
+  /// For use on the navy guide card: a white button with navy text (an outlined navy button vanishes there).
+  final bool onDark;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     final bool enabled = onPressed != null && !busy;
+    if (onDark) {
+      return SizedBox(
+        width: double.infinity,
+        height: 54.h,
+        child: ElevatedButton(
+          onPressed: enabled ? onPressed : null,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: ReturnColors.indigo,
+            disabledBackgroundColor: Colors.white.withValues(alpha: 0.5),
+            elevation: 0,
+            padding: EdgeInsets.symmetric(horizontal: 12.w),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16.r)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (icon != null) ...<Widget>[
+                Icon(icon, size: 19.sp, color: ReturnColors.indigo),
+                SizedBox(width: 8.w),
+              ],
+              Flexible(
+                child: Text(label,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    style: sellHead(15.5, color: ReturnColors.indigo)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final Color c = danger ? ReturnColors.red : ReturnColors.indigo;
     final Color fg = outlined ? c : ReturnColors.indigo;
     final Widget content = busy
@@ -452,7 +491,7 @@ SellGuide sellGuide(
         title: 'Offer accepted',
         now:
             'Now choose how to give your phone: we collect it from your home, or you take it to the shop.',
-        next: 'The buyer pays Dealkr first, so your money is safe.',
+        next: 'Drop it at the store: the buyer checks it and pays you there. Courier pickup: the buyer pays Dealkr first.',
         tone: SellTone.good,
         needsAction: true,
       );

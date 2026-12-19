@@ -83,3 +83,6 @@
 -dontwarn javax.annotation.**
 -dontwarn kotlin.Unit
 -dontwarn kotlin.jvm.internal.**
+
+# file_picker 10.x -> Apache Tika references desktop-only StAX classes (never called on Android)
+-dontwarn javax.xml.stream.**

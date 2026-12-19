@@ -115,6 +115,23 @@ class OrderCard extends StatelessWidget {
                           '$count item${count == 1 ? '' : 's'}',
                           style: dm(13.sp, color: AU.grey),
                         ),
+                        if (order.exchanges.isNotEmpty) ...<Widget>[
+                          SizedBox(height: 5.h),
+                          Row(
+                            children: <Widget>[
+                              PhosphorIcon(PhosphorIcons.arrowsClockwise, size: 13.sp, color: AU.indigo),
+                              SizedBox(width: 4.w),
+                              Expanded(
+                                child: Text(
+                                  'Exchange: ${order.exchanges.first.deviceName}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: dm(12.sp, color: AU.indigo, w: FontWeight.w600),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         SizedBox(height: 7.h),
                         _StatusLine(
                             order: order, phase: phase, request: request),
@@ -126,6 +143,19 @@ class OrderCard extends StatelessWidget {
               if (phase.isActive) ...<Widget>[
                 SizedBox(height: 12.h),
                 OrderMiniTracker(stage: phase.stageIndex),
+              ],
+              if (order.isPartiallyPaid &&
+                  phase != OrderPhase.cancelled) ...<Widget>[
+                SizedBox(height: 10.h),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${order.amountPaid.toInrCurrency} paid · '
+                    '${order.amountDue.toInrCurrency} to pay on delivery',
+                    style:
+                        dm(13.5.sp, color: AU.greenText, w: FontWeight.w700),
+                  ),
+                ),
               ],
               SizedBox(height: 12.h),
               const Divider(height: 1, color: OV.divider),

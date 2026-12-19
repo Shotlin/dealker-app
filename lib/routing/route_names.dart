@@ -13,6 +13,7 @@ class RouteNames {
   static const orderDetail = '/orders/:orderId';
   static const tracking = '/orders/:orderId/track';
   static const profile = '/profile';
+  static const deleteAccount = '/profile/delete-account';
   static const wallet = '/profile/wallet';
   static const topup = '/profile/wallet/topup';
   static const walletSend = '/profile/wallet/send';
@@ -24,6 +25,7 @@ class RouteNames {
   static const productDetail = '/product/:productId';
   static const search = '/search';
   static const shops = '/shops';
+  static const followedShops = '/followed-shops';
   static const shopProfile = '/shop/:shopId';
   static const supportChat = '/support/chat';
   static const auctions = '/auctions';

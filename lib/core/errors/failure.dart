@@ -12,6 +12,19 @@ class ServerFailure extends Failure {
   const ServerFailure({required super.message});
 }
 
+/// POST /orders refused with 409 PRICE_CHANGED: the amount the server would charge (or the cart) differs from what the
+/// customer confirmed. Nothing was created. [newTotal] / [cartVersion] describe the fresh bill.
+class PriceChangedFailure extends ServerFailure {
+  const PriceChangedFailure({
+    required super.message,
+    this.newTotal,
+    this.cartVersion,
+  });
+
+  final double? newTotal;
+  final int? cartVersion;
+}
+
 class AuthFailure extends Failure {
   const AuthFailure({required super.message});
 }

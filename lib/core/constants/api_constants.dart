@@ -53,7 +53,7 @@ class ApiConstants {
 
   /// Public-facing marketing/web domain used for user-shareable links
   /// (product share, "share the app", etc). Deliberately separate from
-  /// [baseUrl], which points at the API host (api.dealker.in) — that host
+  /// [baseUrl], which points at the API host (api.dealkr.com) — that host
   /// should never appear in a link shown to another person.
   static String get webBaseUrl => appConfig.webBaseUrl;
 
@@ -62,6 +62,7 @@ class ApiConstants {
   static const refreshToken = '/auth/refresh-token';
   static const logout = '/auth/logout';
   static const deleteAccount = '/auth/account';
+  static const deletionCheck = '/auth/account/deletion-check';
 
   static const me = '/users/me';
   static const meStats = '/users/me/stats';

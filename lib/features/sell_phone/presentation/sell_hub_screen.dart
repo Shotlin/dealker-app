@@ -53,11 +53,28 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
 
   static const int _preview = 3;
 
-  static const List<(String, String, String)> _steps = <(String, String, String)>[
-    ('Tell us about your phone', 'Pick the model and say how it looks. Takes one minute.', SellArt.tell),
-    ('Buyers send offers', 'Trusted buyers near you see your phone and make offers. We tell you when one comes.', SellArt.offer),
-    ('Pick the best price', 'You choose the offer you like. We collect your phone from your home.', SellArt.courier),
-    ('Get your money', 'The buyer checks your phone. Then your money is sent to you.', SellArt.paid),
+  static const List<(String, String, String)> _steps =
+      <(String, String, String)>[
+    (
+      'Tell us about your phone',
+      'Pick the model and say how it looks. Takes one minute.',
+      SellArt.tell
+    ),
+    (
+      'Buyers send offers',
+      'Trusted buyers near you see your phone and make offers. We tell you when one comes.',
+      SellArt.offer
+    ),
+    (
+      'Pick the best price',
+      'You choose the offer you like. We collect your phone from your home.',
+      SellArt.courier
+    ),
+    (
+      'Get your money',
+      'The buyer checks your phone. Then your money is sent to you.',
+      SellArt.paid
+    ),
   ];
 
   @override
@@ -100,7 +117,8 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
               ),
               error: (Object e, _) => Column(
                 children: <Widget>[
-                  Text(sellErrorMessage(e, 'Could not load your sales.'), style: sellBody(13.5)),
+                  Text(sellErrorMessage(e, 'Could not load your sales.'),
+                      style: sellBody(13.5)),
                   TextButton(
                     onPressed: () => ref.invalidate(mySalesProvider),
                     child: const Text('Try again'),
@@ -142,11 +160,13 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('Sell your old phone', style: sellHead(23, color: Colors.white)),
+                  Text('Sell your old phone',
+                      style: sellHead(23, color: Colors.white)),
                   SizedBox(height: 6.h),
                   Text(
                     'Get the best price from trusted buyers near you. We pick up your phone from your home.',
-                    style: sellBody(13.5, color: Colors.white.withValues(alpha: 0.9)),
+                    style: sellBody(13.5,
+                        color: Colors.white.withValues(alpha: 0.9)),
                   ),
                   SizedBox(height: 12.h),
                   Wrap(
@@ -200,11 +220,16 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
                                 width: 22.w,
                                 height: 22.w,
                                 alignment: Alignment.center,
-                                decoration: const BoxDecoration(color: ReturnColors.indigo, shape: BoxShape.circle),
-                                child: Text('${i + 1}', style: sellHead(11.5, color: Colors.white)),
+                                decoration: const BoxDecoration(
+                                    color: ReturnColors.indigo,
+                                    shape: BoxShape.circle),
+                                child: Text('${i + 1}',
+                                    style: sellHead(11.5, color: Colors.white)),
                               ),
                               SizedBox(width: 8.w),
-                              Expanded(child: Text(_steps[i].$1, style: sellHead(15))),
+                              Expanded(
+                                  child:
+                                      Text(_steps[i].$1, style: sellHead(15))),
                             ],
                           ),
                           SizedBox(height: 4.h),
@@ -227,8 +252,9 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
                 SizedBox(width: 12.w),
                 Expanded(
                   child: Text(
-                    'Your money is safe. The buyer pays Dealkr first, and we pay you after the buyer checks your phone.',
-                    style: sellBody(13.5, color: ReturnColors.ink, w: FontWeight.w600),
+                    'Your money is safe. You are paid only after the buyer checks your phone, and you decide on any price change.',
+                    style: sellBody(13.5,
+                        color: ReturnColors.ink, w: FontWeight.w600),
                   ),
                 ),
               ],
@@ -240,7 +266,8 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
   // ── listings ─────────────────────────────────────────────────────────────
 
   Widget _listings(List<SellListItem> all) {
-    final List<SellListItem> list = _showAll ? all : all.take(_preview).toList();
+    final List<SellListItem> list =
+        _showAll ? all : all.take(_preview).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -252,7 +279,8 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
                 onPressed: () => setState(() => _showAll = !_showAll),
                 child: Text(
                   _showAll ? 'Show less' : 'See all ${all.length}',
-                  style: sellBody(14, color: ReturnColors.indigo, w: FontWeight.w800),
+                  style: sellBody(14,
+                      color: ReturnColors.indigo, w: FontWeight.w800),
                 ),
               ),
           ],
@@ -268,14 +296,17 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
     );
   }
 
-  String _day(DateTime? d) => d == null ? '' : DateFormat('d MMM yyyy').format(d.toLocal());
+  String _day(DateTime? d) =>
+      d == null ? '' : DateFormat('d MMM yyyy').format(d.toLocal());
 
   bool _isActive(SellListItem s) =>
       const <String>['PENDING', 'IN_PROGRESS', 'APPROVED'].contains(s.status);
 
   void _open(SellListItem s) => context
       .push(
-        s.stage == 'LISTED' && s.status == 'PENDING' ? '/sell/${s.id}/offers' : '/sell/${s.id}',
+        s.stage == 'LISTED' && s.status == 'PENDING'
+            ? '/sell/${s.id}/offers'
+            : '/sell/${s.id}',
       )
       .then((_) => ref.invalidate(mySalesProvider));
 
@@ -294,7 +325,8 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
           : CachedNetworkImage(
               imageUrl: webImageSource(url),
               fit: BoxFit.contain,
-              errorWidget: (_, __, ___) => Image.asset(SellArt.tell, fit: BoxFit.contain),
+              errorWidget: (_, __, ___) =>
+                  Image.asset(SellArt.tell, fit: BoxFit.contain),
             ),
     );
   }
@@ -302,9 +334,16 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
   /// A sale still in play: phone, price, a plain sentence about what is happening, and one clear button.
   Widget _activeCard(SellListItem s) {
     final bool collecting = s.stage == 'LISTED' || s.stage == null;
-    final SellGuide g = sellGuide(stage: s.stage, status: s.status, offers: s.offerCount, offersOpen: s.offersOpen);
-    final double price = collecting ? (s.askingPrice ?? s.quote) : (s.finalPrice ?? s.askingPrice ?? s.quote);
-    final Color tone = g.needsAction ? const Color(0xFF8A5A00) : ReturnColors.indigo;
+    final SellGuide g = sellGuide(
+        stage: s.stage,
+        status: s.status,
+        offers: s.offerCount,
+        offersOpen: s.offersOpen);
+    final double price = collecting
+        ? (s.askingPrice ?? s.quote)
+        : (s.finalPrice ?? s.askingPrice ?? s.quote);
+    final Color tone =
+        g.needsAction ? const Color(0xFF8A5A00) : ReturnColors.indigo;
     return InkWell(
       borderRadius: BorderRadius.circular(20.r),
       onTap: () => _open(s),
@@ -330,7 +369,10 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
                         style: sellHead(15.5),
                       ),
                       SizedBox(height: 3.h),
-                      Text('${inr(price)} · ${collecting ? 'your price' : 'agreed price'}', style: sellBody(13, color: ReturnColors.ink, w: FontWeight.w700)),
+                      Text(
+                          '${inr(price)} · ${collecting ? 'your price' : 'agreed price'}',
+                          style: sellBody(13,
+                              color: ReturnColors.ink, w: FontWeight.w700)),
                       SizedBox(height: 2.h),
                       Text(_day(s.createdAt), style: sellBody(11.5)),
                     ],
@@ -357,7 +399,9 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
                         Text(g.title, style: sellHead(14, color: tone)),
                         SizedBox(height: 2.h),
                         Text(
-                          g.needsAction ? 'Tap to continue' : 'Nothing to do now',
+                          g.needsAction
+                              ? 'Tap to continue'
+                              : 'Nothing to do now',
                           style: sellBody(12),
                         ),
                       ],
@@ -371,8 +415,11 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
               SizedBox(height: 8.h),
               Text.rich(
                 TextSpan(children: <InlineSpan>[
-                  TextSpan(text: 'Highest offer so far: ', style: sellBody(12.5)),
-                  TextSpan(text: inr(s.bestOffer!), style: sellHead(14, color: ReturnColors.green)),
+                  TextSpan(
+                      text: 'Highest offer so far: ', style: sellBody(12.5)),
+                  TextSpan(
+                      text: inr(s.bestOffer!),
+                      style: sellHead(14, color: ReturnColors.green)),
                 ]),
               ),
             ],
@@ -384,13 +431,18 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
 
   Widget _messagesChip(int n) => Container(
         padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
-        decoration: BoxDecoration(color: ReturnColors.redSoft, borderRadius: BorderRadius.circular(10.r)),
+        decoration: BoxDecoration(
+            color: ReturnColors.redSoft,
+            borderRadius: BorderRadius.circular(10.r)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(Icons.chat_bubble_rounded, size: 12.sp, color: ReturnColors.red),
+            Icon(Icons.chat_bubble_rounded,
+                size: 12.sp, color: ReturnColors.red),
             SizedBox(width: 5.w),
-            Text('$n new', style: sellBody(11.5, color: ReturnColors.red, w: FontWeight.w800)),
+            Text('$n new',
+                style: sellBody(11.5,
+                    color: ReturnColors.red, w: FontWeight.w800)),
           ],
         ),
       );
@@ -412,7 +464,10 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(deviceTitle(s.model, s.variant), maxLines: 1, overflow: TextOverflow.ellipsis, style: sellHead(14)),
+                  Text(deviceTitle(s.model, s.variant),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: sellHead(14)),
                   SizedBox(height: 2.h),
                   Text(_day(s.createdAt), style: sellBody(11.5)),
                 ],
@@ -426,15 +481,20 @@ class _SellHubScreenState extends ConsumerState<SellHubScreen>
                 SizedBox(height: 4.h),
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 3.h),
-                  decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10.r)),
+                  decoration: BoxDecoration(
+                      color: c.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10.r)),
                   child: Text(
-                    s.stage == 'PAID' ? 'Completed' : stageLabel(s.stage, s.status),
+                    s.stage == 'PAID'
+                        ? 'Completed'
+                        : stageLabel(s.stage, s.status),
                     style: sellBody(10.5, color: c, w: FontWeight.w800),
                   ),
                 ),
               ],
             ),
-            Icon(Icons.chevron_right_rounded, size: 20.sp, color: ReturnColors.muted),
+            Icon(Icons.chevron_right_rounded,
+                size: 20.sp, color: ReturnColors.muted),
           ],
         ),
       ),
@@ -457,7 +517,8 @@ class _Pill extends StatelessWidget {
           children: <Widget>[
             Icon(Icons.check_circle_rounded, size: 14.sp, color: kSellGold),
             SizedBox(width: 5.w),
-            Text(text, style: sellBody(11.5, color: Colors.white, w: FontWeight.w700)),
+            Text(text,
+                style: sellBody(11.5, color: Colors.white, w: FontWeight.w700)),
           ],
         ),
       );

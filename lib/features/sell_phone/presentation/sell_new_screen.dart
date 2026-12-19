@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dealker_app/shared/widgets/loading/dealker_page_loader.dart';
 import 'package:dealker_app/shared/widgets/app_image.dart';
 
@@ -19,8 +21,13 @@ import 'package:dealker_app/features/sell_phone/data/sell_repository.dart';
 import 'package:dealker_app/features/sell_phone/presentation/imei_scanner_screen.dart';
 import 'package:dealker_app/features/sell_phone/presentation/sell_providers.dart';
 import 'package:dealker_app/core/theme/repair_tokens.dart';
+import 'package:dealker_app/features/sell_phone/data/qc_models.dart';
 import 'package:dealker_app/features/sell_phone/presentation/sell_qa.dart';
+import 'package:dealker_app/features/sell_phone/presentation/sell_qc_widgets.dart';
 import 'package:dealker_app/features/sell_phone/presentation/sell_ui.dart';
+import 'package:dealker_app/core/media/video_upload.dart';
+import 'package:dealker_app/core/media/video_upload_card.dart';
+import 'package:dealker_app/shared/widgets/attention_card.dart';
 
 enum _Cond { excellent, good, fair, damaged }
 
@@ -57,6 +64,21 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
 
   // 1 · device
   final GlobalKey _modelsKey = GlobalKey();
+  final GlobalKey _storageKey = GlobalKey();
+  final GlobalKey _colorKey = GlobalKey();
+  final GlobalKey _afterKey = GlobalKey();
+
+  /// Guided picking: scroll the next question into view once the previous one is answered.
+  void _reveal(GlobalKey k) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final BuildContext? c = k.currentContext;
+      if (c != null && mounted) {
+        Scrollable.ensureVisible(c,
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOut);
+      }
+    });
+  }
   String? _brand;
   ExchangeModel? _model;
   String? _variant;
@@ -122,6 +144,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
   bool _bodyDamage = false;
   bool _faceIdIssue = false;
   bool _cameraIssue = false;
+  final Map<String, String> _selfCheck = <String, String>{};
   bool _bill = true;
   bool _box = true;
   bool _charger = true;
@@ -129,6 +152,13 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
   int _battery = 90;
   // guided photo slots (key -> photo); order of insertion is the upload order
   final Map<String, XFile> _slots = <String, XFile>{};
+  late final VideoUploadTask _video = VideoUploadTask(
+    send: ref.read(sellRepositoryProvider).uploadVideo,
+    discard: ref.read(sellRepositoryProvider).discardMedia,
+    compressor: ref.read(videoCompressorProvider),
+  )..addListener(() {
+      if (mounted) setState(() {});
+    });
   List<XFile> get _photos => _slots.values.toList();
   final TextEditingController _note = TextEditingController();
 
@@ -142,7 +172,14 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
       double.tryParse(_ask.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 
   @override
+  void initState() {
+    super.initState();
+    _video; // built while ref is usable, so dispose never creates it
+  }
+
+  @override
   void dispose() {
+    _video.dispose();
     _ask.dispose();
     _customBrand.dispose();
     _search.dispose();
@@ -173,6 +210,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
       batteryHealth: _battery,
       faceIdIssue: _faceIdIssue,
       cameraIssue: _cameraIssue,
+      selfCheck: Map<String, String>.of(_selfCheck),
     );
   }
 
@@ -305,6 +343,52 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
     }
   }
 
+  Future<void> _pickVideo(ImageSource source) async {
+    try {
+      final XFile? file = await pickCheckedVideo(
+          context, ref.read(videoCompressorProvider), source);
+      if (file != null && mounted) unawaited(_video.select(file));
+    } catch (_) {
+      if (mounted) AppToast.show(context, 'Could not select a video');
+    }
+  }
+
+  /// The required video: pickers while empty, then the shared progress card.
+  Widget _videoBlock() => _video.phase == VideoPhase.empty
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('Video required (up to 2 minutes)', style: sellHead(14)),
+            SizedBox(height: 8.h),
+            Wrap(spacing: 8, children: <Widget>[
+              TextButton.icon(
+                  onPressed: () => _pickVideo(ImageSource.camera),
+                  icon: const Icon(Icons.videocam),
+                  label: const Text('Record video')),
+              TextButton.icon(
+                  onPressed: () => _pickVideo(ImageSource.gallery),
+                  icon: const Icon(Icons.video_library),
+                  label: const Text('Choose video')),
+            ]),
+          ],
+        )
+      : VideoProgressCard(
+          task: _video,
+          onRemove: _video.remove,
+          onReplace: () async {
+            final ImageSource? src = await chooseVideoSource(context);
+            if (src != null) await _pickVideo(src);
+          },
+        );
+
+  bool _hasRequiredMedia() {
+    if (_slots.length != 3 || _video.result == null) {
+      AppToast.show(context, 'Add all three photos and one video');
+      return false;
+    }
+    return true;
+  }
+
   Future<void> _next() async {
     switch (_step) {
       case 0:
@@ -314,9 +398,9 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
             AppToast.show(context, 'Type the brand and model of your phone');
             return;
           }
-          if (_customPriceValue < 1000) {
+          if (_customPriceValue < 1) {
             AppToast.show(
-                context, 'Enter the price you expect (at least ₹1,000)');
+                context, 'Enter the price you want for your phone');
             return;
           }
         } else if (_model == null) {
@@ -330,9 +414,9 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
         if (!_isCustomModel &&
             _model != null &&
             !_model!.hasPrice &&
-            _customPriceValue < 1000) {
+            _customPriceValue < 1) {
           AppToast.show(
-              context, 'Enter the price you expect (at least ₹1,000)');
+              context, 'Enter the price you want for your phone');
           return;
         }
         setState(() => _step = 1);
@@ -345,10 +429,13 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
         if (!_check!.eligible) return;
         setState(() => _step = 2);
       case 2:
-        if (!_slots.containsKey('front') || !_slots.containsKey('back')) {
-          AppToast.show(context, 'Please add the front and back photos');
+        final int left = _selfCheckLeft();
+        if (left > 0) {
+          AppToast.show(context,
+              'Finish the full phone check first - $left ${left == 1 ? 'question is' : 'questions are'} left');
           return;
         }
+        if (!_hasRequiredMedia()) return;
         await _getEstimate();
       default:
         await _list();
@@ -357,6 +444,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
 
   Future<void> _getEstimate() async {
     setState(() => _busy = true);
+    final Map<String, dynamic>? custom = _custom;
     try {
       final ({Map<String, dynamic>? loc, String? city}) w = await _where();
       final SellEstimate e = await ref.read(sellRepositoryProvider).estimate(
@@ -365,15 +453,16 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
             color: _colorValue,
             imei: _imei.text.trim(),
             qa: _qa(),
-            custom: _custom,
+            custom: custom,
             location: w.loc,
             city: w.city,
           );
       if (!mounted) return;
       setState(() {
         _estimate = e;
-        // Starting point only — the customer sets their own price.
-        if (_askValue == 0) _ask.text = e.quote.round().toString();
+        if (_askValue == 0) {
+          _ask.text = (custom?['expectedPrice'] ?? e.quote.round()).toString();
+        }
         _step = 3;
       });
     } catch (e) {
@@ -384,7 +473,8 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
   }
 
   Future<void> _list() async {
-    if (_askValue < 100) {
+    if (!_hasRequiredMedia() || _busy) return;
+    if (_askValue < 1) {
       AppToast.show(context, 'Enter the price you want for your phone.');
       return;
     }
@@ -393,8 +483,9 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
       final SellRepository repo = ref.read(sellRepositoryProvider);
       final List<String> ids = <String>[];
       for (final XFile p in _photos) {
-        ids.add(await repo.uploadPhoto(p));
+        ids.add(await repo.uploadMedia(p));
       }
+      ids.add(_video.result!); // uploaded when it was chosen
       final ({Map<String, dynamic>? loc, String? city}) w = await _where();
       final String id = await repo.submit(
         model: _isCustomModel ? null : _model,
@@ -410,6 +501,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
         location: w.loc,
         city: w.city,
       );
+      _video.keepUpload();
       ref.invalidate(mySalesProvider);
       if (!mounted) return;
       context.go('/sell/$id/offers');
@@ -440,7 +532,23 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
       child: SellScaffold(
         title: 'Sell your phone',
         onBack: _back,
-        bottom: SellButton(cta, busy: _busy || _checking, onPressed: _next),
+        bottom: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (_step == 2 && _video.waitingReason != null) ...<Widget>[
+              Text(
+                  _video.phase == VideoPhase.empty
+                      ? 'Add a video to see your price'
+                      : _video.waitingReason!,
+                  textAlign: TextAlign.center, style: sellBody(12)),
+              SizedBox(height: 6.h),
+            ],
+            SellButton(cta,
+                busy: _busy || _checking,
+                onPressed:
+                    _step == 2 && _video.result == null ? null : _next),
+          ],
+        ),
         child: Column(
           children: <Widget>[
             Padding(
@@ -690,6 +798,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
                         _variant =
                             m.variants.isNotEmpty ? m.variants.last : null;
                         _color = m.colors.isNotEmpty ? m.colors.first : null;
+                        _reveal(_storageKey);
                       }),
                       child: Container(
                         padding: EdgeInsets.symmetric(
@@ -735,6 +844,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
               SizedBox(height: 14.h),
               Text(
                 'Storage',
+                key: _storageKey,
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontFamily: RT.head,
@@ -754,6 +864,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
                       onTap: () => setState(() {
                         _variant = v;
                         _storageOther = false;
+                        _reveal(_colorKey);
                       }),
                     ),
                   ),
@@ -777,6 +888,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
               SizedBox(height: 14.h),
               Text(
                 'Colour',
+                key: _colorKey,
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontFamily: RT.head,
@@ -796,6 +908,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
                       onTap: () => setState(() {
                         _color = v;
                         _colorOther = false;
+                        _reveal(_afterKey);
                       }),
                     ),
                   ),
@@ -815,6 +928,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
                   onChanged: (_) => setState(() {}),
                 ),
               ],
+              SizedBox(key: _afterKey, height: 1),
               if (!_model!.hasPrice) ...<Widget>[
                 SizedBox(height: 16.h),
                 Text(
@@ -904,6 +1018,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
             _variant = m.variants.isNotEmpty ? m.variants.last : null;
             _color = m.colors.isNotEmpty ? m.colors.first : null;
             _search.clear();
+            _reveal(_storageKey);
           }),
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
@@ -1263,9 +1378,46 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
 
   // ── 3 · condition ───────────────────────────────────────────────────────
 
+  /// How many questions of the full phone check are still unanswered (0 when the server has no checklist).
+  int _selfCheckLeft() {
+    final List<QcSection> sections =
+        ref.read(sellSelfCheckProvider).value ?? const <QcSection>[];
+    return <QcCheck>[for (final QcSection s in sections) ...s.checks]
+        .where((QcCheck c) => !_selfCheck.containsKey(c.key))
+        .length;
+  }
+
+  /// The full phone check: required before the price. Hidden only when the server has no checklist.
+  Widget _selfCheckCard() {
+    final List<QcSection> sections =
+        ref.watch(sellSelfCheckProvider).value ?? const <QcSection>[];
+    if (sections.isEmpty) return const SizedBox.shrink();
+    final int total = sections.fold<int>(0, (int a, QcSection s) => a + s.checks.length);
+    final int left = _selfCheckLeft();
+    return Padding(
+      padding: EdgeInsets.only(top: 20.h, bottom: 8.h),
+      child: AttentionCard(
+        highlight: left > 0,
+        icon: Image.asset('assets/repair/fullcheck.png', fit: BoxFit.contain),
+        title: 'Full phone check (required)',
+        subtitle: left == 0
+            ? 'Done - all $total answered'
+            : _selfCheck.isEmpty
+                ? 'Screen lines, buttons, sound, network and more. You need to finish this to continue.'
+                : '${total - left} of $total answered - $left left',
+        titleStyle: sellHead(14.5),
+        subtitleStyle: sellBody(12.5),
+        onTap: () async {
+          await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+              builder: (_) => SellSelfCheckScreen(
+                  sections: sections, answers: _selfCheck, required: true)));
+          if (mounted) setState(() {});
+        },
+      ),
+    );
+  }
+
   Widget _conditionStep() {
-    final int maxPhotos =
-        ref.watch(sellConfigProvider).asData?.value.maxImages ?? 8;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -1350,6 +1502,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
           hasIssue: _cameraIssue,
           onChanged: (bool v) => setState(() => _cameraIssue = v),
         ),
+        _selfCheckCard(),
         const QaSection(3, 'How old is it?'),
         QaChoiceStrip<int>(
           value: _age,
@@ -1418,7 +1571,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
         ),
         QaSection(6, 'Add photos',
             subtitle:
-                'Front and back are needed. ${_slots.length} of ${maxPhotos < 6 ? maxPhotos : 6} added. Only buyers who make an offer can see them.'),
+                'Add all three photos and one video. ${_slots.length} of 3 photos added.'),
         GridView.count(
           crossAxisCount: 3,
           shrinkWrap: true,
@@ -1459,28 +1612,7 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
                 label: 'Screen on',
                 hint: 'Shows any dead spots',
                 icon: Icons.light_mode_rounded,
-                req: false
-              ),
-              (
-                key: 'sides',
-                label: 'Sides',
-                hint: 'Frame, buttons, corners',
-                icon: Icons.crop_portrait_rounded,
-                req: false
-              ),
-              (
-                key: 'about',
-                label: 'Settings page',
-                hint: 'About phone / IMEI',
-                icon: Icons.info_outline_rounded,
-                req: false
-              ),
-              (
-                key: 'damage',
-                label: 'Damage',
-                hint: 'Close-up of any crack',
-                icon: Icons.zoom_in_rounded,
-                req: false
+                req: true
               ),
             ])
               QaPhotoSlot(
@@ -1494,6 +1626,8 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
               ),
           ],
         ),
+        SizedBox(height: 16.h),
+        _videoBlock(),
         SizedBox(height: 16.h),
         TextField(
           controller: _note,
@@ -1582,46 +1716,6 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
                   ),
                 ),
               ),
-              SizedBox(height: 8.h),
-              _askHint(e),
-            ],
-          ),
-        ),
-        SizedBox(height: 12.h),
-        SellCard(
-          child: Row(
-            children: <Widget>[
-              Icon(
-                Icons.lightbulb_outline_rounded,
-                size: 20.sp,
-                color: ReturnColors.indigo,
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'Dealkr suggests ${inrRange(e.estimateMin, e.estimateMax)}',
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        fontFamily: RT.head,
-                        fontWeight: FontWeight.w800,
-                        color: ReturnColors.ink,
-                      ),
-                    ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      'For a phone in ${e.conditionLabel.toLowerCase()} condition. Just a guide — your price is the one buyers see.',
-                      style: TextStyle(
-                        fontSize: 11.5.sp,
-                        height: 1.35,
-                        color: ReturnColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),
@@ -1633,50 +1727,6 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
           tone: e.vendorsNearby > 0 ? SellTone.info : SellTone.warn,
           icon: Icons.storefront_rounded,
         ),
-        if (e.deductions.isNotEmpty) ...<Widget>[
-          SizedBox(height: 14.h),
-          SellCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'What affects the price',
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    fontFamily: RT.head,
-                    fontWeight: FontWeight.w800,
-                    color: ReturnColors.ink,
-                  ),
-                ),
-                SizedBox(height: 6.h),
-                ...e.deductions.map(
-                  (String d) => Padding(
-                    padding: EdgeInsets.only(bottom: 4.h),
-                    child: Row(
-                      children: <Widget>[
-                        Icon(
-                          Icons.remove_circle_outline_rounded,
-                          size: 15.sp,
-                          color: ReturnColors.muted,
-                        ),
-                        SizedBox(width: 8.w),
-                        Expanded(
-                          child: Text(
-                            d,
-                            style: TextStyle(
-                              fontSize: 12.5.sp,
-                              color: ReturnColors.ink,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
         SizedBox(height: 12.h),
         Text(
           'Buyers may offer more or less than your price. The amount you are paid is the offer you accept, confirmed again when the buyer inspects your phone.',
@@ -1687,32 +1737,6 @@ class _SellNewScreenState extends ConsumerState<SellNewScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  /// Plain guidance next to the price box — never blocks the customer.
-  Widget _askHint(SellEstimate e) {
-    final double v = _askValue;
-    String text;
-    Color color = ReturnColors.muted;
-    if (v < 100) {
-      text = 'Enter the price you want.';
-    } else if (v > e.estimateMax * 1.1) {
-      text = 'Above the suggested range — fewer buyers may offer.';
-      color = const Color(0xFFB45309);
-    } else if (v < e.estimateMin) {
-      text = 'Below the suggested range — you will likely get offers quickly.';
-    } else {
-      text = 'Within the suggested range.';
-      color = ReturnColors.green;
-    }
-    return Text(
-      text,
-      style: TextStyle(
-        fontSize: 11.5.sp,
-        fontWeight: FontWeight.w600,
-        color: color,
-      ),
     );
   }
 

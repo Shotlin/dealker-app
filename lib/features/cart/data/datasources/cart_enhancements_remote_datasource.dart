@@ -18,11 +18,13 @@ class CartEnhancementsRemoteDataSource {
   Future<Either<Failure, BillSummaryEntity>> getCartSummary({
     bool quickDeliverySelected = false,
     String? addressId,
+    String? couponCode,
   }) async {
     try {
       final response = await _apiClient.getCartSummary(
         quickDeliverySelected: quickDeliverySelected,
         addressId: addressId,
+        couponCode: couponCode,
       );
       final data = response.data;
       if (data == null) {

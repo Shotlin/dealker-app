@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'package:dealker_app/features/orders/domain/entities/b2b_settlement_entity.dart';
+import 'package:dealker_app/features/orders/domain/entities/order_exchange.dart';
 import 'package:dealker_app/features/orders/domain/entities/order_item_entity.dart';
 import 'package:dealker_app/features/orders/domain/entities/order_timeline_entity.dart';
 
@@ -29,6 +30,11 @@ abstract class OrderEntity with _$OrderEntity {
     // that's COD or ONLINE. 0 for orders placed before this feature, or
     // where the customer never used the toggle.
     @Default(0) double walletAmountUsed,
+    // 'PARTIAL' = an advance online, the rest on delivery. [amountPaid] and
+    // [amountDue] are the server's own figures for this order.
+    @Default('') String paymentPlan,
+    @Default(0) double amountPaid,
+    @Default(0) double amountDue,
     // The server's own status word (ORDER_PLACED, SHIPPED, RETURNED…); `status`
     // above folds several of them together.
     @Default('') String rawStatus,
@@ -60,6 +66,9 @@ abstract class OrderEntity with _$OrderEntity {
     @Default(0) double b2bAmountSettled,
     DateTime? b2bPaymentDueDate,
     @Default(<B2BSettlementEntity>[]) List<B2BSettlementEntity> b2bSettlements,
+    // Trade-in deducted from `total` (server-made) and the old device the delivery person collects.
+    @Default(0) double exchangeDiscount,
+    @Default(<OrderExchange>[]) List<OrderExchange> exchanges,
   }) = _OrderEntity;
 
   bool get isB2BCredit => b2bApprovalStatus != null;
@@ -79,6 +88,8 @@ abstract class OrderEntity with _$OrderEntity {
   // client-side rather than a new backend OrderStatus value (see
   // order_list_provider.dart's OrderFilter.failed for the matching list
   // filter).
+  bool get isPartiallyPaid => paymentStatus.toUpperCase() == 'PARTIALLY_PAID';
+
   bool get isPaymentFailed =>
       status == OrderStatus.CANCELLED &&
       const <String>{'FAILED', 'EXPIRED'}.contains(paymentStatus.toUpperCase());

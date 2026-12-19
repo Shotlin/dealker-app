@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import 'package:dealker_app/shared/widgets/waiting_for_vendor.dart';
 import 'package:dealker_app/features/repair/presentation/screens/repair_complete_view.dart';
 import 'package:dealker_app/features/repair/presentation/screens/repair_quotes_screen.dart';
+import 'package:dealker_app/features/repair/presentation/screens/repair_recheck_view.dart';
 import 'package:dealker_app/features/repair/presentation/screens/repair_revised_view.dart';
 import 'package:dealker_app/features/repair/presentation/screens/repair_tracking_view.dart';
 import 'package:dealker_app/features/repair/presentation/widgets/repair_ui.dart';
@@ -52,11 +55,32 @@ class _RepairStatusScreenState extends ConsumerState<RepairStatusScreen> {
     // Keep showing the last page while a background refresh runs.
     final RepairRequest? r = req.asData?.value;
     if (r != null) {
+      if (r.awaitingVendor) {
+        return WaitingForVendorPage(
+          repair: true,
+          code: r.code,
+          onRefresh: _refresh,
+          onBack: () =>
+              context.canPop() ? context.pop() : context.go('/repair'),
+          onCancel: () async {
+            try {
+              await ref
+                  .read(repairApiProvider)
+                  .cancel(r.id, 'Cancelled while waiting for the shop');
+              _refresh();
+              return null;
+            } catch (_) {
+              return 'Could not cancel. Please try again.';
+            }
+          },
+        );
+      }
       if (r.awaitingOffers) {
         return RepairQuotesScreen(repairId: r.id);
       }
       if (r.revisedPricePending) return RepairRevisedView(request: r);
-      if (r.completed) return RepairCompleteView(request: r);
+      if (r.recheckPending) return RepairRecheckView(request: r);
+      if (r.completed && !r.isReturn) return RepairCompleteView(request: r);
       return RepairTrackingView(request: r, onRefresh: _refresh);
     }
     return RepairShell(

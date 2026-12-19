@@ -43,7 +43,6 @@ void main() {
     expect(find.text('Only 2 left'), findsOneWidget);
     expect(find.text('₹62,900'), findsOneWidget);
     expect(find.text('₹69,900'), findsOneWidget);
-    expect(find.text('10% off'), findsOneWidget);
     expect(find.text('Save for later'), findsOneWidget);
     expect(find.text('Remove'), findsOneWidget);
   });
@@ -96,7 +95,7 @@ void main() {
     int? set;
     await t.pumpWidget(_host(SingleChildScrollView(child: CartPointsCard(info: info, selection: const PointsSelection(), onTurnOn: () {}, onTurnOff: () {}, onPoints: (v) => set = v))));
     await t.pump();
-    expect(find.text('Dealker Points'), findsOneWidget);
+    expect(find.text('Dealkr Points'), findsOneWidget);
     expect(find.textContaining('450 points', findRichText: true), findsOneWidget);
     expect(find.textContaining('120 points', findRichText: true), findsOneWidget);
     expect(find.byType(Slider), findsNothing);
@@ -157,7 +156,7 @@ void main() {
     expect(find.text('₹1,24,700'), findsOneWidget);
     expect(find.text('- ₹8,900'), findsOneWidget);
     expect(find.text('Coupon discount (SAVE20)'), findsOneWidget);
-    expect(find.text('Dealker Points (200)'), findsOneWidget);
+    expect(find.text('Dealkr Points (200)'), findsOneWidget);
     expect(find.text('- ₹2,500'), findsOneWidget);
     expect(find.text('Grand total'), findsOneWidget);
     expect(find.text('₹1,33,091'), findsOneWidget);

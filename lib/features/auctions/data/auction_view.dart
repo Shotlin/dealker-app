@@ -37,6 +37,13 @@ class AuctionView {
 
   /// The seller attached a video / a QC report (shown as tiny badges on cards, in full on the detail page).
   bool get hasVideo => _s(raw['video_url']) != null;
+  /// 'B2B' | 'B2C' | 'BOTH' — kept as text so a new value can never crash a card. The server already
+  /// filters which auctions this customer may see.
+  String get audience => _s(raw['audience']) ?? 'B2C';
+  bool get isForBoth => audience == 'BOTH';
+
+  /// Seller attached the purchase invoice (the file itself is private).
+  bool get hasInvoice => raw['has_invoice'] == true || raw['hasInvoice'] == true;
   bool get hasQc =>
       raw['qc_report'] is Map && (raw['qc_report'] as Map).isNotEmpty;
 

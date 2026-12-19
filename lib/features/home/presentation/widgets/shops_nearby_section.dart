@@ -1,3 +1,4 @@
+import 'package:shimmer/shimmer.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,9 @@ import 'package:dealker_app/features/shops/data/shop_summary.dart';
 import 'package:dealker_app/features/shops/presentation/providers/shops_provider.dart';
 import 'package:dealker_app/shared/widgets/app_image.dart';
 import 'package:dealker_app/shared/widgets/wide_storefront_scope.dart';
+import 'package:dealker_app/shared/widgets/web_home_viewport.dart';
+import 'package:dealker_app/shared/widgets/web_section_header.dart';
+import 'package:dealker_app/core/theme/web_tokens.dart';
 
 /// Defaults of the `shops_nearby` section ("Shops (Nearby 12)"): a compact,
 /// swipeable row of vendor shops with a one-tap Follow. Every key is editable
@@ -77,10 +81,55 @@ class _ShopsNearbySectionState extends ConsumerState<ShopsNearbySection> {
     final int limit =
         (cfg['max_shops'] is num ? (cfg['max_shops'] as num).toInt() : 12)
             .clamp(1, 30);
+    final shopsAsync = ref.watch(nearbyShopsProvider(limit));
+    final webWidth = WebHomeViewport.widthOf(context);
+    if (webWidth != null) {
+      final shops = shopsAsync.asData?.value ?? <ShopSummary>[];
+      if (shops.isEmpty) return const SizedBox.shrink();
+      return Column(children: [
+        const WebSectionHeader(title: 'Shops near you', route: '/shops'),
+        LayoutBuilder(builder: (context, constraints) {
+          final columns = webWidth < 1000 ? 3 : 6;
+          final cardWidth =
+              (constraints.maxWidth - 16 * (columns - 1)) / columns;
+          return Wrap(spacing: 16, runSpacing: 16, children: [
+            for (final shop in shops.take(6))
+              SizedBox(width: cardWidth, child: _WebShopCard(shop: shop)),
+          ]);
+        }),
+      ]);
+    }
+    if (shopsAsync.isLoading && !shopsAsync.hasValue) {
+      return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Shimmer.fromColors(
+            baseColor: const Color(0xFFF0F2F6),
+            highlightColor: Colors.white,
+            child: Row(children: <Widget>[
+              for (int i = 0; i < 3; i++)
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Container(
+                      width: 120,
+                      height: 130,
+                      decoration: BoxDecoration(
+                          color: const Color(0xFFF0F2F6),
+                          borderRadius: BorderRadius.circular(18))),
+                ),
+            ]),
+          ));
+    }
+    if (shopsAsync.hasError && !shopsAsync.hasValue) {
+      return ListTile(
+          title: const Text('Could not load shops'),
+          trailing: TextButton(
+              onPressed: () => ref.invalidate(nearbyShopsProvider(limit)),
+              child: const Text('Retry')));
+    }
     final List<ShopSummary> shops =
-        ref.watch(nearbyShopsProvider(limit)).asData?.value ??
-            const <ShopSummary>[];
-    if (shops.isEmpty) return const SizedBox.shrink();
+        shopsAsync.asData?.value ?? const <ShopSummary>[];
+    if (shops.isEmpty)
+      return const ListTile(title: Text('No shops available yet'));
 
     final Color bg = colorFrom(cfg, 'bg_color', Colors.white);
     final Color text = colorFrom(cfg, 'text_color', const Color(0xFF0F1E4D));
@@ -264,11 +313,6 @@ class _ShopCard extends ConsumerWidget {
       config,
       'accent_color',
       const Color(0xFF1D4ED8),
-    );
-    final Color soft = colorFrom(
-      config,
-      'accent_soft_color',
-      const Color(0xFFEEF3FF),
     );
     final bool following = ref.watch(
       shopFollowProvider.select(
@@ -458,5 +502,89 @@ class _ShopCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+class _WebShopCard extends ConsumerWidget {
+  const _WebShopCard({required this.shop});
+  final ShopSummary shop;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final following = ref.watch(
+        shopFollowProvider.select((m) => m[shop.id] ?? shop.isFollowing));
+    final fallback = Image.asset('assets/web/service/shop.png',
+        width: 56, height: 56, fit: BoxFit.contain);
+    return InkWell(
+        onTap: () => context.push('/shop/${shop.id}'),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: WebTokens.border),
+              borderRadius: BorderRadius.circular(16)),
+          child: Column(children: [
+            ClipOval(
+                child: SizedBox(
+                    width: 56,
+                    height: 56,
+                    child: shop.logoUrl == null || shop.logoUrl!.isEmpty
+                        ? fallback
+                        : AppImage(
+                            imageUrl: shop.logoUrl!,
+                            memCacheWidth: 200,
+                            memCacheHeight: 200,
+                            fit: BoxFit.cover,
+                            errorWidget: fallback))),
+            const SizedBox(height: 6),
+            Text(shop.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontFamily: WebTokens.headingFont,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: WebTokens.navy)),
+            if (shop.ratingCount > 0)
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(shop.rating.toStringAsFixed(1),
+                    style:
+                        const TextStyle(color: WebTokens.navy, fontSize: 12)),
+                const SizedBox(width: 2),
+                const Icon(Icons.star_rounded,
+                    size: 14, color: WebTokens.yellow),
+                Flexible(
+                    child: Text(' (${shop.ratingCount})',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: WebTokens.navy, fontSize: 12))),
+              ]),
+            if (shop.city.isNotEmpty)
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(Icons.location_on, size: 13, color: WebTokens.navy),
+                Flexible(
+                    child: Text(shop.city,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 12, color: WebTokens.navy)))
+              ]),
+            const SizedBox(height: 6),
+            SizedBox(
+                width: double.infinity,
+                height: 32,
+                child: OutlinedButton(
+                    onPressed: () => ref
+                        .read(shopFollowProvider.notifier)
+                        .toggle(context, shop),
+                    style: OutlinedButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        side: const BorderSide(color: WebTokens.navy)),
+                    child: Text(following ? 'Following' : 'Follow',
+                        style: const TextStyle(
+                            color: WebTokens.navy,
+                            fontWeight: FontWeight.w700)))),
+          ]),
+        ));
   }
 }

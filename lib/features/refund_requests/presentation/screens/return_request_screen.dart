@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show PathMetric;
 
@@ -17,11 +18,12 @@ import 'package:dealker_app/features/refund_requests/domain/repositories/refund_
 import 'package:dealker_app/features/refund_requests/presentation/providers/refund_request_provider.dart';
 import 'package:dealker_app/features/refund_requests/presentation/providers/return_providers.dart';
 import 'package:dealker_app/features/refund_requests/presentation/screens/return_routes.dart';
+import 'package:dealker_app/core/media/video_upload.dart';
+import 'package:dealker_app/core/media/video_upload_card.dart';
+import 'package:dealker_app/core/media/video_upload.dart';
+import 'package:dealker_app/core/media/video_upload_card.dart';
 import 'package:dealker_app/features/refund_requests/presentation/widgets/return_ui.dart';
 import 'package:dealker_app/shared/widgets/safe_product_image.dart';
-
-const int _maxVideoSeconds = 30;
-const int _maxVideoBytes = 100 * 1024 * 1024;
 
 enum _Slot { front, back, video }
 
@@ -34,6 +36,7 @@ class _Picked {
   bool uploading = true;
   bool failed = false;
   Duration? duration;
+  VideoUploadTask? task;
 }
 
 /// Return wizard (`docs/design/02-return-flow.jpg`, screens 2–4): Reason → Photos & Video → Review → Submit.
@@ -59,6 +62,7 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
 
   @override
   void dispose() {
+    _media[_Slot.video]?.task?.dispose();
     _details.dispose();
     super.dispose();
   }
@@ -136,11 +140,9 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
     if (source == null || !mounted) return;
 
     try {
+      final VideoCompressor compressor = ref.read(videoCompressorProvider);
       final XFile? file = video
-          ? await _picker.pickVideo(
-              source: source,
-              maxDuration: const Duration(seconds: _maxVideoSeconds),
-            )
+          ? await pickCheckedVideo(context, compressor, source)
           : await _picker.pickImage(
               source: source,
               imageQuality: 80,
@@ -149,35 +151,11 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
       if (file == null || !mounted) return;
 
       final _Picked picked = _Picked(file);
-      if (video) {
-        if (await file.length() > _maxVideoBytes) {
-          if (mounted)
-            AppToast.show(context, 'Video is too large (max 100 MB)');
-          return;
-        }
-        final VideoPlayerController probe = kIsWeb
-            ? VideoPlayerController.networkUrl(Uri.parse(file.path))
-            : VideoPlayerController.file(File(file.path));
-        await probe.initialize();
-        picked.duration = probe.value.duration;
-        await probe.dispose();
-        if (picked.duration!.inSeconds > _maxVideoSeconds + 1) {
-          if (mounted) {
-            AppToast.show(
-              context,
-              'Video must be $_maxVideoSeconds seconds or shorter',
-            );
-          }
-          return;
-        }
-      }
-      if (!mounted) return;
+      if (video) return _startVideo(picked, compressor);
       setState(() => _media[slot] = picked);
       try {
-        final repo = ref.read(returnMediaRepositoryProvider);
-        picked.url = video
-            ? await repo.uploadVideo(file)
-            : await repo.uploadImage(file);
+        picked.url =
+            await ref.read(returnMediaRepositoryProvider).uploadImage(file);
       } catch (e) {
         picked.failed = true;
         if (mounted)
@@ -194,6 +172,33 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
         );
       }
     }
+  }
+
+  Future<void> _startVideo(_Picked picked, VideoCompressor compressor) async {
+    picked.duration = await compressor.duration(picked.file);
+    if (!mounted) return;
+    _media[_Slot.video]?.task?.dispose();
+    final VideoUploadTask task = VideoUploadTask(
+      send: ref.read(returnMediaRepositoryProvider).uploadVideo,
+      compressor: compressor,
+      maxBytes: kMaxPublicVideoBytes,
+    );
+    picked.task = task;
+    task.addListener(() {
+      picked
+        ..url = task.result
+        ..uploading = task.busy
+        ..failed = task.phase == VideoPhase.failed;
+      if (mounted) setState(() {});
+    });
+    setState(() => _media[_Slot.video] = picked);
+    unawaited(task.select(picked.file));
+  }
+
+  void _removeMedia(_Slot slot) {
+    final VideoUploadTask? task = _media[slot]?.task;
+    setState(() => _media.remove(slot));
+    task?.dispose();
   }
 
   Future<void> _submit() async {
@@ -473,7 +478,7 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
                     icon: Icons.videocam_outlined,
                     title: 'Video',
                     caption: '(Optional)',
-                    extra: 'Max $_maxVideoSeconds sec',
+                    extra: 'Max 2 min',
                     done: _media[_Slot.video] != null,
                     onTap: () => _pick(_Slot.video),
                   ),
@@ -489,7 +494,7 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
                       child: _Thumb(
                         picked: e.value,
                         isVideo: e.key == _Slot.video,
-                        onRemove: () => setState(() => _media.remove(e.key)),
+                        onRemove: () => _removeMedia(e.key),
                       ),
                     ),
                     if (e.key != picked.last.key) SizedBox(width: 8.w),
@@ -504,6 +509,14 @@ class _ReturnRequestScreenState extends ConsumerState<ReturnRequestScreen> {
           ],
         ),
       ),
+      if (_media[_Slot.video]?.task != null &&
+          _media[_Slot.video]!.url == null) ...<Widget>[
+        SizedBox(height: 12.h),
+        VideoProgressCard(
+          task: _media[_Slot.video]!.task!,
+          onRemove: () => _removeMedia(_Slot.video),
+        ),
+      ],
       SizedBox(height: 14.h),
       const ReturnNote(
         icon: Icons.access_time_rounded,
@@ -836,7 +849,8 @@ class _ThumbState extends State<_Thumb> {
 
   String get _length {
     final int s = widget.picked.duration?.inSeconds ?? 0;
-    return '00:${s.toString().padLeft(2, '0')}';
+    return '${(s ~/ 60).toString().padLeft(2, '0')}:'
+        '${(s % 60).toString().padLeft(2, '0')}';
   }
 
   @override

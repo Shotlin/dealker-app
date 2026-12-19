@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-import 'package:dealker_app/core/theme/app_colors.dart';
+import 'package:dealker_app/core/theme/web_tokens.dart';
 import 'package:dealker_app/shared/widgets/wide_storefront_scope.dart';
 
 /// Navigation chrome for a wide browser viewport. The route content keeps its
@@ -14,62 +14,76 @@ class WebStorefrontShell extends StatelessWidget {
     required this.onSearch,
     required this.onCart,
     required this.onNavigate,
+    this.topBar,
+    this.cartCount = 0,
+    this.signedIn = false,
     super.key,
   });
 
   final Widget child;
+  final Widget? topBar;
   final int selectedIndex;
   final ValueChanged<int> onSelect;
   final ValueChanged<String> onSearch;
   final VoidCallback onCart;
   final ValueChanged<String> onNavigate;
 
+  /// Items in the server cart; the badge is hidden at zero.
+  final int cartCount;
+  final bool signedIn;
+
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 1000;
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = width < 1000;
+    final gutter = WebTokens.gutter(width);
     return Scaffold(
-      backgroundColor: AppColors.bgPrimary,
+      backgroundColor: WebTokens.canvas,
       body: Column(
         children: [
+          if (topBar != null) topBar!,
           Material(
-            color: AppColors.accentYellow,
+            color: WebTokens.surface,
             child: SafeArea(
               bottom: false,
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 16 : 32, vertical: 12),
-                child: Row(
-                  children: [
-                    InkWell(
-                      onTap: () => onSelect(0),
-                      child: Image.asset(
-                        'assets/branding/dealker-logo.png',
-                        width: compact ? 120 : 164,
-                        height: 52,
-                        fit: BoxFit.contain,
-                        semanticLabel: 'Dealkr home',
-                      ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(maxWidth: WebTokens.maxContent),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                        horizontal: gutter, vertical: compact ? 10 : 14),
+                    child: Row(
+                      children: [
+                        _Brand(compact: compact, onTap: () => onSelect(0)),
+                        SizedBox(width: compact ? 12 : 32),
+                        Expanded(child: _SearchBox(onSearch: onSearch)),
+                        SizedBox(width: compact ? 8 : 24),
+                        _HeaderAction(
+                          tooltip: 'Wishlist',
+                          label: 'Wishlist',
+                          icon: Icons.favorite_border_rounded,
+                          onPressed: () => onNavigate('/profile/wishlist'),
+                        ),
+                        _HeaderAction(
+                          tooltip: signedIn ? 'Account' : 'Sign in',
+                          icon: Icons.person_outline_rounded,
+                          label: signedIn ? 'Account' : 'Sign in',
+                          onPressed: () => onSelect(3),
+                        ),
+                        _HeaderAction(
+                          tooltip: 'Cart',
+                          icon: Icons.shopping_bag_outlined,
+                          label: 'Cart',
+                          badge: cartCount,
+                          onPressed: onCart,
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 20),
-                    Expanded(
-                      child: _SearchBox(onSearch: onSearch),
-                    ),
-                    const SizedBox(width: 16),
-                    IconButton.filledTonal(
-                      tooltip: 'Cart',
-                      onPressed: onCart,
-                      icon: const Icon(Icons.shopping_bag_outlined),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-          _StorefrontNavigation(
-            compact: compact,
-            selectedIndex: selectedIndex,
-            onSelect: onSelect,
-            onNavigate: onNavigate,
           ),
           Expanded(
             child: ScrollConfiguration(
@@ -88,116 +102,104 @@ class WebStorefrontShell extends StatelessWidget {
   }
 }
 
-class _StorefrontNavigation extends StatefulWidget {
-  const _StorefrontNavigation({
-    required this.compact,
-    required this.selectedIndex,
-    required this.onSelect,
-    required this.onNavigate,
-  });
-
+class _Brand extends StatelessWidget {
+  const _Brand({required this.compact, required this.onTap});
   final bool compact;
-  final int selectedIndex;
-  final ValueChanged<int> onSelect;
-  final ValueChanged<String> onNavigate;
+  final VoidCallback onTap;
 
   @override
-  State<_StorefrontNavigation> createState() => _StorefrontNavigationState();
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: 'Dealkr home',
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset('assets/branding/dealkr-mark.png',
+                  height: compact ? 34 : 40, fit: BoxFit.contain),
+              const SizedBox(width: 8),
+              Text('Dealkr',
+                  style: TextStyle(
+                    fontFamily: WebTokens.headingFont,
+                    fontSize: compact ? 22 : 26,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.8,
+                    color: WebTokens.navy,
+                  )),
+            ],
+          ),
+        ),
+      );
 }
 
-class _StorefrontNavigationState extends State<_StorefrontNavigation> {
-  final ScrollController controller = ScrollController();
+class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    this.label,
+    this.badge = 0,
+  });
 
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  void scrollBy(double amount) {
-    if (!controller.hasClients) return;
-    final position = controller.position;
-    controller.animateTo(
-      (position.pixels + amount).clamp(0.0, position.maxScrollExtent),
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOut,
-    );
-  }
+  final String tooltip;
+  final IconData icon;
+  final String? label;
+  final int badge;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final compact = widget.compact;
-    final links = <Widget>[
-      for (final item in const [
-        (0, 'Home'),
-        (2, 'Categories'),
-        (1, 'Orders'),
-        (3, 'Account'),
-      ])
-        Padding(
-          padding: EdgeInsets.only(right: compact ? 2 : 8),
-          child: TextButton(
-            onPressed: () => widget.onSelect(item.$1),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.textPrimary,
-              padding:
-                  compact ? const EdgeInsets.symmetric(horizontal: 4) : null,
-              minimumSize: compact ? const Size(0, 48) : null,
+    final glyph = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Icon(icon, size: 24, color: WebTokens.navy),
+        if (badge > 0)
+          Positioned(
+            right: -8,
+            top: -6,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                color: WebTokens.yellow,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: WebTokens.surface, width: 2),
+              ),
+              alignment: Alignment.center,
+              child: Text(badge > 99 ? '99+' : '$badge',
+                  style: const TextStyle(
+                      fontSize: 10,
+                      height: 1.2,
+                      fontWeight: FontWeight.w800,
+                      color: WebTokens.navy)),
             ),
-            child: Text(item.$2,
-                style: TextStyle(
-                  fontWeight: widget.selectedIndex == item.$1
-                      ? FontWeight.w800
-                      : FontWeight.w500,
-                )),
+          ),
+      ],
+    );
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(WebTokens.radiusControl),
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              glyph,
+              if (label != null) ...[
+                const SizedBox(height: 3),
+                Text(label!,
+                    style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: WebTokens.ink)),
+              ],
+            ],
           ),
         ),
-      for (final item in const [
-        ('Shops', '/shops'),
-        ('Auctions', '/auctions'),
-        ('Repair', '/repair'),
-        ('Sell phone', '/sell'),
-      ])
-        Padding(
-          padding: EdgeInsets.only(right: compact ? 2 : 8),
-          child: TextButton(
-            onPressed: () => widget.onNavigate(item.$2),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.textPrimary,
-              padding:
-                  compact ? const EdgeInsets.symmetric(horizontal: 4) : null,
-              minimumSize: compact ? const Size(0, 48) : null,
-            ),
-            child: Text(item.$1,
-                style: const TextStyle(fontWeight: FontWeight.w500)),
-          ),
-        ),
-    ];
-    return Material(
-      color: AppColors.bgCard,
-      child: Padding(
-        padding:
-            EdgeInsets.symmetric(horizontal: compact ? 8 : 32, vertical: 6),
-        child: compact
-            ? Row(children: [
-                IconButton(
-                  tooltip: 'Scroll navigation left',
-                  onPressed: () => scrollBy(-300),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Expanded(
-                    child: SingleChildScrollView(
-                  controller: controller,
-                  scrollDirection: Axis.horizontal,
-                  child: Row(children: links),
-                )),
-                IconButton(
-                  tooltip: 'Scroll navigation right',
-                  onPressed: () => scrollBy(300),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ])
-            : Wrap(children: links),
       ),
     );
   }
@@ -221,23 +223,49 @@ class _SearchBoxState extends State<_SearchBox> {
   }
 
   @override
-  Widget build(BuildContext context) => TextField(
-        controller: controller,
-        textInputAction: TextInputAction.search,
-        onSubmitted: widget.onSearch,
-        decoration: InputDecoration(
-          hintText: 'Search products',
-          suffixIcon: IconButton(
-            tooltip: 'Search',
-            onPressed: () => widget.onSearch(controller.text),
-            icon: const Icon(Icons.search),
-          ),
-          filled: true,
-          fillColor: AppColors.bgCard,
-          isDense: true,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide.none,
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: TextField(
+          controller: controller,
+          textInputAction: TextInputAction.search,
+          onSubmitted: widget.onSearch,
+          style: const TextStyle(fontSize: 14, color: WebTokens.ink),
+          decoration: InputDecoration(
+            hintText: 'Search for products',
+            hintStyle: const TextStyle(color: WebTokens.muted),
+            prefixIcon:
+                const Icon(Icons.search_rounded, color: WebTokens.muted),
+            suffixIcon: Padding(
+              padding: const EdgeInsets.all(5),
+              child: Tooltip(
+                message: 'Search',
+                child: Material(
+                  color: WebTokens.navy,
+                  borderRadius: BorderRadius.circular(10),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => widget.onSearch(controller.text),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      child: Icon(Icons.arrow_forward_rounded,
+                          size: 20, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            filled: true,
+            fillColor: WebTokens.canvas,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(WebTokens.radiusControl),
+              borderSide: const BorderSide(color: WebTokens.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(WebTokens.radiusControl),
+              borderSide: const BorderSide(color: WebTokens.navy, width: 1.5),
+            ),
           ),
         ),
       );

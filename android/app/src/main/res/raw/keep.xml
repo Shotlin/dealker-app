@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Referenced by name from a notification channel: keep it in shrunk release builds. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/repair_alert,@raw/order_alert,@raw/auction_alert" />

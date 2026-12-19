@@ -1,3 +1,5 @@
+import 'package:dealker_app/shared/widgets/web_home_viewport.dart';
+import 'package:dealker_app/shared/widgets/web_deal_module.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
@@ -157,6 +159,14 @@ class _StealDealsSectionState extends State<StealDealsSection> {
         : (tab.chips.isEmpty ? null : tab.chips.first.categoryId);
     final String title = stringFrom(cfg, 'title', 'Steal Deals');
     final String subtitle = stringFrom(cfg, 'subtitle', '');
+    if (WebHomeViewport.widthOf(context) != null) {
+      return WebDealModule(
+          title: title,
+          products: shown.map((p) => p.product).toList(),
+          viewAllRoute: seeAllCategory == null
+              ? '/categories'
+              : '/categories/$seeAllCategory/products');
+    }
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),

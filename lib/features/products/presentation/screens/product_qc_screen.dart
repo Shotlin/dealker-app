@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:dealker_app/shared/widgets/loading/dealker_page_loader.dart';
 import 'package:dealker_app/features/products/data/condition/product_condition.dart';
 import 'package:dealker_app/features/products/presentation/widgets/product_condition_blocks.dart';
+import 'package:dealker_app/shared/widgets/qc/device_check_report.dart';
 
 const Color _blue = Color(0xFF1D4ED8);
 const Color _ink = Color(0xFF0F1B3D);
@@ -155,7 +156,15 @@ class _Body extends StatelessWidget {
                   ]),
             ),
           ],
-          if (qc.checks.isNotEmpty) ...<Widget>[
+          if (c.deviceChecks.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 14),
+            DeviceCheckSection(devices: c.deviceChecks),
+          ] else if (c.hasInvoice) ...<Widget>[
+            const SizedBox(height: 14),
+            const Align(
+                alignment: Alignment.centerLeft, child: InvoiceVerifiedChip()),
+          ],
+          if (c.deviceChecks.isEmpty && qc.checks.isNotEmpty) ...<Widget>[
             const SizedBox(height: 14),
             _Box(
               title: 'Verified checks',

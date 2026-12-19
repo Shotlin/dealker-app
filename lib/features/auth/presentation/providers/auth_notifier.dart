@@ -18,6 +18,7 @@ import 'package:dealker_app/core/storage/app_cache_manager.dart';
 import 'package:dealker_app/core/storage/hive_service.dart';
 import 'package:dealker_app/core/theme/remote_theme_provider.dart';
 import 'package:dealker_app/core/theme/section_manifest_provider.dart';
+import 'package:dealker_app/features/addresses/presentation/providers/address_provider.dart';
 import 'package:dealker_app/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:dealker_app/features/auth/data/models/user_model.dart';
 import 'package:dealker_app/features/auth/data/repositories/auth_repository_impl.dart';
@@ -66,6 +67,24 @@ final refreshTokenUseCaseProvider = Provider<RefreshTokenUseCase>((Ref ref) {
 
 final logoutUseCaseProvider = Provider<LogoutUseCase>((Ref ref) {
   return LogoutUseCase(ref.watch(authRepositoryProvider));
+});
+
+final localSessionCleanupProvider =
+    Provider<Future<void> Function({required bool deleteFcmToken})>((ref) {
+  return ({required bool deleteFcmToken}) async {
+    if (deleteFcmToken && !kIsWeb) {
+      try {
+        await FirebaseMessaging.instance.deleteToken()
+            .timeout(const Duration(seconds: 5));
+      } catch (_) {
+        // The server has already removed the account's push registration.
+      }
+    }
+    await ref.read(secureStorageProvider).clearAll();
+    await HiveService.userBox.clear();
+    await HiveService.settingsBox.delete(StorageKeys.lastFcmToken);
+    await AppCacheManager.reconcileUser('');
+  };
 });
 
 final authNotifierProvider = authProvider;
@@ -241,12 +260,16 @@ class AuthNotifier extends _$AuthNotifier {
     if (state is AuthAuthenticated) {
       await ref.read(logoutUseCaseProvider).call();
     }
-    await ref.read(secureStorageProvider).clearAll();
-    await HiveService.userBox.clear();
-    await HiveService.settingsBox.delete(StorageKeys.lastFcmToken);
-    // PHASE 6 FIX: Clear the current user's scoped caches on logout so the
-    // next user (or the same user re-logging in) never sees stale cart/wallet.
-    await AppCacheManager.reconcileUser('');
+    await _clearLocalSession();
+  }
+
+  Future<void> signOutAfterDeletion() =>
+      _clearLocalSession(deleteFcmToken: true);
+
+  Future<void> _clearLocalSession({bool deleteFcmToken = false}) async {
+    await ref.read(localSessionCleanupProvider)(
+      deleteFcmToken: deleteFcmToken,
+    );
     // B2B FIX: logout() never invalidated the keepAlive providers holding
     // per-user state — only verifyOtp() (login) did. A user logging out and
     // a different account logging in on the same session would otherwise
@@ -280,6 +303,9 @@ class AuthNotifier extends _$AuthNotifier {
     } catch (_) {}
     try {
       ref.invalidate(priceModeProvider);
+    } catch (_) {}
+    try {
+      ref.invalidate(addressProvider);
     } catch (_) {}
   }
 

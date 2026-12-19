@@ -16,6 +16,9 @@ import 'package:dealker_app/features/orders/presentation/widgets/order_theme.dar
 import 'package:dealker_app/features/auth/domain/entities/user_entity.dart';
 import 'package:dealker_app/features/cart/presentation/providers/cart_provider.dart';
 import 'package:dealker_app/features/orders/domain/entities/order_entity.dart';
+import 'package:dealker_app/features/orders/domain/entities/order_exchange.dart';
+import 'package:dealker_app/features/orders/presentation/widgets/order_exchange_card.dart';
+import 'package:dealker_app/features/orders/presentation/widgets/order_packing_card.dart';
 import 'package:dealker_app/features/orders/domain/entities/order_item_entity.dart';
 import 'package:dealker_app/features/orders/presentation/providers/active_order_provider.dart';
 import 'package:dealker_app/features/orders/presentation/providers/my_orders_provider.dart';
@@ -222,7 +225,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               ref
                 ..invalidate(orderDetailProvider(order.id))
                 ..invalidate(orderShipmentsProvider(order.id))
-                ..invalidate(refundRequestByOrderProvider(order.id));
+                ..invalidate(refundRequestByOrderProvider(order.id))
+                ..invalidate(orderPackingProvider(order.id));
               await ref.read(orderDetailProvider(order.id).future);
             },
             child: ListView(
@@ -249,6 +253,9 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                     shipments: shipments,
                     onCopyAwb: (String awb) => _copy(awb, 'Tracking ID'),
                   ),
+                for (final OrderExchange x in order.exchanges)
+                  OrderExchangeCard(exchange: x),
+                OrderPackingCard(orderId: order.id),
                 if (phase == OrderPhase.returnInProgress && request != null)
                   _ReturnDetails(
                     order: order,
@@ -2044,9 +2051,15 @@ class _PaymentCard extends StatelessWidget {
     final double productDiscount = mrp != null ? mrp - itemsTotal : 0;
     final bool paid = order.paymentStatus.toUpperCase() == 'PAID';
     final bool cod = order.paymentMethod.toUpperCase() == 'COD';
-    final String method = cod ? 'Cash on delivery' : 'Online payment';
+    final bool partial = order.isPartiallyPaid;
+    final String method = cod
+        ? 'Cash on delivery'
+        : order.paymentPlan == 'PARTIAL'
+            ? 'Part payment'
+            : 'Online payment';
     final String state = switch (order.paymentStatus.toUpperCase()) {
       'PAID' => 'Paid',
+      'PARTIALLY_PAID' => 'Partly paid',
       'REFUNDED' => 'Refunded',
       'FAILED' => 'Failed',
       'EXPIRED' => 'Expired',
@@ -2090,6 +2103,14 @@ class _PaymentCard extends StatelessWidget {
                 style: dm(15.sp, color: AU.greenText, w: FontWeight.w600),
               ),
             ),
+          if (order.exchangeDiscount > 0.5)
+            row(
+              'Exchange discount',
+              Text(
+                '-${order.exchangeDiscount.toInrCurrency}',
+                style: dm(15.sp, color: AU.greenText, w: FontWeight.w600),
+              ),
+            ),
           if (order.discount > 0.5)
             row(
               order.couponCode != null
@@ -2122,9 +2143,25 @@ class _PaymentCard extends StatelessWidget {
               ),
             ),
           row(
-            paid ? 'Total paid' : 'Total payable',
+            paid
+                ? 'Total paid'
+                : partial
+                    ? 'Order total'
+                    : 'Total payable',
             Text(order.total.toInrCurrency, style: jakarta(22.sp)),
           ),
+          if (partial) ...<Widget>[
+            row(
+              'Paid already',
+              Text(order.amountPaid.toInrCurrency,
+                  style: dm(16.sp, color: AU.greenText, w: FontWeight.w700)),
+            ),
+            row(
+              'To pay on delivery',
+              Text(order.amountDue.toInrCurrency,
+                  style: dm(16.sp, color: OV.amber, w: FontWeight.w700)),
+            ),
+          ],
           Padding(
             padding: EdgeInsets.symmetric(vertical: 13.h),
             child: Row(

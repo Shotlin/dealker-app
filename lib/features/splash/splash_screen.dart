@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,6 +31,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // The branded splash is for phones only. On laptop, desktop, TV and tablet
+    // browsers the startup logic still runs, but behind a plain blank page.
+    if (kIsWeb && MediaQuery.sizeOf(context).width >= 700) {
+      return const Scaffold(backgroundColor: Colors.white, body: SizedBox.expand());
+    }
     final splashImageUrl = ref.watch(
       brandingProvider.select((config) => config.splashImageUrl),
     );

@@ -67,3 +67,6 @@ android/*.jks
 *.apk
 *.aab
 release-apks/
+
+# production build config (contains keys)
+.env.production

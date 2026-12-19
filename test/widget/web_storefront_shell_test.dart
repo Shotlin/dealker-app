@@ -22,13 +22,10 @@ void main() {
       child: const Text('Store content'),
     )));
     expect(find.text('Store content'), findsOneWidget);
-    expect(find.text('Categories'), findsWidgets);
-    await tester.tap(find.text('Categories').first);
-    expect(selected, 2);
-    await tester.tap(find.text('Shops'));
-    expect(destination, '/shops');
-    await tester.tap(find.text('Repair'));
-    expect(destination, '/repair');
+    await tester.tap(find.byTooltip('Sign in'));
+    expect(selected, 3);
+    await tester.tap(find.byTooltip('Wishlist'));
+    expect(destination, '/profile/wishlist');
     await tester.enterText(find.byType(TextField), 'phones');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     expect(query, 'phones');
@@ -37,45 +34,21 @@ void main() {
     expect(query, 'laptops');
     expect(tester.takeException(), isNull);
   });
-  testWidgets('tablet navigation keeps all destinations reachable',
-      (tester) async {
+  testWidgets('tablet header fits', (tester) async {
     tester.view.physicalSize = const Size(700, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    String? destination;
     await tester.pumpWidget(MaterialApp(
         home: WebStorefrontShell(
       selectedIndex: 0,
       onSelect: (_) {},
       onSearch: (_) {},
       onCart: () {},
-      onNavigate: (value) => destination = value,
+      onNavigate: (_) {},
       child: const Text('Content'),
     )));
-    await tester.tap(find.byTooltip('Scroll navigation right'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sell phone'));
-    expect(destination, '/sell');
-    expect(tester.takeException(), isNull);
-  });
-  testWidgets('iPad portrait navigation fits on one row', (tester) async {
-    tester.view.physicalSize = const Size(768, 1024);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MaterialApp(
-      home: WebStorefrontShell(
-        selectedIndex: 0,
-        onSelect: (_) {},
-        onSearch: (_) {},
-        onCart: () {},
-        onNavigate: (_) {},
-        child: const Text('Content'),
-      ),
-    ));
-    expect(tester.getCenter(find.text('Sell phone')).dy,
-        tester.getCenter(find.text('Home')).dy);
+    expect(find.byTooltip('Cart'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('desktop carousels can be dragged with a mouse', (tester) async {

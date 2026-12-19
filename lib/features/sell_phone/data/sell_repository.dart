@@ -1,8 +1,12 @@
+import 'package:dealker_app/core/media/video_upload.dart';
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:dealker_app/core/network/picked_file_upload.dart';
 
+import 'package:dealker_app/features/refund_requests/data/return_chat_repository.dart'
+    show ChatAttachment;
 import 'package:dealker_app/features/exchange/data/exchange_models.dart';
+import 'package:dealker_app/features/sell_phone/data/qc_models.dart';
 import 'package:dealker_app/features/sell_phone/data/sell_models.dart';
 
 /// `/sell-requests` (customer API). The server owns every price, offer and status; this only sends answers.
@@ -88,8 +92,8 @@ class SellRepository {
         ),
       );
 
-  /// Photos go to the private evidence store; the request references the returned ids.
-  Future<String> uploadPhoto(XFile file) async {
+  /// Upload a photo or video to private evidence storage.
+  Future<String> uploadMedia(XFile file) async {
     final Response<dynamic> r = await _dio.post<dynamic>(
       '/sell-requests/media',
       data: FormData.fromMap(
@@ -100,6 +104,34 @@ class SellRepository {
         receiveTimeout: const Duration(seconds: 90),
       ),
     );
+    return _mediaId(r);
+  }
+
+  /// The video upload: reports progress, can be cancelled, and has no total send limit
+  /// (a long video on a slow link is fine; the caller watches for stalls).
+  Future<String> uploadVideo(
+    XFile file, {
+    void Function(int sent, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) async {
+    final Response<dynamic> r = await _dio.post<dynamic>(
+      '/sell-requests/media',
+      data: FormData.fromMap(
+        <String, dynamic>{'files': await pickedFileMultipart(file)},
+      ),
+      onSendProgress: onProgress,
+      cancelToken: cancelToken,
+      options: videoUploadOptions(),
+    );
+    return _mediaId(r);
+  }
+
+  /// Deletes an upload that was never attached to a listing.
+  Future<void> discardMedia(String id) async {
+    await _dio.delete<dynamic>('/sell-requests/media/$id');
+  }
+
+  String _mediaId(Response<dynamic> r) {
     final Object? files = _data(r)['files'];
     final Map<String, dynamic> first =
         Map<String, dynamic>.from((files as List).first as Map);
@@ -181,13 +213,19 @@ class SellRepository {
   Future<SellThread> sendMessage(
     String id,
     String vendorId,
-    String body,
-  ) async =>
+    String body, {
+    List<ChatAttachment> attachments = const <ChatAttachment>[],
+  }) async =>
       SellThread.fromJson(
         _data(
           await _dio.post<dynamic>(
             '/sell-requests/$id/threads/$vendorId/messages',
-            data: <String, dynamic>{'body': body},
+            data: <String, dynamic>{
+              'body': body,
+              if (attachments.isNotEmpty)
+                'attachments':
+                    attachments.map((ChatAttachment a) => a.toJson()).toList(),
+            },
           ),
         ),
       );
@@ -198,6 +236,16 @@ class SellRepository {
 
   Future<Map<String, dynamic>> request(String id) async =>
       _data(await _dio.get<dynamic>('/sell-requests/$id'));
+
+  /// The seller's part of the inspection checklist; empty when the server does not have it.
+  Future<List<QcSection>> selfCheckSections() async {
+    try {
+      return QcSection.selfCheckFrom(
+          _data(await _dio.get<dynamic>('/sell-requests/qc-checklist')));
+    } on DioException {
+      return const <QcSection>[];
+    }
+  }
 
   Future<SellOffers> offers(String id) async => SellOffers.fromJson(
         _data(await _dio.get<dynamic>('/sell-requests/$id/offers')),
@@ -245,6 +293,47 @@ class SellRepository {
         ),
       );
 
+  /// Uploads the seller's documents (ID front, ID back for Aadhaar, live selfie, phone bill), then sends them.
+  Future<SellJourney> submitSellerId(
+    String id, {
+    required String idType,
+    required XFile document,
+    XFile? documentBack,
+    required XFile selfie,
+    required XFile invoice,
+  }) async {
+    final String docId = await uploadMedia(document);
+    final String? backId =
+        documentBack == null ? null : await uploadMedia(documentBack);
+    final String selfieId = await uploadMedia(selfie);
+    final String invoiceId = await uploadMedia(invoice);
+    return SellJourney.fromJson(
+      _data(
+        await _dio.post<dynamic>(
+          '/sell-requests/$id/seller-id',
+          data: <String, dynamic>{
+            'idType': idType,
+            'documentMediaId': docId,
+            if (backId != null) 'documentBackMediaId': backId,
+            'selfieMediaId': selfieId,
+            'invoiceMediaId': invoiceId,
+          },
+        ),
+      ),
+    );
+  }
+
+  /// Store drop-off / face to face: where the buyer should send the UPI payment.
+  Future<SellJourney> saveDealUpi(String id, String upiId) async =>
+      SellJourney.fromJson(
+        _data(
+          await _dio.post<dynamic>(
+            '/sell-requests/$id/deal/upi',
+            data: <String, dynamic>{'upiId': upiId},
+          ),
+        ),
+      );
+
   Future<void> cancel(String id, String reason) async {
     await _dio.post<dynamic>(
       '/sell-requests/$id/cancel',
@@ -261,9 +350,21 @@ String sellErrorMessage(
   Object e, [
   String fallback = 'Something went wrong. Please try again.',
 ]) {
+  if (e is StateError) return e.message;
   if (e is DioException) {
     final Object? d = e.response?.data;
+    if (d is Map && d['data'] is Map) {
+      final Object? files = (d['data'] as Map)['files'];
+      if (files is List && files.isNotEmpty && files.first is Map) {
+        final Object? message = (files.first as Map)['message'];
+        if (message is String && message.isNotEmpty) return message;
+      }
+    }
     if (d is Map && d['message'] is String) return d['message'] as String;
+    // The proxy answers an oversized upload with an HTML page, not JSON.
+    if (e.response?.statusCode == 413) {
+      return 'That file is too large to upload. The server did not accept its size. Please try again later.';
+    }
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.receiveTimeout ||
         e.type == DioExceptionType.connectionError) {

@@ -1,11 +1,11 @@
 {
-  "name": "Dealker",
-  "short_name": "Dealker",
+  "name": "Dealkr",
+  "short_name": "Dealkr",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#F8CB2E",
   "theme_color": "#F8CB2E",
-  "description": "Dealker is an Indian marketplace for mobiles and electronics.",
+  "description": "Dealkr is an Indian marketplace for mobiles and electronics.",
   "prefer_related_applications": false,
   "icons": [
     {

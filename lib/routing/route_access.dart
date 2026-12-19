@@ -9,6 +9,7 @@ class RouteAccess {
     '/cart',
     '/orders',
     '/profile',
+    '/followed-shops',
     '/exchange',
     '/returns',
     '/sell',

@@ -1,3 +1,63 @@
+### 2026-11-30 — Sell price: no range, no suggestion; real cause of "Something went wrong" (NOT deployed)
+- Cause (reproduced on the live API): host nginx caps request bodies at 10 MB except the video routes. `POST /sell-requests/media` (the sell video) got an HTML `413` from nginx (probe: 12 MB unauthenticated body -> 413 text/html; 1 KB -> 401 JSON). The app only knows JSON messages, so it showed the generic banner. The price itself was never rejected (backend relaxed 2026-11-27).
+- Fix: `dealker-backend/deploy/production/host-nginx/dealker-api.conf` now has a `sell-requests|exchange-requests|repairs` `/media` location (520M, no request buffering). MUST be applied on the server (copy to /etc/nginx, `nginx -t`, reload). App: `sellErrorMessage` shows a readable message for 413.
+- Price UI: removed "Dealkr suggests" card, above/below-range hint, "What affects the price" card, and the "worth about" range on the offers screen. Custom-phone price minimum is now 1 (was 1,000). Backend accepts any price > 0 up to 9,99,99,999 (column limit) and saves it exactly; dashboard sell settings no longer shows "Estimate range width".
+- Tests: `test/features/sell_phone/sell_price_free_test.dart`; backend `sell-negotiation` (prices 1..25,00,000 exact in detail/offers/list). `flutter analyze` 0 errors in sell_phone.
+
+### 2026-11-30 — Exchange value deducted from the order + exchange pickup at delivery (NOT deployed)
+
+- **Video** (`docs/support/video-2026-11-30-exchange-transcript.md`): choosing the old device never produced an applied exchange; product page, cart and totals ignored it.
+- **Backend (migration 248, see `dealker-backend/docs/EXCHANGE_PROGRAMS.md`)**: server resolver deducts the credit in cart bill + order; order freezes device/photos/IMEI/programme; pickup task follows the parcel.
+- **App**: exchange flow now needs 3 photos (+ optional video, `exchange_photos.dart`), uploads them, saves, and applies the exchange (`POST /cart/exchange`); product page shows "Exchange applied −₹X · You pay ₹Y" (`product_exchange_card.dart`, server numbers); `BillSummaryEntity.exchange` rendered in `cart_bill_card.dart`, `cart_bill_summary.dart`, checkout rows; the client coupon recompute keeps the exchange (`cart_enhancement_providers.dart`); orders list shows the exchange line, order detail shows "Your exchange" (`order_exchange_card.dart`: device, IMEI, photos, pickup steps, payment-summary line).
+- **Verified** on a scratch backend (DB-writing flow; web build at 375px): product page applied card, cart "Exchange discount (iPhone 13 128GB) − ₹31,100" with grand total reduced, orders list, order detail incl. photos + steps. NOT verified: picking photos in the UI (browser file chooser), iOS simulator, real-API run.
+- Tests: `test/unit/order_exchange_mapping_test.dart` (4 pass). `flutter analyze`: no new errors (existing warnings/infos untouched; one pre-existing error in `packages/infinite_scroll_pagination/example`).
+- Gaps: video "skipping" not reproduced on the scratch build (type → model → condition worked); online-unpaid abandoned order keeps the exchange linked until cancelled.
+
+### 2026-11-30 — Product video not shown in the customer app (fixed in code, NOT yet deployed)
+
+- **Cause:** the vendor app uploads the video (`POST /uploads/video`) and sends it as `videoUrl` on listing create/update; the backend saves it to `products.video_url` (`listings.service.js`). But the public product detail queries (`ProductsRepository.findById` / `findBySlug`) never selected `video_url`, so `GET /products/:id` returned no video (confirmed on the live iPhone 17 PRO 256GB: no video key). The customer app also had no `video_url` in `ProductModel`/`ProductEntity` and the product-page gallery (`PdpHead`) only rendered images.
+- **Backend (additive, deploy needed):** `dealker-backend/src/modules/products/products.repository.js` — added `p.video_url` to both detail SELECTs. Test: `tests/unit/products/product-detail-video.test.js` (passes). Other older tests in that folder already failed before this change (env validation / a price-expression regex).
+- **Customer app:** `product_model.dart` + `product_entity.dart` (+ regenerated freezed) carry `videoUrl`; `product_detail_marketplace.dart` shows the video as the last gallery page (play badge, counted in "n/N", extra thumbnail) and opens the existing `MediaViewer` player on tap. Test: `test/widget/product_gallery_video_test.dart` (passes).
+- **Not verified:** live end-to-end (the live API needs the backend deploy first), actual playback on a device, and whether the iPhone 17 PRO row has a non-empty `video_url` in the DB (no vendor/DB read was done). If it is empty after deploy, the problem is on the vendor upload/save side instead.
+
+### 2026-11-30 — Back button / routing audit + support video transcript
+
+- **Back fix:** every Profile sub-route (wallet, wallet/send, wallet/topup, wishlist, notifications(+preferences), reviews, business-account, settings), `/orders/:id/track` and `/categories/:id/products` are now pinned to the root navigator (`parentNavigatorKey: _rootNavigatorKey` in `lib/routing/app_router.dart`). They stack on top of whichever screen opened them (Home, Cart, Profile…), so Back returns there instead of the Profile/Categories tab root. Search, product, sell, repair, auction, returns and cart were already root routes.
+- `context.go` -> `context.push` where Back must work: Home search box (`home_screen.dart`), notification taps (tab roots still use `go`), address sheet "Change/Add address", auction "View my order", storefront footer links (home, product, search results). `go` kept for resets: login/logout, splash, order-success, tab switches.
+- Tests: `test/widget/back_navigation_test.dart` (system-back sequences: search→p1→p2→p3→cart back x5 to Home; Home→wallet→send back x2; Profile→wallet→topup back x2; Home→category→back; source guard that the sub-routes stay root-pinned). Pass. Note: in an isolated mirror router the *un-pinned* wallet also went back to Home, so the exact user-visible failure was not reproduced in isolation; pinning is the safe structural fix.
+- Verified (real API via local proxy, web build at 390px, demo login): Profile→Wallet→Add money→Back x2 = Wallet then Profile; Home→search "iPhone"→product→similar product→Cart→Back = product, product, results, suggestions, Home. Cart already held 1 item so no write to the API was made. Not verified: Android hardware/gesture back on a device, wallet opened from Home (Home has no wallet entry), the web browser Back button (URL does not follow imperative pushes — web-only quirk).
+- Search design left as is: Back from results first returns to the query-suggestion view, the next Back leaves Search.
+- `flutter analyze --no-pub`: no errors; pre-existing warnings unchanged. `flutter test`: new tests pass; 8 older cart/orders widget tests fail with `pumpAndSettle timed out` in files this change does not touch.
+- Support video (2026-11-30): transcript + frames in `docs/support/video-2026-11-30-transcript.md`. Vendor added "Apple iPhone 17 Pro 256GB"; the customer app shows it, but the exact complaint is unclear (see open question). Candidate causes: product video not shown in customer gallery (API has no video field), vendor "Product details" saying iPhone 15/128GB, slow first search.
+
+### 2026-11-30 — Store compliance T2
+
+- Replaced the account deletion dialog with a routed eligibility and confirmation screen. The screen links to blocker destinations and the Privacy Policy, handles a deletion conflict, and uses local session, cache and FCM cleanup after confirmed deletion.
+- Audited the iOS usage strings and Android permissions. The source inventory for both apps is in `docs/store/PERMISSIONS_AUDIT.md`.
+- Added offline widget tests for the eligibility, confirmation, conflict, retry and sign-out states. Director verification is pending for Flutter analysis, widget tests, simulator and browser review, release manifests and scratch-stack deletion.
+
+### 2026-11-30 — Web home redesign (Flipkart/Amazon/Croma analysis → built to approved references)
+- Research in the built-in browser (Flipkart, Amazon.in, Croma) → `docs/WEB_HOME_ANALYSIS.md`. Codex image-gen references approved by the user: `docs/web-home-reference/{A-above-the-fold,B-middle,C-lower}.png` (sources in `../vibe_images/web_home/`). Build brief for the worker: `docs/WEB_HOME_BUILD_BRIEF.md`.
+- Workflow: Codex CLI (`/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex exec --skip-git-repo-check -s workspace-write -i <refs> < prompt`) edited code; Claude reviewed every diff, ran analyze/tests, checked Chrome at 1440/1024/768 + phone 390, and re-prompted (M1 → M1 revision → M2 → M3 → M4 normalisation → M5 fixes).
+- Built (wide/tablet web only, gate `kIsWeb && width >= 700`; phone paths untouched): top utility bar with store pills (real stores) + links + saved-address chip (`web_store_bar.dart`), sticky compacting category rail (`web_category_rail.dart`), peeking full-viewport hero (`_WebPromoCarousel` in `section_registry.dart`, `web_home_viewport.dart`), trust strip, service tiles (icons cut from reference B in `assets/web/service/`), offer cards, quad cards (real top-level categories + children, no store filter), deal modules + `WebProductCard`, shops row, brands row, `WebProductSection`, banner pairing and manifest mapping (`web_manifest_sections.dart`, `dynamic_home_sections.dart`). Tokens: `lib/core/theme/web_tokens.dart`. 3D icon set: `assets/web/icons/`.
+- Dashboard decorative section colours/frames are ignored on wide web (content, titles, banners, products, links kept).
+- Verified: analyze 0 new errors/warnings; all web widget tests pass (13 files); browser at 1440/1024/768 and phone 390 (unchanged).
+- Open: category_hub/other long-tail sections only reviewed visually once; guest delivery chip shows the phone's real prompt (guest city not exposed); categories/cart/checkout/account/orders pages still on step-1 styling; Similar-products cards on the product page still violet (shared with mobile). `app_bottom_nav.dart` mobile footer (Sell/Repair pills + 2 images) was edited by another process during this session — not part of this work. Website NOT complete.
+
+### 2026-11-30 — Website redesign, step 1 (in progress)
+- Ran the Flutter web storefront locally (`flutter run -d web-server --web-port 3000` with Flutter 3.50.1) against the REAL production API through a small local CORS pass-through proxy on :4600 (the live API sends no CORS headers; `BASE_URL`/`SOCKET_URL` passed as dart-defines, `.env` untouched). Read-only browsing only; nothing was written to production.
+- New web-only design tokens `lib/core/theme/web_tokens.dart` (navy/yellow/white per the dealkr-ui taste; one 1280 content column, 32 gutter). Mobile `AppColors` untouched.
+- `web_storefront_shell.dart`: white header with Dealkr mark + live-text wordmark (the old logo asset spells "Dealker"; new crop `assets/branding/dealkr-mark.png`), pill search, wishlist, sign-in/account and cart with live count badge; full-width nav bar with yellow active underline. `cartCount`/`signedIn` are passed in by `app_bottom_nav.dart` and `adaptive_web_route.dart`.
+- Footer restyled (navy, brand mark). Home: content aligned to the header column, hero banner no longer capped at 900px, fee strip full width, bank-offer cards are an even row (no clipped card). Product page: breadcrumb, thumbnail rail, big price + real discount %, navy Add to cart / Buy now, wishlist button, exchange card; footer now full-bleed.
+- `web/index.html` + `manifest.json` now say Dealkr.
+- Tests updated/passing: shell, footer, adaptive route, product overview (8). Mobile path (<700px) checked visually in the browser pane: unchanged. iOS simulator/native not run.
+- Still open: categories/cart/checkout/account/orders pages are not yet aligned to the new column; Similar-products cards still use the shared violet mobile styling; home category tiles section leaves empty space when it has few items; `about_sheet.dart` still loads the old "Dealker" logo asset (mobile); a debug-only `StrutStyle fontSize > 0` assertion appeared once while resizing the window (not reproduced after reload). Website is NOT complete.
+
+### 2026-11-27 — Sell-phone asking price
+
+- The sell form carries the customer's typed price from the device step into the asking-price field. The field stays editable before submission.
+- The range hint labels a price above the displayed upper bound correctly. Nine sell-phone tests passed. Flutter web showed the preserved ₹30,000 price above the ₹27,100–₹29,300 range, rejected a blank price, and submitted the request through the isolated local API. Xcode lists no installed simulator runtimes.
+
 ### 2026-11-07 — Load-speed audit and fixes (backend DEPLOYED; app verified in iOS simulator)
 - **Measured on the live API:** warm endpoints answer in 120-150 ms, so the DB/API is not the bottleneck. Costs were: `/theme/tabs/:tab/sections` = 726 KB JSON (458 product objects, only 54 distinct, plus unused description/ingredients/nutrition fields); nginx dropped its unquoted ETag when gzipping, so the app never got 304s and re-downloaded/re-parsed it on every launch; the Redis cache expired every 300 s so one customer paid a ~1.3 s rebuild; Cloudinary banners were fetched through `/uploads/proxy` (2.2 s cold) as 2160 px PNGs (570 KB where a 1080 px WebP is 55 KB); the asset warmer fully decoded every image into the in-memory image cache; a guest's splash waited up to 15 s on GPS + geocode + API.
 - **Backend** (`dealker-backend`, needs deploy): `modules/themes/manifest-payload.js` (quoted ETag + weak match, slim card products, `compact=1` product pool), `utils/swr-cache.js` (single-flight + stale-while-revalidate), `public.controller.js` (uses them; tab-home and implicit-section queries run in parallel; shared feeds memoized per build), `public.routes.js` (`compact` query param). 20 new unit tests; theme/storefront suites green. Run end to end on a scratch DB (dropped afterwards).
@@ -846,3 +906,86 @@ Verified in the simulator (scratch backend for offers / tracking / updates; real
 - (2026-11-11) Ola Maps now called directly from the app: key in git-ignored `.env` as `OLA_MAPS_API_KEY` (dart-define; `ApiConstants.olaMapsApiKey`). `OlaMapsService` uses Ola for style/geocode/reverse/directions when the key is set, else the backend `/maps/ola/*` proxy. Verified live with a Flutter test (search, reverse, route). Vendor app: `lib/core/maps/ola_maps.dart` (key in vendor `.env`) for map tiles + shop address lookup. Restrict the key by package/SHA in the Ola console before launch.
 - (2026-11-11) DEV OTP: server `DEMO_OTP_PHONES=*` + `ALLOW_DEMO_OTP=true` makes `123456` work for every phone (no SMS). **Before production launch: remove `*` / set `ALLOW_DEMO_OTP=false` in `/opt/dealker/app/deploy/production/app.env` and restart api** so the real SMS provider is used.
 - (2026-11-11) Built customer 1.0.26+61 and vendor 1.0.22+22 release APKs in release-apks/ (Ola Maps direct, dev OTP).
+
+
+### 2026-11-26 — Sell phone submission media
+- Requirement: exactly three photos and one video before customer submission; customer and vendor can view the customer submission media.
+- Added three required photo slots and one video picker; request offers/status show existing signed customer media. Backend and database unchanged.
+- Remaining: verify on iOS simulator with real authenticated request; verify deployed API media limits allow at least 3 images and 1 video. API read without login returned 401. Full Flutter analysis currently has unrelated existing errors/warnings and SDK incompatibilities.
+- Follow-up: iOS simulator debug builds for both apps fail with “No Xcode build settings have been found”; no simulator runtime or device is installed. Focused analysis of changed customer files has no errors or warnings but exits nonzero on informational lints. End-to-end upload and playback remain unverified; the API does not enforce the required media counts.
+- Further checks: Xcode's destination listing reports iOS 26.5 is not installed; no physical device is connected and approximately 7 GiB disk space remains. Using the matching Flutter 3.50.1 SDK, the picked-file upload unit test passes and focused analysis passes with `--no-fatal-infos`. Live journey-config returned 401, so media limits remain unverified. Sell evidence integration tests require database writes and were not run.
+
+## 2026-11-27 — Support chat attachments
+- Photo + file buttons, draft chips, attachments in bubbles (times were already shown). Needs backend: message POST `attachments` (done in code, no migration, not deployed) and a new `POST /uploads/support-file` (NOT built — awaiting approval). Photos use existing `/uploads/local`. Added `file_picker`.
+- Not verified: live send, real picker on a device/simulator.
+
+## 2026-11-27 — Release APK 1.0.30+68
+- Built with Flutter 3.50.1 (`~/fvm/versions/3.50.1`; `~/dev-tools/flutter` 3.41.9 is too old for the current pubspec). Goes with the backend fix that lets vendors offer above Dealkr's suggested sell price (see vendor-app PROGRESS 2026-11-27). Debug-signed; not checked on a device.
+- Build fix: `file_picker` pinned to 10.3.3 (11.x skips the Kotlin plugin on AGP 9 with builtInKotlin=false → FilePickerPlugin missing); call is now `FilePicker.platform.pickFiles`; `kotlin.jvm.target.validation.mode=warning` in android/gradle.properties. Customer app also needs `-dontwarn javax.xml.stream.**` in proguard-rules.pro (R8, Tika inside file_picker). APK: release-apks/dealkr-customer-1.0.30+68-2026-11-27.apk (aapt: versionCode 68).
+
+## 2026-11-27 — "Your sale": photos & video card + viewer
+- `SellSubmissionMedia` is now one polished first card on the sale screen (photos first, videos after) using the new shared `media_gallery.dart`; tap opens a zoomable viewer / video player. Verified only via a web harness with sample media; not with real data/device. Release APK 1.0.31+69.
+
+## 2026-11-27 — Sell phone: any asking price; store drop-off paid at the store
+- Bug: listing at ₹1,00,000 / ₹1,50,000 failed ("far above what this phone sells for", live POST /sell-requests 422). Backend 2× cap removed (only ≤ ₹9,99,99,999); the app's "Above the suggested range" hint stays as a soft warning.
+- Drop-off = direct deal (user rule 2026-11-27): no "buyer pays Dealkr" step. Steps: Offer Accepted → Drop-off Chosen → Received at Store → Inspection → Final Price Approved → Paid at Store. New "Get paid by UPI" card (save/change UPI ID → `POST /sell-requests/:id/deal/upi`) on drop-off, inspection and the new `GET_PAID_AT_STORE` step; the Dealkr payout form never shows for these. Copy that promised "buyer pays Dealkr first" now says so only for courier pickup. New art `assets/sell/cash.png`, `store.png`.
+- Tests: `test/features/sell_phone/sell_store_deal_test.dart` (4 incl. 360 pt). 13/13 sell tests pass; analyze: 0 errors in lib/test (57 errors are in `packages/infinite_scroll_pagination/example`, pre-existing).
+- NOT verified on a device/simulator. APK 1.0.33+71 in `release-apks/`. Older APKs show "sale closed" at the new GET_PAID_AT_STORE step.
+
+### 2026-11-29 — Shops marketplace (in progress)
+- Added a default shops rail on the all tab when its manifest has no visible rail, with loading/error/empty states; prevented overlapping follow requests. Existing list and profile reused. Check default tab identity and customer follow persistence with a real session; not visually verified.
+- Follow-up 2026-11-29: customer follow/profile still requires authenticated real-data verification; no simulator runtimes or connected phones available.
+
+## 2026-12-03 — Followed shops + white skeleton home (1.0.41+79)
+- Account → "Followed shops" (new 3D shop+heart sprite `assets/profile/shop_follow.png`, route `/followed-shops`, `followedShopsProvider`; uses new `GET /discovery/shops/following`, falls back to nearby list filtered by follow until deployed). Follow/Unfollow button already existed on shop cards/profile.
+- Home: while the layout loads, a pure-white shimmer `HomeSkeletonPage` replaces the coloured header + spinner; shops-nearby spinner replaced by skeleton.
+- Not verified on a device/simulator. Backend endpoint committed locally, not deployed (needs push + deploy.sh).
+
+## Session log — 2026-12-04: Sell video upload on pick
+- Cause of "stuck" 1–2 min videos: live host nginx on api.dealkr.com has no large-body block for `/api/v1/sell-requests/media` (10 MB default, probe returned 413; `deploy.sh` does not touch nginx). Plus a 90 s send timeout in the app.
+- Now: video is compressed (video_compressor_plus, 960x540) and uploaded as soon as chosen/recorded; one 0–100% bar, preview/play, retry/replace/remove; "See my price" waits for it; submit reuses the media id. File: `lib/features/sell_phone/presentation/sell_video_upload.dart`.
+- Backend: migration `254_sell_video_limit.sql` (max_video_mb 100 → 500). NOT deployed.
+- Verified: analyze (no errors/warnings), 21 sell_phone tests, Android release build. 4 failures in full `flutter test` (orders_states, repair_screens, web_auth_frame; none import sell code). iOS build failed at "No Xcode build settings" (not diagnosed). NOT tested on a device/simulator.
+- Left: apply nginx block from `../dealker-backend/deploy/production/host-nginx/dealker-api.conf` on the server; deploy migration; photos still upload at submit; exchange screen unchanged.
+- Noticed: `api.dealkr.in` (CANONICAL_IDENTITY production host, `.env.production`) did not resolve with `dig`.
+
+## 2026-12-04 — Repair notifications end to end (NOT deployed)
+- Backend: new-request push + live pop-up now go to every shop in range (was: any price-list vendor, any distance); customer gets "quote received"/"quotes ready"; winning and admin-assigned shops get a push; vendor-as-requester is pushed on the vendor app. No migration.
+- Vendor app: one resolver `PushService.routeFor` for push, pop-up and in-app list; Repair Requests bell opens Notifications.
+- Customer app: Followed shops icon (asset renamed to `shopFollow.png`).
+- Not tested on a device or simulator. Vendor iOS has no GoogleService-Info.plist.
+
+## 2026-12-04 — Repair: IMEI last 4, sound, claim, pickup details (NOT deployed)
+- Both apps require the last 4 IMEI digits per device (server accepts, does not require; 4-digit values skip duplicate checks).
+- Repair pushes use channel `vendor_repairs` + `repair_alert` in both apps (new raw sound in the customer app).
+- Warranty reopen now pushes the shop; vendor job card/page show a red "Repair claim" label.
+- Create pickup (Porter / own rider / other) already existed on the shop's job page; vendor app now shows the booked courier to the vendor who sent the repair.
+- Not tested on a device. 4 older customer widget tests and 12 home_bottom_nav vendor tests fail.
+
+## 2026-12-04 — Sell-request device QC checklist
+Step-by-step inspection (vendor) + report and optional self-check (customer). Backend: `sell-requests/qc-checklist.js`, migration 255, `GET /sell-requests/qc-checklist`. Icons in assets (`qc/`), sources `vibe_images/qc_assets`. Unit/integration/widget tests only: not run on a simulator, not deployed.
+
+## 2026-12-05 — Repair quality recheck (final check)
+Shop runs a checklist, prices new problems, requester approves/declines; recheck required again after approved work. No migration. NOT deployed, not run on a device (push, sound, tap-to-open, payment of the higher balance unchecked).
+
+## 2026-12-18 — Sell request: no automatic offers, offer history, door QC → re-offer → seller ID → pay with photo
+Root cause of the "₹24,000 offer the vendor never sent" (SELL-100075): the Super Admin dashboard account ran a QC on the listing before any offer existed (blank price → system quote ₹24,500). After the customer accepted the vendor's real ₹42,000 offer, the backend treated that old QC as the buyer's new price. The ₹42,000 itself was a real vendor tap (VENDOR `QUOTE_RECEIVED` event). Live had every migration up to 268 and the same commit as local, so this was not a deploy mismatch.
+- Backend (migration `269_sell_offer_history_and_seller_id.sql`, `offer-history.service.js`): accepting an offer resets any earlier QC; a SELL QC cannot pass before an offer is accepted (`NO_ACCEPTED_OFFER`); a blank QC price = the agreed price (never auto-lowered); `sell_offer_history` keeps every offer/update/revised price with who/when/status (vendor sees its own as `offerHistory`); direct pickups: phone cannot be marked picked up/received before the door QC passes and the seller agrees (`QC_REQUIRED`); the vendor pays at the door (`deal/complete` at PICKUP_SCHEDULED/PICKED_UP/IN_TRANSIT), which also marks the phone received; a payment photo is required for UPI and cash in every direct deal; seller must submit ID photo + live selfie (`POST /sell-requests/:id/seller-id`, media stages SELLER_ID / SELLER_SELFIE) before any payment or payout (`SELLER_ID_REQUIRED`). The ID document is staff-only; the assigned vendor sees the selfie. New customer step list for direct pickups.
+- Vendor app 1.0.64+66: offer history card; door flow without the picked-up/in-transit/received/pickup-failed buttons; full QC report with problems first; lower price only when typed (or the suggestion tapped); seller ID card; UPI/cash + required payment photo (camera or gallery).
+- Customer app 1.0.51+89: "Add your ID to get paid" card (ID type, ID photo camera/gallery, live selfie camera-only).
+- Tested: sell-journey + sell-razorpay integration 55/55 on a scratch DB; other suites same failures as before the change; vendor widget tests 29/29; customer sell tests 5/5. NOT deployed; NOT run on a phone or simulator. Needs backend deploy (push + deploy.sh) before the new APKs work.
+
+## 2026-12-18 (2) — Sell: four list tabs, "All good" QC button, readable store card
+- Backend (`sell-requests.service.js`, no migration): a buyer now sees, read-only, every request it made an offer on (`scope()`), so past sales and lost offers stay visible. `GET /manage/sell-requests?status=` takes `pending | progress | completed | declined` for buyers and returns all four counts. progress = IN_PROGRESS + APPROVED (own deals; approved deals used to drop out of Accepted); completed = own COMPLETED; declined = CANCELLED/REJECTED where it held or offered, plus requests where the seller chose another buyer. A request won by someone else shows only the buyer's own offer history, a masked customer and the customer's photos (no journey, timeline, other buyer or payment proof).
+- Vendor app 1.0.65+67: Sell-Phone Requests has 4 tabs with counts, per-tab empty states and status chips (Completed / Cancelled / Rejected / Not selected); finished and cancelled deals open the normal detail read-only (offer history, QC report, payment proof). QC checklist: green "All good" button on every step that has checks (and the identity step) sets that step's good answers in one tap, nothing pre-selected before the tap; "All steps all good" asks first. The last step (battery and notes) has no checks, so it has no button.
+- Customer app 1.0.52+90: navy guide card ("Visit the buyer's store", "Meet the buyer", "Bring your phone to the store"): checklist text white + gold icons, "Call the store/buyer" is a white button with navy text (`SellButton(onDark: true)`).
+- Tested: backend sell suites on a scratch DB (journey 55+1 new, same 7 older failures as before), vendor widget tests 33/33, customer sell tests 7/7. Widget-tested only: no phone/simulator run, no screenshot of the contrast fix. NOT deployed.
+
+## 2026-12-19 — Promo page builder
+- `/promo/:slug` now loads `GET /promo-pages/:slug` (bundled Apple Days only as fallback). Dashboard builder + backend (migration 279). Steps and caveats: `../DEPLOY_PLAN_PROMO_PAGES.md`.
+- Verified: promo widget tests, web build at 402x874 against a local scratch API. Not on a device; not deployed, not committed.
+
+## 2026-12-19 — Field diagnostics (APK 1.0.64+102)
+- `core/diagnostics/remote_diagnostics.dart`: startup steps, API calls (no query strings), errors, screens, heartbeat and refetch-loop alert -> `POST /app-diagnostics/events` (backend migration 280). Dashboard: System -> App Diagnostics.
+- Verified: unit tests; a web build against a local scratch API recorded its full run. Not phone-tested. Backend not deployed.
+- 2026-12-19 APK 1.0.65+103: stuck-on-splash fix — restored-from-backup secure storage (BAD_DECRYPT) now wiped once (`core/storage/safe_secure_storage.dart`), Hive init retried, Android backup off. Unit-tested with a simulated restored phone; not phone-tested.

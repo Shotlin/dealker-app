@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:dealker_app/core/diagnostics/remote_diagnostics.dart';
 import 'package:dealker_app/core/branding/branding_model.dart';
 import 'package:dealker_app/core/constants/api_constants.dart';
 import 'package:dealker_app/core/socket/socket_service.dart';
@@ -28,7 +29,7 @@ class BrandingNotifier extends Notifier<BrandingConfig> {
           connectTimeout: const Duration(seconds: 10),
           receiveTimeout: const Duration(seconds: 10),
         ),
-      );
+      )..interceptors.add(DiagnosticsInterceptor());
 
       final response = await dio.get<dynamic>(ApiConstants.branding);
       final payload = response.data;

@@ -19,7 +19,7 @@ void main() {
     expect(destination, '/shops');
     await tester.tap(find.text('Contact support'));
     expect(destination, '/support/chat');
-    expect(find.text('Dealker'), findsOneWidget);
+    expect(find.text('Dealkr'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

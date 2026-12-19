@@ -18,8 +18,14 @@ class ProductExchangeCard extends StatefulWidget {
     required this.product,
     required this.offer,
     required this.onCheckValue,
+    this.applied,
+    this.onRemove,
     super.key,
   });
+
+  /// The exchange already applied to this product (server numbers). When set the card shows it instead of the offer.
+  final AppliedExchange? applied;
+  final Future<void> Function()? onRemove;
 
   final ProductEntity product;
   final ExchangeOffer offer;
@@ -41,6 +47,14 @@ class _ProductExchangeCardState extends State<ProductExchangeCard> {
   @override
   Widget build(BuildContext context) {
     if (!widget.offer.eligible) return const SizedBox.shrink();
+    final AppliedExchange? done = widget.applied;
+    if (done != null) {
+      return _AppliedExchange(
+        applied: done,
+        onChange: () => widget.onCheckValue(_selectedKey),
+        onRemove: widget.onRemove,
+      );
+    }
     final types = widget.offer.types;
     final selected = types.where((t) => t.key == _selectedKey).firstOrNull ??
         types.firstOrNull;
@@ -433,4 +447,66 @@ class _TrustItem extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// Shown on the product page once an exchange is applied: the credit and the price after it, both from the server.
+class _AppliedExchange extends StatelessWidget {
+  const _AppliedExchange({required this.applied, required this.onChange, this.onRemove});
+  final AppliedExchange applied;
+  final VoidCallback onChange;
+  final Future<void> Function()? onRemove;
+
+  static const Color _green = Color(0xFF0A7D45);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF8F0),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFB7E4CB)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.check_circle_rounded, color: _green, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('Exchange applied', style: _text(15, color: _green)),
+              ),
+              Text('−${MarketplaceProductBox.inr(applied.credit)}', style: _text(16, color: _green)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Your old ${applied.deviceName}${applied.color == null ? '' : ' (${applied.color})'}. Hand it over when your new product is delivered.',
+            style: _text(12.5, color: const Color(0xFF3C5C4A), weight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text('You pay', style: _text(13, color: const Color(0xFF3C5C4A), weight: FontWeight.w600)),
+              const SizedBox(width: 8),
+              Text(MarketplaceProductBox.inr(applied.netPrice), style: _text(20, color: _navy)),
+              const SizedBox(width: 8),
+              Text(
+                MarketplaceProductBox.inr(applied.price),
+                style: _text(13, color: const Color(0xFF7A8A80), weight: FontWeight.w600).copyWith(decoration: TextDecoration.lineThrough),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              TextButton(onPressed: onChange, child: const Text('Change device')),
+              if (onRemove != null) TextButton(onPressed: onRemove, child: const Text('Remove')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

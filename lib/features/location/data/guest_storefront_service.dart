@@ -3,9 +3,11 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 
+import 'package:dealker_app/core/diagnostics/remote_diagnostics.dart';
 import 'package:dealker_app/core/constants/api_constants.dart';
 import 'package:dealker_app/core/constants/storage_keys.dart';
 import 'package:dealker_app/core/storage/hive_service.dart';
+import 'package:dealker_app/core/utils/last_coords.dart';
 import 'package:dealker_app/core/utils/resilient_location.dart';
 
 /// Location-first storefront bootstrap for guests: converts the device's
@@ -30,6 +32,7 @@ Future<bool> bootstrapGuestStorefront() async {
     }
 
     final Position position = await getResilientCurrentPosition();
+    await saveLastCoords(position.latitude, position.longitude);
 
     String? pincode;
     try {
@@ -46,13 +49,14 @@ Future<bool> bootstrapGuestStorefront() async {
       // Coordinates alone still resolve radius-based stores.
     }
 
-    final response = await Dio(
+    final response = await (Dio(
       BaseOptions(
         baseUrl: ApiConstants.baseUrl,
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 10),
       ),
-    ).post<Map<String, dynamic>>(
+    )..interceptors.add(DiagnosticsInterceptor()))
+        .post<Map<String, dynamic>>(
       '/storefront/resolve-location',
       data: <String, dynamic>{
         'lat': position.latitude,

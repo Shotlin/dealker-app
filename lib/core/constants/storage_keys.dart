@@ -22,6 +22,9 @@ class StorageKeys {
   static const lastFcmToken = 'last_fcm_token';
   static const themeMode = 'theme_mode';
   static const hideSensitiveItems = 'hide_sensitive_items';
+  /// Last device coordinates (guests): lets the server hide local offers (exchange) that are not near the customer.
+  static const lastLat = 'last_device_lat';
+  static const lastLng = 'last_device_lng';
   static const nonServiceableLocationDetected =
       'non_serviceable_location_detected';
 

@@ -91,8 +91,16 @@ class _RepairTrackingViewState extends ConsumerState<RepairTrackingView> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(RT.gutter, 14, RT.gutter, 28),
           children: <Widget>[
+            if (r.isClaim) const RepairClaimTag(),
             _TopCard(request: r, shopName: shopName, phone: t?.shopPhone),
-            if (closed) ...<Widget>[
+            if (!closed && (t?.returned ?? r.isReturn)) ...<Widget>[
+              const SizedBox(height: RT.gap),
+              RBand(
+                _returnBand(r, t),
+                kind: r.status == 'COMPLETED' ? BandKind.success : BandKind.warn,
+                bold: repairStatusLabel(r),
+              ),
+            ] else if (closed) ...<Widget>[
               const SizedBox(height: RT.gap),
               RBand(
                 r.note ?? 'This request is closed.',
@@ -121,6 +129,12 @@ class _RepairTrackingViewState extends ConsumerState<RepairTrackingView> {
               ),
             ],
             const SizedBox(height: 22),
+            if (t?.pickup != null && !closed) ...<Widget>[
+              Text('Pickup details', style: rtHead(18)),
+              const SizedBox(height: 12),
+              _PickupCard(meta: t!.pickup!),
+              const SizedBox(height: 22),
+            ],
             Text('Repair progress', style: rtHead(18)),
             const SizedBox(height: 12),
             if (t == null && trackAsync.isLoading)
@@ -132,13 +146,13 @@ class _RepairTrackingViewState extends ConsumerState<RepairTrackingView> {
               )
             else
               _Timeline(tracking: t, request: r),
-            if (t?.courier != null) ...<Widget>[
+            if ((t?.courier ?? t?.delivery) != null) ...<Widget>[
               const SizedBox(height: 22),
-              Text('Courier details', style: rtHead(18)),
+              Text((t?.returned ?? false) ? 'Return courier' : 'Courier details', style: rtHead(18)),
               const SizedBox(height: 12),
-              _CourierCard(meta: t!.courier!),
+              _CourierCard(meta: (t!.courier ?? t.delivery)!),
             ],
-            if (r.serviceCenter != null && !closed) ...<Widget>[
+            if (r.serviceCenter != null && !closed && !(t?.returned ?? r.isReturn)) ...<Widget>[
               const SizedBox(height: 22),
               Text('Your technician', style: rtHead(18)),
               const SizedBox(height: 12),
@@ -153,7 +167,7 @@ class _RepairTrackingViewState extends ConsumerState<RepairTrackingView> {
               const SizedBox(height: 12),
               _Updates(request: r),
             ],
-            if ((t?.note ?? '').isNotEmpty && !closed) ...<Widget>[
+            if ((t?.note ?? '').isNotEmpty && !closed && !(t?.returned ?? r.isReturn)) ...<Widget>[
               const SizedBox(height: 22),
               Text('Latest shop update', style: rtHead(18)),
               const SizedBox(height: 12),
@@ -385,6 +399,11 @@ class _Timeline extends StatelessWidget {
           'Pickup · ${fmtDay(request.pickupSlot!)}, ${fmtTime(request.pickupSlot!)}',
         'APPOINTMENT_BOOKED' when request.appointmentAt != null =>
           '${fmtDay(request.appointmentAt!)} · ${fmtTime(request.appointmentAt!)}',
+        'PICKUP_CREATED' => request.pickupSlot != null
+            ? 'Courier booked · ${fmtDay(request.pickupSlot!)}, ${fmtTime(request.pickupSlot!)}'
+            : 'Courier booked',
+        'DELIVERY_CREATED' => 'Courier booked',
+        'RETURN_DECISION' => (tracking.returnReason ?? '').isEmpty ? at : tracking.returnReason!,
         'COMPLETED' => at,
         _ => at,
       };
@@ -395,6 +414,7 @@ class _Timeline extends StatelessWidget {
         'PICKUP_SCHEDULED' => request.pickupSlot != null
             ? 'Pickup · ${fmtDay(request.pickupSlot!)}, ${fmtTime(request.pickupSlot!)}'
             : 'Pickup being arranged',
+        'PICKUP_CREATED' => 'Shop is booking a courier',
         'PICKED_UP' => 'Courier is collecting your phone',
         'APPOINTMENT_BOOKED' => request.appointmentAt != null
             ? '${fmtDay(request.appointmentAt!)} · ${fmtTime(request.appointmentAt!)}'
@@ -402,7 +422,8 @@ class _Timeline extends StatelessWidget {
         'INSPECTION' => 'The shop is checking your phone',
         'IN_REPAIR' => 'Repair in progress',
         'QC_PENDING' => 'Final quality checks',
-        'OUT_FOR_DELIVERY' => 'On its way to you',
+        'DELIVERY_CREATED' => 'Shop is booking a courier',
+        'OUT_FOR_DELIVERY' => tracking.delivery != null ? 'Courier booked — leaving soon' : 'On its way to you',
         'READY_FOR_DELIVERY' => 'Ready to collect',
         _ => 'In progress',
       };
@@ -537,6 +558,117 @@ class _TimelineRow extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PickupCard extends StatelessWidget {
+  const _PickupCard({required this.meta});
+
+  final Map<String, dynamic> meta;
+
+  String _s(String k) => '${meta[k] ?? ''}'.trim();
+
+  @override
+  Widget build(BuildContext context) {
+    final String courier = _s('courier');
+    final String id = _s('trackingId');
+    final String url = _s('trackingUrl');
+    final String rider = _s('riderName');
+    final String phone = _s('riderPhone');
+    final String note = _s('note');
+    return RCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Image.asset('assets/cart/van.png', width: 52, height: 52),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('Courier booked', style: rtHead(16)),
+                    if (courier.isNotEmpty)
+                      Text('Picked up by $courier', style: rtBody(13)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (id.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF6F8FD),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text('Booking ID', style: rtBody(12)),
+                        Text(id, style: rtHead(15)),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: id));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Booking ID copied')),
+                      );
+                    },
+                    icon: const PhosphorIcon(
+                      PhosphorIconsRegular.copy,
+                      size: 20,
+                      color: RT.indigo,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (rider.isNotEmpty || phone.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 10),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    rider.isEmpty ? 'Rider' : 'Rider · $rider',
+                    style: rtBody(14),
+                  ),
+                ),
+                if (phone.isNotEmpty)
+                  RLink(
+                    'Call rider',
+                    icon: PhosphorIconsRegular.phone,
+                    onTap: () => callPhone(context, phone),
+                  ),
+              ],
+            ),
+          ],
+          if (note.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(note, style: rtBody(13)),
+          ],
+          if (url.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            RLink(
+              'Track pickup',
+              trailingChevron: true,
+              onTap: () => launchUrl(
+                Uri.parse(url),
+                mode: LaunchMode.externalApplication,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -859,4 +991,44 @@ class _PhotoGroup extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Red marker on a repair that was reopened under warranty.
+class RepairClaimTag extends StatelessWidget {
+  const RepairClaimTag({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+            color: const Color(0xFFE02D3C),
+            borderRadius: BorderRadius.circular(10)),
+        child: const Text('Repair claim',
+            style: TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w800)),
+      );
+}
+
+
+/// What the customer reads at the top once the price was declined (or the repair failed) and the phone goes back.
+String _returnBand(RepairRequest r, RepairTracking? t) {
+  if (r.status == 'COMPLETED') return 'Your phone has been returned.';
+  if (r.isStore) {
+    return r.status == 'READY_FOR_DELIVERY'
+        ? 'Your phone is ready — please collect it from the shop. It was not repaired.'
+        : 'The shop will keep your phone ready to collect. It will not be repaired.';
+  }
+  return switch (r.status) {
+    'READY_FOR_DELIVERY' => (t?.steps.any((TrackStep s) => s.key == 'OUT_FOR_DELIVERY' && s.done) ?? false)
+        ? 'Your phone is on its way back to you. It was not repaired.'
+        : t?.delivery == null
+            ? 'Your phone is ready to go back. The shop is booking a courier.'
+            : 'The shop booked a courier. Your phone will leave soon. It was not repaired.',
+    _ => t?.returnCause == 'FAILED'
+        ? 'The shop could not repair your phone. It will be sent back to you — you will see the courier here.'
+        : 'The shop will send your phone back. You will see the courier here.',
+  };
 }

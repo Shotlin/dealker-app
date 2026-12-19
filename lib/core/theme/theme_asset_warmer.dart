@@ -138,6 +138,9 @@ class ThemeAssetWarmer {
     if (theme.sections.searchZone.promoBoxImageUrl != null) {
       imageUrls.add(theme.sections.searchZone.promoBoxImageUrl!);
     }
+    for (final PromoChip chip in theme.sections.searchZone.promoChips) {
+      if (chip.imageUrl != null) imageUrls.add(chip.imageUrl!);
+    }
     if (theme.sections.searchZone.sellBoxImageUrl != null) {
       imageUrls.add(theme.sections.searchZone.sellBoxImageUrl!);
     }

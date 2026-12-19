@@ -1,3 +1,4 @@
+import 'package:dealker_app/core/media/video_upload.dart';
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:dealker_app/core/network/picked_file_upload.dart';
@@ -11,23 +12,38 @@ class ReturnMediaRepository {
 
   Future<String> uploadImage(XFile file) => _upload('/uploads/local', file);
 
-  Future<String> uploadVideo(XFile file) => _upload(
+  Future<String> uploadVideo(
+    XFile file, {
+    void Function(int sent, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) =>
+      _upload(
         '/uploads/local/video',
         file,
-        timeout: const Duration(minutes: 4),
+        options: videoUploadOptions(),
+        onProgress: onProgress,
+        cancelToken: cancelToken,
       );
 
   Future<String> _upload(
     String endpoint,
     XFile file, {
-    Duration timeout = const Duration(seconds: 60),
+    Options? options,
+    void Function(int sent, int total)? onProgress,
+    CancelToken? cancelToken,
   }) async {
     final Response<dynamic> r = await _dio.post<dynamic>(
       endpoint,
       data: FormData.fromMap(<String, dynamic>{
         'file': await pickedFileMultipart(file),
       }),
-      options: Options(sendTimeout: timeout, receiveTimeout: timeout),
+      onSendProgress: onProgress,
+      cancelToken: cancelToken,
+      options: options ??
+          Options(
+            sendTimeout: const Duration(seconds: 60),
+            receiveTimeout: const Duration(seconds: 60),
+          ),
     );
     final Object? data = (r.data as Map)['data'];
     if (data is Map) {

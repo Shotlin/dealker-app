@@ -20,6 +20,7 @@ import 'package:dealker_app/features/profile/domain/repositories/profile_reposit
 import 'package:dealker_app/features/profile/domain/usecases/get_profile.dart';
 import 'package:dealker_app/features/profile/domain/usecases/get_stats.dart';
 import 'package:dealker_app/features/profile/domain/usecases/update_profile.dart';
+import 'package:dealker_app/features/profile/presentation/providers/account_deletion_providers.dart';
 import 'package:dealker_app/features/profile/domain/usecases/upload_avatar.dart';
 import 'package:dealker_app/features/auth/presentation/providers/auth_notifier.dart';
 import 'package:dealker_app/routing/app_router.dart';
@@ -246,11 +247,8 @@ class ProfileNotifier extends _$ProfileNotifier {
 
   Future<ProfileActionResult> deleteAccount() async {
     try {
-      await ref.read(apiClientProvider).deleteAccount();
-      await ref.read(authNotifierProvider.notifier).logout();
-      ref
-        ..invalidate(userStatsProvider)
-        ..invalidateSelf();
+      await ref.read(accountDeletionRepositoryProvider).delete();
+      await ref.read(accountDeletionSignOutProvider)();
       return const ProfileActionResult();
     } on DioException catch (error) {
       return ProfileActionResult(failure: handleDioError(error));

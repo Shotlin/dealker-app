@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:dealker_app/core/diagnostics/remote_diagnostics.dart';
 import 'package:dealker_app/app.dart';
 import 'package:dealker_app/core/constants/app_constants.dart';
 import 'package:dealker_app/core/diagnostics/startup_diagnostics.dart';
@@ -45,6 +46,8 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await RemoteDiagnostics.init();
+  WidgetsBinding.instance.addObserver(DiagnosticsLifecycleObserver());
   if (!kIsWeb) {
     // Native app is portrait-only; browsers must follow the viewport.
     await SystemChrome.setPreferredOrientations(
@@ -59,13 +62,20 @@ Future<void> main() async {
       // registration and the Crashlytics global error hooks — on every real
       // iOS run. Android has no equivalent native auto-init, which is why
       // this only ever broke iOS.
-      await _ensureFirebaseInitialized();
+      // A hung Firebase init used to keep the app on the native splash forever.
+      await RemoteDiagnostics.step(
+        'firebase',
+        () => _ensureFirebaseInitialized().timeout(const Duration(seconds: 10)),
+      );
       debugPrint('Firebase initialized');
 
       if (!kDebugMode) {
-        FlutterError.onError =
-            FirebaseCrashlytics.instance.recordFlutterFatalError;
+        FlutterError.onError = (FlutterErrorDetails details) {
+          RemoteDiagnostics.error('flutter_error', details.exception, details.stack);
+          FirebaseCrashlytics.instance.recordFlutterFatalError(details);
+        };
         PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+          RemoteDiagnostics.error('uncaught_error', error, stack);
           FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
           return true;
         };
@@ -78,20 +88,34 @@ Future<void> main() async {
       debugPrint('Firebase init failed (dummy keys?): $e');
     }
   }
+  if (kIsWeb || kDebugMode) {
+    final FlutterExceptionHandler? previous = FlutterError.onError;
+    FlutterError.onError = (FlutterErrorDetails details) {
+      RemoteDiagnostics.error('flutter_error', details.exception, details.stack);
+      previous?.call(details);
+    };
+  }
 
-  await HiveService.init();
+  try {
+    await RemoteDiagnostics.step('hive', HiveService.init);
+  } catch (_) {
+    // The failed attempt has already reset unreadable secure storage; a second try
+    // starts clean instead of leaving the app stuck before its first screen.
+    await RemoteDiagnostics.step('hive_retry', HiveService.init);
+  }
   debugPrint('Hive initialized');
 
   // PHASE 2 FIX: App-wide cache reconciliation. Wipes ALL non-auth caches
   // when the app cache schema version OR the API base URL changes — so an
   // updated build / different backend can never render stale login/cart/
   // theme/wallet UI. Auth tokens are preserved.
-  await AppCacheManager.ensureFreshOnStartup();
+  await RemoteDiagnostics.step('app_cache', AppCacheManager.ensureFreshOnStartup);
   debugPrint('App cache schema verified');
 
   // Wipe stale remote layout caches whenever the schema version changes.
   // This prevents old summer/campaign UI from bleeding in after a deployment.
-  await RemoteLayoutCacheManager.ensureCurrentVersion();
+  await RemoteDiagnostics.step(
+      'layout_cache', RemoteLayoutCacheManager.ensureCurrentVersion);
   debugPrint('Remote layout cache version verified');
 
   // PHASE 1 FIX: Print startup self-diagnostics (debug/profile only — no-op
@@ -104,6 +128,7 @@ Future<void> main() async {
   PaintingBinding.instance.imageCache.maximumSize =
       AppConstants.imageCacheMaxCount;
 
+  RemoteDiagnostics.log('run_app');
   runApp(
     const ProviderScope(
       child: App(),

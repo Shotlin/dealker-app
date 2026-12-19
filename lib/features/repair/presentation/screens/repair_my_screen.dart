@@ -8,6 +8,8 @@ import 'package:dealker_app/features/repair/presentation/widgets/repair_helpers.
 import 'package:dealker_app/features/repair/presentation/widgets/repair_ui.dart';
 import 'package:dealker_app/features/repair/repair_models.dart';
 import 'package:dealker_app/features/repair/repair_providers.dart';
+import 'package:dealker_app/features/repair/presentation/screens/repair_tracking_view.dart'
+    show RepairClaimTag;
 
 enum _Tab { active, completed, cancelled }
 
@@ -364,10 +366,10 @@ class _Row extends StatelessWidget {
         ? PillKind.green
         : r.awaitingOffers
             ? (r.offerCount > 0 ? PillKind.green : PillKind.indigo)
-            : r.cancelled ||
-                    r.status == 'FAILED' ||
-                    r.status == 'ESTIMATE_REJECTED'
+            : r.cancelled
                 ? PillKind.red
+                : r.isReturn
+                    ? PillKind.amber
                 : r.revisedPricePending
                     ? PillKind.amber
                     : PillKind.indigo;
@@ -376,7 +378,7 @@ class _Row extends StatelessWidget {
         : r.revisedPricePending
             ? 'Review new price'
             : r.completed
-                ? (r.ratingStars == null ? 'Rate repair' : 'View repair')
+                ? (r.ratingStars == null && !r.isReturn ? 'Rate repair' : 'View repair')
                 : r.cancelled
                     ? 'View details'
                     : r.ready
@@ -389,7 +391,7 @@ class _Row extends StatelessWidget {
         : (r.serviceCenter ?? '');
     final bool urgent = r.awaitingOffers || r.revisedPricePending;
     final String issues = r.device?.issuesLabel ?? '';
-    return GestureDetector(
+    final Widget card = GestureDetector(
       onTap: () => context.push(
         r.awaitingOffers ? '/repair/${r.id}/quotes' : '/repair/${r.id}',
       ),
@@ -523,6 +525,15 @@ class _Row extends StatelessWidget {
           ],
         ),
       ),
+    );
+    if (!r.isClaim) return card;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const Align(
+            alignment: Alignment.centerLeft, child: RepairClaimTag()),
+        card,
+      ],
     );
   }
 }

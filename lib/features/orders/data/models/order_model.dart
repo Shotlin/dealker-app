@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dealker_app/features/orders/data/models/b2b_settlement_model.dart';
+import 'package:dealker_app/features/orders/domain/entities/order_exchange.dart';
 import 'package:dealker_app/features/orders/data/models/order_item_model.dart';
 import 'package:dealker_app/features/orders/data/models/order_timeline_model.dart';
 import 'package:dealker_app/features/orders/domain/entities/order_entity.dart';
@@ -23,6 +24,9 @@ class OrderModel {
     required this.paymentStatus,
     required this.createdAt,
     this.walletAmountUsed = 0,
+    this.paymentPlan = '',
+    this.amountPaid = 0,
+    this.amountDue = 0,
     this.rawStatus = '',
     this.cancelledReason,
     this.statusTimes = const <String, DateTime>{},
@@ -42,6 +46,8 @@ class OrderModel {
     this.b2bAmountSettled = 0,
     this.b2bPaymentDueDate,
     this.b2bSettlements = const <B2BSettlementModel>[],
+    this.exchangeDiscount = 0,
+    this.exchanges = const <OrderExchange>[],
   });
 
   final String id;
@@ -58,6 +64,9 @@ class OrderModel {
   final String paymentMethod;
   final String paymentStatus;
   final double walletAmountUsed;
+  final String paymentPlan;
+  final double amountPaid;
+  final double amountDue;
   final String rawStatus;
   final String? cancelledReason;
   final Map<String, DateTime> statusTimes;
@@ -78,6 +87,8 @@ class OrderModel {
   final double b2bAmountSettled;
   final DateTime? b2bPaymentDueDate;
   final List<B2BSettlementModel> b2bSettlements;
+  final double exchangeDiscount;
+  final List<OrderExchange> exchanges;
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
     final createdAt = _readDateTime(
@@ -149,6 +160,12 @@ class OrderModel {
         json,
         <String>['walletAmountUsed', 'wallet_amount_used'],
       ),
+      paymentPlan: _readString(
+        json,
+        <String>['paymentPlan', 'payment_plan'],
+      ),
+      amountPaid: _readDouble(json, <String>['amountPaid', 'amount_paid']),
+      amountDue: _readDouble(json, <String>['amountDue', 'amount_due']),
       rawStatus: _readString(json, <String>['status']).toUpperCase(),
       cancelledReason: _readNullableString(
         json,
@@ -209,6 +226,8 @@ class OrderModel {
         <String>['b2bPaymentDueDate', 'b2b_payment_due_date'],
       ),
       b2bSettlements: _readSettlements(json),
+      exchangeDiscount: (json['exchangeDiscount'] as num?)?.toDouble() ?? 0,
+      exchanges: _readExchanges(json),
     );
   }
 
@@ -228,6 +247,9 @@ class OrderModel {
       paymentMethod: paymentMethod,
       paymentStatus: paymentStatus,
       walletAmountUsed: walletAmountUsed,
+      paymentPlan: paymentPlan,
+      amountPaid: amountPaid,
+      amountDue: amountDue,
       rawStatus: rawStatus,
       cancelledReason: cancelledReason,
       statusTimes: statusTimes,
@@ -249,6 +271,8 @@ class OrderModel {
       b2bPaymentDueDate: b2bPaymentDueDate,
       b2bSettlements:
           b2bSettlements.map((item) => item.toEntity()).toList(growable: false),
+      exchangeDiscount: exchangeDiscount,
+      exchanges: exchanges,
     );
   }
 
@@ -268,6 +292,9 @@ class OrderModel {
       'paymentMethod': paymentMethod,
       'paymentStatus': paymentStatus,
       'walletAmountUsed': walletAmountUsed,
+      'paymentPlan': paymentPlan,
+      'amountPaid': amountPaid,
+      'amountDue': amountDue,
       'razorpayPaymentId': razorpayPaymentId,
       'couponCode': couponCode,
       'createdAt': createdAt.toIso8601String(),
@@ -310,6 +337,22 @@ class OrderModel {
       }
     }
     return out;
+  }
+
+  /// Order detail carries `exchanges: [...]`; the orders list carries a short `exchange: {...}` summary.
+  static List<OrderExchange> _readExchanges(Map<String, dynamic> json) {
+    final Object? full = json['exchanges'];
+    if (full is List) {
+      return full
+          .whereType<Map>()
+          .map((Map m) => OrderExchange.fromJson(Map<String, dynamic>.from(m)))
+          .toList(growable: false);
+    }
+    final Object? short = json['exchange'];
+    if (short is Map) {
+      return <OrderExchange>[OrderExchange.fromJson(Map<String, dynamic>.from(short))];
+    }
+    return const <OrderExchange>[];
   }
 
   static List<B2BSettlementModel> _readSettlements(Map<String, dynamic> json) {

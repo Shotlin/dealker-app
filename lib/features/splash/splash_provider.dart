@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:dealker_app/core/diagnostics/remote_diagnostics.dart';
 import 'package:dealker_app/core/di/providers.dart';
 import 'package:dealker_app/core/security/root_detection.dart';
 import 'package:dealker_app/core/constants/storage_keys.dart';
@@ -22,6 +24,15 @@ class SplashController extends _$SplashController {
   void build() {}
 
   Future<void> handleStartup(BuildContext context) async {
+    // The jailbreak check, the minimum logo time and the secure-storage token reads are independent:
+    // run them together instead of one after another (each is a platform call).
+    final bool minLogo = !(kIsWeb && MediaQuery.sizeOf(context).width >= 700);
+    final secureStorage = ref.read(secureStorageProvider);
+    final Future<String?> accessTokenF = secureStorage.getAccessToken();
+    final Future<String?> refreshTokenF = secureStorage.getRefreshToken();
+    final Future<void> logoF = minLogo
+        ? Future<void>.delayed(const Duration(milliseconds: 300))
+        : Future<void>.value();
     final blocked = await RootDetection.blockIfCompromised(context);
     if (blocked) {
       return;
@@ -37,16 +48,18 @@ class SplashController extends _$SplashController {
       // storage/cache and is typically faster than this on its own; keeping
       // this short (rather than the old fixed 2200ms) means the delay is
       // barely noticeable instead of adding real dead time to every launch.
-      await Future<void>.delayed(const Duration(milliseconds: 400));
-
-      final secureStorage = ref.read(secureStorageProvider);
-      final accessToken = await secureStorage.getAccessToken();
-      final refreshToken = await secureStorage.getRefreshToken();
+      // No splash is shown on wide web screens, so there is nothing to keep visible.
+      await logoF;
+      final accessToken = await accessTokenF;
+      final refreshToken = await refreshTokenF;
 
       if (!context.mounted) {
         return;
       }
 
+      RemoteDiagnostics.log('splash', data: <String, dynamic>{
+        'signedIn': accessToken != null && refreshToken != null,
+      });
       if (accessToken == null || refreshToken == null) {
         // Guest: resolve the storefront from the device location first so the
         // home's products/banners load already scoped to the serving shop.
@@ -55,10 +68,22 @@ class SplashController extends _$SplashController {
         // token when done). Only a first-ever launch has to wait, and for far less than 15 s.
         final bool hasStoredStorefront =
             HiveService.settingsBox.get(StorageKeys.storefrontToken) != null;
-        await bootstrapGuestStorefront().timeout(
-          Duration(seconds: hasStoredStorefront ? 3 : 8),
-          onTimeout: () => false,
-        );
+        if (hasStoredStorefront) {
+          // Returning guest: open home NOW with the stored storefront; the fresh lookup finishes in the
+          // background and overwrites the token (it used to block the splash for up to 3 s every launch).
+          unawaited(bootstrapGuestStorefront());
+        } else {
+          final bool ok = await bootstrapGuestStorefront().timeout(
+            const Duration(seconds: 8),
+            onTimeout: () {
+              RemoteDiagnostics.log('splash', level: 'warn',
+                  data: <String, dynamic>{'storefront': 'timeout_8s'});
+              return false;
+            },
+          );
+          RemoteDiagnostics.log('splash',
+              data: <String, dynamic>{'storefront': ok ? 'ok' : 'not_found'});
+        }
         if (!context.mounted) {
           return;
         }
@@ -67,18 +92,20 @@ class SplashController extends _$SplashController {
       }
 
       if (!JwtDecoder.isExpired(accessToken)) {
-        await ref
-            .read(authNotifierProvider.notifier)
-            .restoreSession(accessToken);
+        await RemoteDiagnostics.step(
+          'restore_session',
+          () => ref.read(authNotifierProvider.notifier).restoreSession(accessToken),
+        );
         if (context.mounted) {
           context.go(RouteNames.home);
         }
         return;
       }
 
-      await ref.read(authNotifierProvider.notifier).refreshSession(
-            refreshToken,
-          );
+      await RemoteDiagnostics.step(
+        'refresh_session',
+        () => ref.read(authNotifierProvider.notifier).refreshSession(refreshToken),
+      );
 
       if (!context.mounted) {
         return;

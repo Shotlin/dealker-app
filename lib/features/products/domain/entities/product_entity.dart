@@ -35,6 +35,9 @@ abstract class ProductEntity with _$ProductEntity {
 
     /// Who sells it (vendor, or the platform store) — the card's "Sold by" line.
     String? soldBy,
+
+    /// Seller's product video (listing `video_url`), shown last in the gallery.
+    String? videoUrl,
     DateTime? createdAt,
     String? vendorAddress,
     String? vendorFssai,

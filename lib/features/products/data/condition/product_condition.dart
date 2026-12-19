@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:dealker_app/core/di/providers.dart';
+import 'package:dealker_app/shared/widgets/qc/device_check_report.dart';
 
 class ConditionCheck {
   const ConditionCheck(this.label, this.value, this.ok);
@@ -42,6 +43,7 @@ class ProductCondition {
     required this.checklist,
     required this.specs,
     required this.qc,
+    this.deviceChecks = const <DeviceCheckInfo>[],
   });
 
   final String? shopId;
@@ -58,6 +60,9 @@ class ProductCondition {
   final List<({String label, String value})> checklist;
   final List<({String label, String value})> specs;
   final ProductQc? qc;
+
+  /// Devices with the full sectioned visual QC (`checklist_report`); empty → keep the older rendering.
+  final List<DeviceCheckInfo> deviceChecks;
 
   /// 'NEW' | 'USED_*' | 'OPEN_BOX' | 'REFURBISHED' → short tag for the gallery corner.
   String get tag => condition == 'NEW' ? 'BRAND NEW' : label.toUpperCase();
@@ -86,6 +91,12 @@ class ProductCondition {
             .toList(),
       );
     }
+    final bool listInvoice = j['has_invoice'] == true || j['hasInvoice'] == true;
+    final List<DeviceCheckInfo> deviceChecks = <DeviceCheckInfo>[
+      ...DeviceCheckInfo.listFrom(j['units'], listHasInvoice: listInvoice),
+      if (j['checklist_report'] != null || j['checklistReport'] != null)
+        ...DeviceCheckInfo.listFrom(<Object?>[j], listHasInvoice: listInvoice),
+    ];
     return ProductCondition(
       shopId: j['shopId'] as String?,
       condition: '${j['condition'] ?? 'NEW'}',
@@ -102,10 +113,11 @@ class ProductCondition {
       accessories: (j['accessories'] as List? ?? <Object?>[])
           .map((Object? e) => '$e')
           .toList(),
-      hasInvoice: j['hasInvoice'] == true,
+      hasInvoice: j['hasInvoice'] == true || j['has_invoice'] == true,
       checklist: pairs(j['checklist']),
       specs: pairs(j['specs']),
       qc: qc,
+      deviceChecks: deviceChecks,
     );
   }
 }

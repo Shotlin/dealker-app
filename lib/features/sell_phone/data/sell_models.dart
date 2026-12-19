@@ -2,6 +2,9 @@
 /// sends answers (see `docs` in dealker-backend `modules/sell-requests`).
 library;
 
+import 'package:dealker_app/features/refund_requests/data/return_chat_repository.dart'
+    show ChatAttachment;
+
 double? _d(Object? v) =>
     v is num ? v.toDouble() : double.tryParse('${v ?? ''}');
 DateTime? _t(Object? v) =>
@@ -129,6 +132,7 @@ class SellEstimate {
 
 class SellOffer {
   const SellOffer({
+    this.chatOpen = true,
     required this.id,
     required this.vendorId,
     required this.vendorName,
@@ -141,7 +145,10 @@ class SellOffer {
     this.status = 'OPEN',
     this.unread = 0,
   });
+  final bool chatOpen;
+
   factory SellOffer.fromJson(Map<String, dynamic> j) => SellOffer(
+        chatOpen: j['chatOpen'] != false,
         id: '${j['id']}',
         vendorId: '${j['vendorId']}',
         vendorName: '${j['vendorName']}',
@@ -190,7 +197,7 @@ class SellOffers {
       estimateMax: _d(est['max']),
       closesAt: _t(j['offersCloseAt']),
       open: j['open'] == true,
-      refreshesLeft: (j['refreshesLeft'] as num?)?.toInt() ?? 0,
+      refreshesLeft: (j['refreshesLeft'] as num?)?.toInt(),
       askingPrice: _d(j['askingPrice']),
       offers: (j['offers'] as List? ?? <Object?>[])
           .whereType<Map>()
@@ -204,7 +211,9 @@ class SellOffers {
   final double? estimateMax;
   final DateTime? closesAt;
   final bool open;
-  final int refreshesLeft;
+
+  /// Null means unlimited refreshes.
+  final int? refreshesLeft;
   final List<SellOffer> offers;
 
   /// What the customer asked for.
@@ -285,8 +294,24 @@ class SellJourney {
     this.payoutRef,
     this.paidAt,
     this.vendorPaymentStatus,
+    this.dealMethod,
+    this.dealReference,
+    this.storeDeal = false,
+    this.dealUpi,
+    this.amountDue,
     this.payoutOptions = const <PayoutOption>[],
+    this.awaitingVendor = false,
+    this.chatOpen = true,
+    this.sellerIdRequired = false,
+    this.sellerIdSubmitted = false,
+    this.sellerIdType,
   });
+
+  /// Offer accepted, the buyer has not confirmed yet: only the waiting page.
+  final bool awaitingVendor;
+
+  /// False while there is no chat with the buyer.
+  final bool chatOpen;
 
   factory SellJourney.fromJson(Map<String, dynamic> j) {
     Map<String, dynamic>? m(Object? v) =>
@@ -298,7 +323,10 @@ class SellJourney {
     final Map<String, dynamic>? insp = m(j['inspection']);
     final Map<String, dynamic>? pay = m(j['payout']);
     final Map<String, dynamic>? vp = m(j['vendorPayment']);
+    final Map<String, dynamic>? deal = m(j['deal']);
     return SellJourney(
+      awaitingVendor: j['awaitingVendor'] == true,
+      chatOpen: j['chatOpen'] != false,
       stage: '${j['stage']}',
       status: '${j['status']}',
       nextAction: '${j['nextAction']}',
@@ -332,6 +360,14 @@ class SellJourney {
       payoutRef: pay?['receiptRef'] as String?,
       paidAt: _t(pay?['paidAt']),
       vendorPaymentStatus: vp?['status'] as String?,
+      dealMethod: deal?['method'] as String?,
+      dealReference: deal?['reference'] as String?,
+      storeDeal: deal?['store'] == true,
+      dealUpi: deal?['sellerUpi'] as String?,
+      amountDue: _d(deal?['amountDue']),
+      sellerIdRequired: m(j['sellerId'])?['required'] == true,
+      sellerIdSubmitted: m(j['sellerId'])?['submitted'] == true,
+      sellerIdType: m(j['sellerId'])?['type'] as String?,
       payoutOptions: (j['payoutOptions'] as List? ?? <Object?>[])
           .whereType<Map>()
           .map((Map e) => PayoutOption.fromJson(Map<String, dynamic>.from(e)))
@@ -369,7 +405,27 @@ class SellJourney {
   final String? payoutRef;
   final DateTime? paidAt;
   final String? vendorPaymentStatus;
+
+  /// Face-to-face deals only: how the buyer paid ('UPI' or 'CASH') once it is done.
+  final String? dealMethod;
+  final String? dealReference;
+
+  /// Drop-off at the buyer's store, paid there directly (UPI or cash) after the buyer checks the phone.
+  final bool storeDeal;
+
+  /// The UPI ID the customer gave the buyer for that direct payment.
+  final String? dealUpi;
+
+  /// What the buyer pays now (the final price after any inspection change).
+  final double? amountDue;
   final List<PayoutOption> payoutOptions;
+
+  /// You must add an ID photo and a live selfie before you can be paid.
+  final bool sellerIdRequired;
+  final bool sellerIdSubmitted;
+
+  /// AADHAAR | PAN | DRIVING_LICENCE | VOTER_ID | PASSPORT | OTHER
+  final String? sellerIdType;
 }
 
 /// A row of "My sales".
@@ -487,17 +543,23 @@ class SellChatMessage {
     required this.mine,
     required this.body,
     required this.at,
+    this.attachments = const <ChatAttachment>[],
   });
   factory SellChatMessage.fromJson(Map<String, dynamic> j) => SellChatMessage(
         id: (j['id'] as num?)?.toInt() ?? 0,
         mine: j['from'] == 'ME',
-        body: '${j['body']}',
+        body: '${j['body'] ?? ''}',
         at: _t(j['at']),
+        attachments: ((j['attachments'] as List?) ?? const <dynamic>[])
+            .map(ChatAttachment.fromJson)
+            .whereType<ChatAttachment>()
+            .toList(),
       );
   final int id;
   final bool mine;
   final String body;
   final DateTime? at;
+  final List<ChatAttachment> attachments;
 }
 
 /// A conversation with one buyer, plus that buyer's offer.

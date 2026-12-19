@@ -1,3 +1,4 @@
+import 'package:dealker_app/shared/widgets/web_store_bar.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -260,7 +261,21 @@ class _AppShellState extends ConsumerState<AppShell>
 
     if (kIsWeb && MediaQuery.sizeOf(context).width >= 700) {
       return WebStorefrontShell(
+        topBar: WebStoreBar(
+          onNavigate: (path) => context.push(path),
+          onOrders: () {
+            final path = _tabs[1].path;
+            if (RouteAccess.isProtectedTab(path) && !authGate.isAuthenticated) {
+              authGate.rememberRouteIntent(path);
+              context.push(RouteNames.phone);
+            } else {
+              navigationShell.goBranch(1);
+            }
+          },
+        ),
         selectedIndex: selectedIndex,
+        cartCount: ref.watch(cartProvider).asData?.value.itemCount ?? 0,
+        signedIn: authGate.isAuthenticated,
         onNavigate: (path) => context.push(path),
         onSelect: (index) {
           final path = _tabs[index].path;

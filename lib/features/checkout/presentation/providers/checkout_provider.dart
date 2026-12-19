@@ -12,8 +12,11 @@ import 'package:dealker_app/core/analytics/analytics_service.dart';
 import 'package:dealker_app/core/di/providers.dart';
 import 'package:dealker_app/features/addresses/domain/entities/address_entity.dart';
 import 'package:dealker_app/features/addresses/presentation/providers/address_provider.dart';
+import 'package:dealker_app/core/errors/failure.dart';
+import 'package:dealker_app/features/cart/domain/entities/bill_summary_entity.dart';
 import 'package:dealker_app/features/cart/domain/entities/cart_entity.dart';
 import 'package:dealker_app/features/cart/domain/repositories/cart_repository.dart';
+import 'package:dealker_app/features/cart/presentation/providers/cart_enhancement_providers.dart';
 import 'package:dealker_app/features/cart/presentation/providers/cart_provider.dart';
 import 'package:dealker_app/features/checkout/data/datasources/order_remote_datasource.dart';
 import 'package:dealker_app/features/checkout/data/repositories/checkout_repository_impl.dart';
@@ -63,6 +66,8 @@ enum PaymentMethod {
   online,
   ledger,
   b2bCredit,
+  // Pay a part online now (amount set per product by the vendor/admin), the rest on delivery.
+  partial,
 }
 
 extension PaymentMethodX on PaymentMethod {
@@ -71,6 +76,7 @@ extension PaymentMethodX on PaymentMethod {
         PaymentMethod.online => 'ONLINE',
         PaymentMethod.ledger => 'LEDGER',
         PaymentMethod.b2bCredit => 'B2B_CREDIT',
+        PaymentMethod.partial => 'PARTIAL',
       };
 
   String get title => switch (this) {
@@ -78,6 +84,7 @@ extension PaymentMethodX on PaymentMethod {
         PaymentMethod.online => 'Pay Online',
         PaymentMethod.ledger => 'Pay via Ledger',
         PaymentMethod.b2bCredit => 'Place Order',
+        PaymentMethod.partial => 'Partial Payment',
       };
 }
 
@@ -112,11 +119,17 @@ class CheckoutPlacementResult {
     this.order,
     this.errorMessage,
     this.handedOffToPayment = false,
+    this.priceChangedTotal,
   });
 
   final PlacedOrderEntity? order;
   final String? errorMessage;
   final bool handedOffToPayment;
+
+  /// Set when the server refused the order with 409 PRICE_CHANGED: the fresh total the customer must confirm.
+  final double? priceChangedTotal;
+
+  bool get isPriceChanged => priceChangedTotal != null;
 
   bool get isSuccess => order != null && errorMessage == null;
 }
@@ -357,6 +370,49 @@ class CheckoutNotifier extends _$CheckoutNotifier {
     state = state.copyWith(errorMessage: null);
   }
 
+  /// Pay is allowed only on a bill that is loaded, not mid-refresh, and priced for the server's current cart.
+  ({String? message, BillSummaryEntity? bill}) _billGuard() {
+    const wait = 'Updating your bill — please wait a moment.';
+    final sync = ref.read(cartSyncProvider);
+    final billAsync = ref.read(billSummaryProvider);
+    final bill = billAsync.asData?.value;
+    if (sync.syncing || billAsync.isLoading || bill == null) {
+      return (message: wait, bill: null);
+    }
+    final cartVersion = switch (ref.read(cartProvider)) {
+      AsyncData(:final value) => value.cartVersion,
+      _ => 0,
+    };
+    if (cartVersion > 0 && bill.cartVersion > 0 && bill.cartVersion != cartVersion) {
+      ref.invalidate(billSummaryProvider);
+      return (message: wait, bill: null);
+    }
+    return (message: null, bill: bill);
+  }
+
+  /// The amount the Pay button shows, when it can be known exactly (the server then refuses any other amount).
+  /// Skipped when Dealkr Points are redeemed (the screen does not show their discount) and, for PARTIAL, when the
+  /// wallet is on (the server takes the advance from the post-wallet total).
+  ({double? payable, double? advance}) _exactAmounts(
+    BillSummaryEntity bill,
+    PaymentMethod method,
+  ) {
+    if (bill.cartVersion <= 0 || _pointsToRedeem > 0) {
+      return (payable: null, advance: null);
+    }
+    if (method == PaymentMethod.partial) {
+      return (
+        payable: null,
+        advance: state.useWallet ? null : bill.partialPayment.payNow,
+      );
+    }
+    if (!state.useWallet) return (payable: bill.payable, advance: null);
+    final balance = ref.read(walletProvider).asData?.value.balance;
+    if (balance == null) return (payable: null, advance: null);
+    final applied = balance < bill.payable ? balance : bill.payable;
+    return (payable: bill.payable - applied, advance: null);
+  }
+
   Future<CheckoutPlacementResult> placeOrder() async {
     // Prevent double-tap: if already placing, reject immediately
     if (state.isPlacingOrder) {
@@ -407,6 +463,16 @@ class CheckoutNotifier extends _$CheckoutNotifier {
       }
     }
 
+    // The amount confirmed on screen must be the amount the server charges, so only order against a bill that is
+    // loaded, not being refreshed, and priced for exactly the cart the server holds right now.
+    final guard = _billGuard();
+    if (guard.message != null) {
+      state = state.copyWith(errorMessage: guard.message);
+      return CheckoutPlacementResult(errorMessage: guard.message);
+    }
+    final confirmedBill = guard.bill!;
+    final exact = _exactAmounts(confirmedBill, selectedPaymentMethod);
+
     state = state.copyWith(isPlacingOrder: true, errorMessage: null);
     unawaited(
       ref.read(analyticsServiceProvider).logBeginCheckout(
@@ -428,6 +494,12 @@ class CheckoutNotifier extends _$CheckoutNotifier {
             quickDeliverySelected: effectiveDeliverySlot.quickDeliverySelected,
             useWallet: state.useWallet,
             loyaltyPointsToRedeem: _pointsToRedeem,
+            // Only sent once the server has said it understands them (it sends cartVersion with the bill).
+            expectedTotal:
+                confirmedBill.cartVersion > 0 ? confirmedBill.payable : null,
+            cartVersion: confirmedBill.cartVersion,
+            expectedPayable: exact.payable,
+            expectedAdvance: exact.advance,
           ),
         );
 
@@ -436,6 +508,19 @@ class CheckoutNotifier extends _$CheckoutNotifier {
     if (result.isLeft()) {
       final failure =
           result.fold((l) => l, (_) => throw StateError('unreachable'));
+
+      // 409 PRICE_CHANGED: the price moved since the customer last looked. Nothing was created or charged.
+      // Reload the cart + bill so the screen shows the new total, and make the customer confirm again.
+      if (failure is PriceChangedFailure) {
+        ref
+          ..invalidate(cartProvider)
+          ..invalidate(billSummaryProvider);
+        state = state.copyWith(isPlacingOrder: false, errorMessage: null);
+        return CheckoutPlacementResult(
+          errorMessage: failure.message,
+          priceChangedTotal: failure.newTotal ?? -1,
+        );
+      }
 
       // The address shown as "selected" can go stale server-side (e.g. the
       // user deleted it and re-added one with the same label — a new row,
@@ -474,7 +559,9 @@ class CheckoutNotifier extends _$CheckoutNotifier {
     // handoff.
     final alreadyPaid = order.paymentStatus == 'PAID';
 
-    if (selectedPaymentMethod == PaymentMethod.online && !alreadyPaid) {
+    if ((selectedPaymentMethod == PaymentMethod.online ||
+            selectedPaymentMethod == PaymentMethod.partial) &&
+        !alreadyPaid) {
       final paymentResult =
           await ref.read(paymentProvider.notifier).startRazorpayFlow(order);
       if (!paymentResult.isSuccess) {

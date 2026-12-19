@@ -57,8 +57,8 @@ final class AppConfig {
   }
 
   static const String defaultBaseUrl =
-      'https://api.dealker.agnixstudio.in/api/v1';
-  static const String defaultWebBaseUrl = 'https://dealker.in';
+      'https://api.dealkr.com/api/v1';
+  static const String defaultWebBaseUrl = 'https://dealkr.com';
 
   final String baseUrl;
   final String socketUrl;

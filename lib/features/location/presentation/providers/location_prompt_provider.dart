@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
+import 'package:dealker_app/core/utils/last_coords.dart';
 import 'package:dealker_app/core/maps/geo_point.dart';
 import 'package:dealker_app/core/maps/ola/ola_maps_service.dart';
 import 'package:dealker_app/core/utils/resilient_location.dart';
@@ -130,6 +131,7 @@ Future<LocationAutoDetectResult> detectAndSaveCurrentLocation(
       );
       return LocationAutoDetectResult.unknown;
     }
+    await saveLastCoords(position.latitude, position.longitude);
 
     return _geocodeAndSave(ref, position);
   } catch (err, stack) {

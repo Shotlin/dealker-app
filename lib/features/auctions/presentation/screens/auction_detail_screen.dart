@@ -17,6 +17,7 @@ import 'package:dealker_app/features/auth/presentation/providers/auth_gate_contr
 import 'package:dealker_app/features/auctions/presentation/widgets/auction_checkout_sheet.dart';
 import 'package:dealker_app/features/auctions/presentation/widgets/auction_media_gallery.dart';
 import 'package:dealker_app/features/home/presentation/widgets/dealer_blocks.dart';
+import 'package:dealker_app/shared/widgets/qc/device_check_report.dart';
 import 'package:dealker_app/features/payments/presentation/providers/payment_provider.dart';
 import 'package:dealker_app/features/payments/presentation/service/razorpay_service.dart';
 import 'package:dealker_app/features/wallet/domain/repositories/wallet_repository.dart';
@@ -530,6 +531,17 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
                   ),
                 ),
               ),
+              ...() {
+                final List<DeviceCheckInfo> devs = DeviceCheckInfo.listFrom(
+                    a['devices'],
+                    listHasInvoice: a['has_invoice'] == true ||
+                        a['hasInvoice'] == true);
+                if (devs.isEmpty) return const <Widget>[];
+                return <Widget>[
+                  SizedBox(height: 14.h),
+                  DeviceCheckSection(devices: devs),
+                ];
+              }(),
               SizedBox(height: 14.h),
               Row(
                 children: <Widget>[
@@ -591,8 +603,8 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
                   status: status,
                   my: my,
                 ),
-              if (winner &&
-                  (status == 'AWAITING_PAYMENT' || status == 'SOLD'))
+              // chat opens only once the lot is paid for
+              if (winner && status == 'SOLD')
                 _chatCard('${a['title']}'),
               SizedBox(height: 14.h),
               if ('${a['description'] ?? ''}'.trim().isNotEmpty)
@@ -1057,7 +1069,7 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
           () => _pay(a));
     } else if (winner && my['order_id'] != null) {
       primary = _btn('View my order',
-          () => context.go('${RouteNames.orders}/${my['order_id']}'));
+          () => context.push('${RouteNames.orders}/${my['order_id']}'));
     } else if (status == 'LIVE' || status == 'SCHEDULED') {
       if (!registered) {
         final num fee = (a['registration_fee'] as num?) ?? 0;

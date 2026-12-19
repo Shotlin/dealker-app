@@ -203,7 +203,7 @@ class _ShopsListScreenState extends ConsumerState<ShopsListScreen> {
                                     const BorderSide(color: Color(0xFFE8EBF0)),
                               ),
                               clipBehavior: Clip.antiAlias,
-                              child: _Row(shop: list[i]),
+                              child: ShopListRow(shop: list[i]),
                             ),
                           ),
                         ),
@@ -222,7 +222,7 @@ class _ShopsListScreenState extends ConsumerState<ShopsListScreen> {
                         endIndent: 16,
                         color: Color(0xFFF0F2F7)),
                     itemBuilder: (BuildContext context, int i) =>
-                        _Row(shop: list[i]),
+                        ShopListRow(shop: list[i]),
                   );
                 },
               ),
@@ -234,8 +234,8 @@ class _ShopsListScreenState extends ConsumerState<ShopsListScreen> {
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({required this.shop});
+class ShopListRow extends StatelessWidget {
+  const ShopListRow({super.key, required this.shop});
 
   final ShopSummary shop;
 

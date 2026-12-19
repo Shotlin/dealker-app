@@ -6,9 +6,9 @@ void main() {
   test('environment defaults target the production Dealker services', () {
     final AppConfig config = AppConfig.fromEnvironment();
 
-    expect(config.baseUrl, 'https://api.dealker.agnixstudio.in/api/v1');
-    expect(config.socketUrl, 'https://api.dealker.agnixstudio.in');
-    expect(config.webBaseUrl, 'https://dealker.in');
+    expect(config.baseUrl, 'https://api.dealkr.com/api/v1');
+    expect(config.socketUrl, 'https://api.dealkr.com');
+    expect(config.webBaseUrl, 'https://dealkr.com');
   });
 
   test('derives the socket origin and removes trailing slashes', () {

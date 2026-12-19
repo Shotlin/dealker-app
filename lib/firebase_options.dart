@@ -28,11 +28,11 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBJJqvLI-10Smy4kp3OwPX0Ooi46PFhOR8',
-    appId: '1:802646854363:android:7384771e7f36d1bd665afe',
-    messagingSenderId: '802646854363',
-    projectId: 'dealker',
-    storageBucket: 'dealker.firebasestorage.app',
+    apiKey: 'AIzaSyA95kU2Yc8kEkwNKBNNY2DLqXqz1-Aze3M',
+    appId: '1:558136740376:android:1e8c5f61adbc33643c516d',
+    messagingSenderId: '558136740376',
+    projectId: 'dealkr-app',
+    storageBucket: 'dealkr-app.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(

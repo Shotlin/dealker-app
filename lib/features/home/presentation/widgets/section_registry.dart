@@ -16,6 +16,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:dealker_app/core/constants/api_constants.dart';
 import 'package:dealker_app/core/theme/app_colors.dart';
+import 'package:dealker_app/core/theme/web_tokens.dart';
+import 'package:dealker_app/shared/widgets/web_home_viewport.dart';
+import 'package:dealker_app/shared/widgets/web_deal_module.dart';
+import 'package:dealker_app/shared/widgets/web_quad_cards.dart';
+import 'package:dealker_app/shared/widgets/web_section_header.dart';
+import 'package:dealker_app/shared/widgets/web_product_sections.dart';
+import 'package:dealker_app/shared/widgets/web_manifest_sections.dart';
+import 'package:dealker_app/shared/widgets/web_brands_row.dart';
 import 'package:dealker_app/core/theme/app_text_styles.dart';
 import 'package:dealker_app/core/theme/remote_theme_model.dart';
 import 'package:dealker_app/core/theme/remote_theme_provider.dart';
@@ -103,6 +111,58 @@ final Map<SectionType, SectionBuilder> sectionRegistry =
   SectionType.shopsNearby: _buildShopsNearby,
 };
 
+Widget? buildWebNormalizedSection(
+    SectionManifestEntry entry, RemoteTheme theme, WidgetRef ref) {
+  const normalized = <SectionType>{
+    SectionType.archedProductShowcase,
+    SectionType.ovalSpotlight,
+    SectionType.collectionShowcase,
+    SectionType.priceShop,
+    SectionType.priceSale,
+    SectionType.categoryDeals,
+    SectionType.bannerRail,
+  };
+  if (normalized.contains(entry.type)) {
+    final products = _resolveProducts(ref, entry, fallbackLimit: 12);
+    final banner = entry.archedBannerEnabled
+        ? entry.archedBannerImageUrl
+        : _readString(entry.config['header_image_url']) ??
+            _readString(entry.config['title_image_url']);
+    return WebProductSection(
+        title: entry.title ?? 'Products',
+        products: products,
+        config: entry.config,
+        banner: banner,
+        grid: entry.productLayout.toLowerCase().contains('grid'));
+  }
+  if (entry.type == SectionType.seasonalMosaic) {
+    final tiles = <Map<String, dynamic>>[];
+    final hero = _asConfigMap(entry.config['hero_tile']);
+    if (hero != null) tiles.add(hero);
+    final mini = entry.config['mini_tiles'];
+    if (mini is List)
+      tiles.addAll(
+          mini.whereType<Map>().map((e) => Map<String, dynamic>.from(e)));
+    final images =
+        tiles.where((e) => _readString(e['image_url']) != null).toList();
+    if (images.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(builder: (context, constraints) {
+      final columns = constraints.maxWidth < 900 ? 2 : 4;
+      final width = (constraints.maxWidth - 16 * (columns - 1)) / columns;
+      return Wrap(spacing: 16, runSpacing: 16, children: [
+        for (final tile in images.take(4))
+          SizedBox(
+              width: width,
+              child: WebManifestImage(
+                  url: _readString(tile['image_url'])!,
+                  link: _readString(tile['link_url']),
+                  maxHeight: 232)),
+      ]);
+    });
+  }
+  return null;
+}
+
 Widget _buildShopsNearby(
   SectionManifestEntry entry,
   RemoteTheme theme,
@@ -145,9 +205,13 @@ Widget _buildTopBrands(
   RemoteTheme theme,
   WidgetRef ref,
 ) =>
-    TopBrandsSection(
-      config: <String, dynamic>{...kTopBrandsDefaults, ...entry.config},
-    );
+    Builder(
+        builder: (context) => WebHomeViewport.widthOf(context) != null
+            ? WebBrandsRow(config: entry.config)
+            : TopBrandsSection(config: <String, dynamic>{
+                ...kTopBrandsDefaults,
+                ...entry.config
+              }));
 
 Widget _buildPriceShop(
   SectionManifestEntry entry,
@@ -163,9 +227,15 @@ Widget _buildCategoryHub(
   RemoteTheme theme,
   WidgetRef ref,
 ) =>
-    CategoryHubSection(
-      config: <String, dynamic>{...kCategoryHubDefaults, ...entry.config},
-    );
+    Builder(
+        builder: (context) => WebHomeViewport.widthOf(context) != null
+            ? const WebQuadCards()
+            : CategoryHubSection(
+                config: <String, dynamic>{
+                  ...kCategoryHubDefaults,
+                  ...entry.config
+                },
+              ));
 
 Widget _buildBannerRail(
   SectionManifestEntry entry,
@@ -182,10 +252,16 @@ Widget _buildBrandSpotlight(
   RemoteTheme theme,
   WidgetRef ref,
 ) =>
-    BrandSpotlightSection(
-      config: <String, dynamic>{...kBrandSpotlightDefaults, ...entry.config},
-      products: _resolveProducts(ref, entry, fallbackLimit: 12),
-    );
+    Builder(
+        builder: (context) => WebHomeViewport.widthOf(context) != null
+            ? WebBrandsRow(config: entry.config)
+            : BrandSpotlightSection(
+                config: <String, dynamic>{
+                  ...kBrandSpotlightDefaults,
+                  ...entry.config
+                },
+                products: _resolveProducts(ref, entry, fallbackLimit: 12),
+              ));
 
 Widget _buildCollectionShowcase(
   SectionManifestEntry entry,
@@ -218,30 +294,48 @@ Widget _buildLiveAuction(
     );
 
 Widget _buildDealOfDay(
-  SectionManifestEntry entry,
-  RemoteTheme theme,
-  WidgetRef ref,
-) =>
-    DealOfDaySection(
-      config: <String, dynamic>{
-        ...kDealOfDayDefaults,
-        ...entry.config,
-        // A live deal attached in Deals & Merchandising drives the timer.
-        if (entry.dealEndsAt != null)
-          'ends_at': entry.dealEndsAt!.toUtc().toIso8601String(),
-      },
-      products: _resolveProducts(ref, entry, fallbackLimit: 1),
-    );
+    SectionManifestEntry entry, RemoteTheme theme, WidgetRef ref) {
+  final products = _resolveProducts(ref, entry, fallbackLimit: 12);
+  return Builder(builder: (context) {
+    if (WebHomeViewport.widthOf(context) != null) {
+      final ids = _readStringList(entry.merchBinding?['category_ids']);
+      return WebDealModule(
+          title: entry.title ?? 'Deals of the day',
+          products: products,
+          viewAllRoute:
+              ids.isEmpty ? '/categories' : '/categories/${ids.first}/products',
+          endsAt: entry.dealEndsAt);
+    }
+    return DealOfDaySection(config: <String, dynamic>{
+      ...kDealOfDayDefaults,
+      ...entry.config,
+      if (entry.dealEndsAt != null)
+        'ends_at': entry.dealEndsAt!.toUtc().toIso8601String()
+    }, products: _resolveProducts(ref, entry, fallbackLimit: 1));
+  });
+}
 
 Widget _buildRecentRecommended(
   SectionManifestEntry entry,
   RemoteTheme theme,
   WidgetRef ref,
 ) =>
-    RecentRecommendedSection(
-      config: <String, dynamic>{...kRecentRecommendedDefaults, ...entry.config},
-      products: _resolveProducts(ref, entry, fallbackLimit: 3),
-    );
+    Builder(builder: (context) {
+      final products = _resolveProducts(ref, entry, fallbackLimit: 12);
+      if (WebHomeViewport.widthOf(context) != null) {
+        return WebProductCarousel(
+            title: entry.title ?? 'Recommended for you',
+            products: products,
+            route: '/categories');
+      }
+      return RecentRecommendedSection(
+        config: <String, dynamic>{
+          ...kRecentRecommendedDefaults,
+          ...entry.config
+        },
+        products: _resolveProducts(ref, entry, fallbackLimit: 3),
+      );
+    });
 
 Widget _buildAnimatedBanner(
   SectionManifestEntry entry,
@@ -446,27 +540,36 @@ Widget _buildCategoryProductGrid(
 
   // The Dealkr card is a tall card: the grid is always two columns.
   const columns = 2;
-  return _ManifestProductGridSection(
-    title: entry.title ?? 'Products for you',
-    // Render every product the manifest already resolved (already capped by
-    // entry.productLimit server-side) — don't re-truncate to a fixed row
-    // count here, or picks beyond 2 rows silently disappear.
-    products: products,
-    columns: columns,
-    variant: productCardVariantFromString(entry.productCardStyle),
-    // White full-width "View all" button under the grid (on by default, switchable
-    // and re-wordable from the dashboard). Opens the section's category, else all.
-    showViewAll: _readBool(entry.config['show_view_all_button']) ?? true,
-    viewAllLabel: _readString(entry.config['view_all_label']) ?? 'View All',
-    viewAllRoute: () {
-      final List<String> ids = _readStringList(
-        entry.merchBinding?['category_ids'],
-      );
-      return ids.isNotEmpty
-          ? '/categories/${ids.first}/products'
-          : '/categories';
-    }(),
-  );
+  final ids = _readStringList(entry.merchBinding?['category_ids']);
+  final route =
+      ids.isNotEmpty ? '/categories/${ids.first}/products' : '/categories';
+  return Builder(builder: (context) {
+    if (WebHomeViewport.widthOf(context) != null) {
+      return WebProductGrid(
+          title: entry.title ?? 'Products', products: products, route: route);
+    }
+    return _ManifestProductGridSection(
+      title: entry.title ?? 'Products for you',
+      // Render every product the manifest already resolved (already capped by
+      // entry.productLimit server-side) — don't re-truncate to a fixed row
+      // count here, or picks beyond 2 rows silently disappear.
+      products: products,
+      columns: columns,
+      variant: productCardVariantFromString(entry.productCardStyle),
+      // White full-width "View all" button under the grid (on by default, switchable
+      // and re-wordable from the dashboard). Opens the section's category, else all.
+      showViewAll: _readBool(entry.config['show_view_all_button']) ?? true,
+      viewAllLabel: _readString(entry.config['view_all_label']) ?? 'View All',
+      viewAllRoute: () {
+        final List<String> ids = _readStringList(
+          entry.merchBinding?['category_ids'],
+        );
+        return ids.isNotEmpty
+            ? '/categories/${ids.first}/products'
+            : '/categories';
+      }(),
+    );
+  });
 }
 
 Widget _buildProductCarousel(
@@ -485,38 +588,50 @@ Widget _buildProductCarousel(
   final String? backgroundColorRaw = _readString(
     entry.config['background_color'],
   );
-  return _ManifestHorizontalProductSection(
-    title: entry.title ?? 'Top picks',
-    products: products,
-    variant: productCardVariantFromString(entry.productCardStyle),
-    // Optional artwork behind the whole section (header graphic on top, cards in
-    // the middle, same colour below). All keys are optional — without them the
-    // section looks exactly as before.
-    backgroundImageUrl: backgroundUrl,
-    backgroundColor: backgroundColorRaw == null
-        ? null
-        : _resolveColor(backgroundColorRaw, Colors.transparent),
-    showTitle: _readBool(entry.config['show_title']) ?? true,
-    // White full-width "View all" button under the cards. On by default when the
-    // section has a background image; always switchable from the dashboard.
-    showViewAll: _readBool(entry.config['show_view_all_button']) ??
-        (backgroundUrl != null && backgroundUrl.trim().isNotEmpty),
-    viewAllLabel: _readString(entry.config['view_all_label']) ?? 'View all',
-    viewAllRoute: () {
-      final List<String> ids = _readStringList(
-        entry.merchBinding?['category_ids'],
-      );
-      return ids.isNotEmpty
-          ? '/categories/${ids.first}/products'
-          : '/categories';
-    }(),
-    titleColor: _readString(entry.config['title_color']) == null
-        ? null
-        : _resolveColor(_readString(entry.config['title_color']), Colors.black),
-    topSpace: _readDouble(entry.config['top_space']),
-    bottomSpace: _readDouble(entry.config['bottom_space']),
-    borderRadius: _readDouble(entry.config['border_radius']) ?? 16,
-  );
+  final ids = _readStringList(entry.merchBinding?['category_ids']);
+  final route =
+      ids.isNotEmpty ? '/categories/${ids.first}/products' : '/categories';
+  return Builder(builder: (context) {
+    if (WebHomeViewport.widthOf(context) != null) {
+      return WebProductCarousel(
+          title: entry.title ?? 'Recommended for you',
+          products: products,
+          route: route);
+    }
+    return _ManifestHorizontalProductSection(
+      title: entry.title ?? 'Top picks',
+      products: products,
+      variant: productCardVariantFromString(entry.productCardStyle),
+      // Optional artwork behind the whole section (header graphic on top, cards in
+      // the middle, same colour below). All keys are optional — without them the
+      // section looks exactly as before.
+      backgroundImageUrl: backgroundUrl,
+      backgroundColor: backgroundColorRaw == null
+          ? null
+          : _resolveColor(backgroundColorRaw, Colors.transparent),
+      showTitle: _readBool(entry.config['show_title']) ?? true,
+      // White full-width "View all" button under the cards. On by default when the
+      // section has a background image; always switchable from the dashboard.
+      showViewAll: _readBool(entry.config['show_view_all_button']) ??
+          (backgroundUrl != null && backgroundUrl.trim().isNotEmpty),
+      viewAllLabel: _readString(entry.config['view_all_label']) ?? 'View all',
+      viewAllRoute: () {
+        final List<String> ids = _readStringList(
+          entry.merchBinding?['category_ids'],
+        );
+        return ids.isNotEmpty
+            ? '/categories/${ids.first}/products'
+            : '/categories';
+      }(),
+      titleColor: _readString(entry.config['title_color']) == null
+          ? null
+          : _resolveColor(
+              _readString(entry.config['title_color']), Colors.black),
+      topSpace: _readDouble(entry.config['top_space']),
+      bottomSpace: _readDouble(entry.config['bottom_space']),
+      borderRadius: _readDouble(entry.config['border_radius']) ?? 16,
+    );
+  });
 }
 
 Widget _buildTrendingProducts(
@@ -534,24 +649,36 @@ Widget _buildTrendingProducts(
     return const SizedBox.shrink();
   }
 
-  return _ManifestHorizontalProductSection(
-    title: entry.title ?? 'Trending Near You',
-    products: products,
-    accentColor: const Color(0xFF0D8320),
-    variant: productCardVariantFromString(entry.productCardStyle),
-    // White full-width "View All" button under the shelf (on by default; switch
-    // and wording come from the dashboard). Opens the section's category, else all.
-    showViewAll: _readBool(entry.config['show_view_all_button']) ?? true,
-    viewAllLabel: _readString(entry.config['view_all_label']) ?? 'View All',
-    viewAllRoute: () {
-      final List<String> ids = _readStringList(
-        entry.merchBinding?['category_ids'],
-      );
-      return ids.isNotEmpty
-          ? '/categories/${ids.first}/products'
-          : '/categories';
-    }(),
-  );
+  final ids = _readStringList(entry.merchBinding?['category_ids']);
+  final route =
+      ids.isNotEmpty ? '/categories/${ids.first}/products' : '/categories';
+  return Builder(builder: (context) {
+    if (WebHomeViewport.widthOf(context) != null) {
+      return WebDealModule(
+          title: entry.title ?? 'Products',
+          products: products,
+          viewAllRoute: route,
+          endsAt: entry.dealEndsAt);
+    }
+    return _ManifestHorizontalProductSection(
+      title: entry.title ?? 'Trending Near You',
+      products: products,
+      accentColor: const Color(0xFF0D8320),
+      variant: productCardVariantFromString(entry.productCardStyle),
+      // White full-width "View All" button under the shelf (on by default; switch
+      // and wording come from the dashboard). Opens the section's category, else all.
+      showViewAll: _readBool(entry.config['show_view_all_button']) ?? true,
+      viewAllLabel: _readString(entry.config['view_all_label']) ?? 'View All',
+      viewAllRoute: () {
+        final List<String> ids = _readStringList(
+          entry.merchBinding?['category_ids'],
+        );
+        return ids.isNotEmpty
+            ? '/categories/${ids.first}/products'
+            : '/categories';
+      }(),
+    );
+  });
 }
 
 Widget _buildPromoCarousel(
@@ -610,12 +737,31 @@ Widget _buildCustomBanner(
   RemoteTheme theme,
   WidgetRef ref,
 ) {
-  return CustomBannerSection(
-    imageUrl: entry.imageUrl,
-    linkUrl: _readString(entry.config['link_url']),
-    borderRadius: _readDouble(entry.config['border_radius']) ?? 12,
-    aspectRatio: _parseAspectRatio(entry.config['aspect_ratio']),
-  );
+  return Builder(builder: (context) {
+    if (WebHomeViewport.widthOf(context) != null) {
+      final image = entry.imageUrl;
+      if (image == null || image.trim().isEmpty) return const SizedBox.shrink();
+      final link = _readString(entry.config['link_url']);
+      return GestureDetector(
+          onTap:
+              link == null ? null : () => _handleManifestLinkTap(context, link),
+          child: Container(
+              decoration: BoxDecoration(
+                  border: Border.all(color: WebTokens.border),
+                  borderRadius: BorderRadius.circular(20)),
+              clipBehavior: Clip.antiAlias,
+              child: Image.network(ApiConstants.resolveMediaUrl(image) ?? image,
+                  width: double.infinity,
+                  fit: BoxFit.fitWidth,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink())));
+    }
+    return CustomBannerSection(
+      imageUrl: entry.imageUrl,
+      linkUrl: _readString(entry.config['link_url']),
+      borderRadius: _readDouble(entry.config['border_radius']) ?? 12,
+      aspectRatio: _parseAspectRatio(entry.config['aspect_ratio']),
+    );
+  });
 }
 
 Widget _buildTextHeader(
@@ -623,14 +769,21 @@ Widget _buildTextHeader(
   RemoteTheme theme,
   WidgetRef ref,
 ) {
-  return TextHeaderSection(
-    text: _readString(entry.config['text']) ??
+  return Builder(builder: (context) {
+    final text = _readString(entry.config['text']) ??
         entry.title ??
-        theme.meta.seasonLabel,
-    fontSize: _readDouble(entry.config['font_size']) ?? 18,
-    color: _readString(entry.config['color']) ?? '#000000',
-    alignment: _readString(entry.config['alignment']) ?? 'left',
-  );
+        theme.meta.seasonLabel;
+    if (WebHomeViewport.widthOf(context) != null)
+      return WebSectionHeader(title: text);
+    return TextHeaderSection(
+      text: _readString(entry.config['text']) ??
+          entry.title ??
+          theme.meta.seasonLabel,
+      fontSize: _readDouble(entry.config['font_size']) ?? 18,
+      color: _readString(entry.config['color']) ?? '#000000',
+      alignment: _readString(entry.config['alignment']) ?? 'left',
+    );
+  });
 }
 
 Widget _buildSpacer(
@@ -1249,7 +1402,11 @@ class _ManifestFeeStripState extends State<_ManifestFeeStrip> {
       // artwork is neither letterboxed nor cropped.
       final double k = MediaQuery.sizeOf(context).width / 914;
       return Padding(
-        padding: EdgeInsets.fromLTRB(22 * k, 10.h, 22 * k, 4.h),
+        padding: EdgeInsets.fromLTRB(
+            kIsWeb && MediaQuery.sizeOf(context).width >= 700 ? 0 : 22 * k,
+            10.h,
+            kIsWeb && MediaQuery.sizeOf(context).width >= 700 ? 0 : 22 * k,
+            4.h),
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             final double width = constraints.maxWidth.isFinite
@@ -1532,7 +1689,8 @@ class _ManifestProductGridSection extends StatelessWidget {
           child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
               const double gap = 12;
-              final int count = productGridColumns(constraints.maxWidth, isWeb: kIsWeb);
+              final int count =
+                  productGridColumns(constraints.maxWidth, isWeb: kIsWeb);
               final double itemWidth =
                   (constraints.maxWidth - gap * (count - 1)) / count;
               final DealkerCardSlots slots = DealkerCardSlots.forProducts(
@@ -2148,7 +2306,11 @@ class _FeeStripCard extends StatelessWidget {
         );
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(22 * k, 14 * k, 22 * k, 10 * k),
+      padding: EdgeInsets.fromLTRB(
+          kIsWeb && MediaQuery.sizeOf(context).width >= 700 ? 0 : 22 * k,
+          14 * k,
+          kIsWeb && MediaQuery.sizeOf(context).width >= 700 ? 0 : 22 * k,
+          10 * k),
       child: Container(
         padding: EdgeInsets.fromLTRB(26 * k, 14 * k, 18 * k, 6 * k),
         decoration: BoxDecoration(
@@ -2285,8 +2447,15 @@ class _ManifestPromoCarouselState extends State<_ManifestPromoCarousel> {
     // dashboard's `border_radius` (default 12); the image fills the whole card.
     final double k = MediaQuery.sizeOf(context).width / _designWidth;
     final double radius = widget.borderRadius.clamp(0, 24).toDouble();
+    final bool wideWeb = WebHomeViewport.widthOf(context) != null;
+    if (wideWeb) {
+      return _WebPromoCarousel(
+          items: widget.items,
+          autoScroll: widget.autoScroll,
+          speed: widget.autoScrollSpeedMs);
+    }
     final banner = Padding(
-      padding: EdgeInsets.symmetric(horizontal: 22 * k),
+      padding: EdgeInsets.symmetric(horizontal: wideWeb ? 0 : 22 * k),
       child: AspectRatio(
         aspectRatio: 870 / 382,
         child: ClipRRect(
@@ -2330,14 +2499,185 @@ class _ManifestPromoCarouselState extends State<_ManifestPromoCarousel> {
         ),
       ),
     );
-    if (kIsWeb && MediaQuery.sizeOf(context).width >= 700) {
-      return Center(child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 900),
+    if (wideWeb) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: banner,
-      ));
+      );
     }
     return banner;
   }
+}
+
+class _WebPromoCarousel extends StatefulWidget {
+  const _WebPromoCarousel(
+      {required this.items, required this.autoScroll, required this.speed});
+  final List<_PromoItem> items;
+  final bool autoScroll;
+  final int speed;
+  @override
+  State<_WebPromoCarousel> createState() => _WebPromoCarouselState();
+}
+
+class _WebPromoCarouselState extends State<_WebPromoCarousel> {
+  PageController? controller;
+  Timer? timer;
+  int page = 0;
+  double? fraction;
+
+  @override
+  void initState() {
+    super.initState();
+    startTimer();
+  }
+
+  void startTimer() {
+    if (widget.autoScroll && widget.items.length > 1) {
+      timer = Timer.periodic(
+        Duration(milliseconds: widget.speed.clamp(1500, 10000)),
+        (_) => move(1),
+      );
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _WebPromoCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.items.length != widget.items.length ||
+        oldWidget.autoScroll != widget.autoScroll ||
+        oldWidget.speed != widget.speed) {
+      timer?.cancel();
+      startTimer();
+      page = 0;
+    }
+  }
+
+  void move(int delta) {
+    final current = controller;
+    if (current != null && current.hasClients) {
+      current.animateToPage(current.page!.round() + delta,
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic);
+    }
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final windowWidth = WebHomeViewport.widthOf(context)!;
+    final contentWidth = MediaQuery.sizeOf(context).width;
+    final slideWidth = windowWidth >= 1000
+        ? (contentWidth * .84).clamp(0.0, 1020.0)
+        : contentWidth * .88;
+    final multiple = widget.items.length > 1;
+    final nextFraction = (slideWidth + (multiple ? 16 : 0)) / windowWidth;
+    if (fraction != nextFraction) {
+      controller?.dispose();
+      fraction = nextFraction;
+      controller = PageController(
+        initialPage: multiple ? widget.items.length * 1000 + page : 0,
+        viewportFraction: nextFraction,
+      );
+    }
+    return Column(children: [
+      SizedBox(
+        height: slideWidth / (870 / 382),
+        child: OverflowBox(
+          minWidth: windowWidth,
+          maxWidth: windowWidth,
+          child: _pages(windowWidth, slideWidth, multiple),
+        ),
+      ),
+      if (multiple) _dots(),
+    ]);
+  }
+
+  Widget _pages(double windowWidth, double slideWidth, bool multiple) {
+    return Stack(alignment: Alignment.center, children: [
+      PageView.builder(
+        controller: controller,
+        itemCount: multiple ? null : 1,
+        onPageChanged: (value) =>
+            setState(() => page = value % widget.items.length),
+        itemBuilder: (context, rawIndex) {
+          final index = rawIndex % widget.items.length;
+          final item = widget.items[index];
+          final active = index == page;
+          return Padding(
+            padding: EdgeInsets.symmetric(horizontal: multiple ? 8 : 0),
+            child: Center(
+              child: Transform.scale(
+                scale: active ? 1 : .92,
+                child: Opacity(
+                  opacity: active ? 1 : .85,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(WebTokens.radiusCard),
+                    child: GestureDetector(
+                      onTap: item.linkUrl == null
+                          ? null
+                          : () => handleLinkTap(context, item.linkUrl!),
+                      child: AppImage(
+                        imageUrl: ApiConstants.resolveMediaUrl(item.imageUrl) ??
+                            item.imageUrl,
+                        memCacheWidth: 1200,
+                        memCacheHeight: 540,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      if (multiple) ...[
+        Positioned(
+            left: (windowWidth - slideWidth) / 2 - 22,
+            child: _arrow(Icons.chevron_left, () => move(-1))),
+        Positioned(
+            right: (windowWidth - slideWidth) / 2 - 22,
+            child: _arrow(Icons.chevron_right, () => move(1))),
+      ],
+    ]);
+  }
+
+  Widget _dots() => Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(
+              widget.items.length,
+              (i) => Container(
+                    key: ValueKey('web-hero-dot-$i'),
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.symmetric(horizontal: 5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: i == page ? WebTokens.navy : WebTokens.dotInactive,
+                    ),
+                  )),
+        ),
+      );
+
+  Widget _arrow(IconData icon, VoidCallback onPressed) => Material(
+        color: WebTokens.surface,
+        elevation: 3,
+        shape: const CircleBorder(),
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: IconButton(
+              onPressed: onPressed, icon: Icon(icon, color: WebTokens.navy)),
+        ),
+      );
 }
 
 /// Isolated page indicator for _ManifestPromoCarousel.
@@ -2388,6 +2728,35 @@ class _ManifestBankOffersRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final webWidth = WebHomeViewport.widthOf(context);
+    if (webWidth != null) {
+      return LayoutBuilder(builder: (context, constraints) {
+        final columns = webWidth < 1000 ? 2 : items.length.clamp(1, 4);
+        final width = (constraints.maxWidth - 16 * (columns - 1)) / columns;
+        return Wrap(spacing: 16, runSpacing: 16, children: [
+          for (final item in items.take(4))
+            SizedBox(
+                width: width,
+                child: GestureDetector(
+                    onTap: item.linkUrl == null || item.linkUrl!.trim().isEmpty
+                        ? null
+                        : () => _handleManifestLinkTap(
+                            context, item.linkUrl!.trim()),
+                    child: Container(
+                        decoration: BoxDecoration(
+                            border: Border.all(color: WebTokens.border),
+                            borderRadius: BorderRadius.circular(16)),
+                        clipBehavior: Clip.antiAlias,
+                        child: Image.network(
+                            ApiConstants.resolveMediaUrl(item.imageUrl) ??
+                                item.imageUrl,
+                            width: width,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) =>
+                                const SizedBox.shrink())))),
+        ]);
+      });
+    }
     return Padding(
       padding: EdgeInsets.fromLTRB(0, 6.h, 0, 2.h),
       child: SizedBox(

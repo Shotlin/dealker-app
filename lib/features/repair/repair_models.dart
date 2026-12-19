@@ -1,3 +1,4 @@
+import 'package:dealker_app/features/repair/repair_recheck.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 /// Typed views over the repair API payloads (`/api/v1/repairs`). Every field the
@@ -93,6 +94,7 @@ class OfferLine {
     required this.qty,
     required this.unitPrice,
     this.kind,
+    this.issue,
   });
 
   factory OfferLine.fromJson(Map<String, dynamic> j) => OfferLine(
@@ -100,12 +102,14 @@ class OfferLine {
         qty: _num(j['qty']) ?? 1,
         unitPrice: _num(j['unitPrice']) ?? 0,
         kind: _str(j['kind']),
+        issue: _str(j['problemCategory']),
       );
 
   final String description;
   final double qty;
   final double unitPrice;
   final String? kind;
+  final String? issue; // repair type this line prices (SCREEN, BATTERY …)
 
   double get amount => qty * unitPrice;
 }
@@ -332,6 +336,8 @@ class RepairQuote {
     this.note,
     this.validUntil,
     this.expired = false,
+    this.subtotal = 0,
+    this.taxAmount = 0,
   });
 
   factory RepairQuote.fromJson(Map<String, dynamic> j) => RepairQuote(
@@ -343,10 +349,14 @@ class RepairQuote {
         note: _str(j['note']),
         validUntil: _date(j['validUntil']),
         expired: j['expired'] == true,
+        subtotal: _num(j['subtotal']) ?? 0,
+        taxAmount: _num(j['taxAmount']) ?? 0,
       );
 
   final int version;
   final String status;
+  final double subtotal;
+  final double taxAmount;
   final double total;
   final List<OfferLine> lines;
   final String? note;
@@ -433,7 +443,8 @@ class RepairUpdate {
         if (p['checks'] is List)
           for (final dynamic c in p['checks'] as List)
             if (c is Map)
-              RepairCheck('${c['key']}', '${c['label']}', '${c['result']}'),
+              RepairCheck('${c['key']}', '${c['label']}', '${c['result']}',
+                  group: _str(c['group'])),
       ],
     );
   }
@@ -454,7 +465,10 @@ class RepairUpdate {
 
 /// One line of the shop's device check: "Battery health — LOW".
 class RepairCheck {
-  const RepairCheck(this.key, this.label, this.result);
+  const RepairCheck(this.key, this.label, this.result, {this.group});
+
+  /// Section of the optional full QC this row belongs to (null for the quick check).
+  final String? group;
 
   final String key;
   final String label;
@@ -479,6 +493,7 @@ class RepairMismatch {
 
 class RepairRequest {
   const RepairRequest({
+    this.awaitingVendor = false,
     required this.id,
     required this.code,
     required this.status,
@@ -506,6 +521,7 @@ class RepairRequest {
     this.progressPhotos = const <String>[],
     this.mediaUrls = const <String, String>{},
     this.mismatches = const <RepairMismatch>[],
+    this.recheck,
     this.technician,
     this.technicianPhone,
     this.unreadMessages = 0,
@@ -513,11 +529,26 @@ class RepairRequest {
     this.channel = 'B2C',
     this.businessName,
     this.deviceCount = 1,
+    this.isReturn = false,
+    this.reopenedCount = 0,
   });
+
+  /// The shop's latest quality recheck.
+  final Recheck? recheck;
+  bool get recheckPending =>
+      status == 'QC_PENDING' && (recheck?.pending ?? false);
+
+  /// Above zero = a warranty claim was raised after delivery.
+  final int reopenedCount;
+  bool get isClaim => reopenedCount > 0 && status != 'COMPLETED';
+
+  // Offer accepted, the shop has not confirmed yet: only the waiting page.
+  final bool awaitingVendor;
 
   factory RepairRequest.fromJson(Map<String, dynamic> j) {
     final Map<String, dynamic> r = _map(j['rating']);
     return RepairRequest(
+      awaitingVendor: j['awaitingVendor'] == true,
       id: '${j['id']}',
       code: _str(j['code']) ?? '',
       status: _str(j['status']) ?? '',
@@ -532,6 +563,7 @@ class RepairRequest {
       pickupAddress: _str(j['pickupAddress']),
       pincode: _str(_map(j['location'])['pincode']),
       serviceCenter: _str(j['serviceCenter']),
+      reopenedCount: _int(j['reopenedCount']) ?? 0,
       warrantyUntil: _str(j['warrantyUntil']),
       ratingStars: _int(r['stars']),
       ratingReview: _str(r['review']),
@@ -546,6 +578,7 @@ class RepairRequest {
           if (_str(m['url']) != null) '${m['id']}': _str(m['url'])!,
       },
       mismatches: _mismatches(_maps(j['timeline'])),
+      recheck: Recheck.fromJson(j['recheck']),
       technician: _str(j['technician']),
       technicianPhone: _str(j['technicianPhone']),
       unreadMessages: _int(j['unreadMessages']) ?? 0,
@@ -553,6 +586,7 @@ class RepairRequest {
       channel: _str(j['channel']) ?? 'B2C',
       businessName: _str(_map(j['business'])['name']),
       deviceCount: _int(j['deviceCount']) ?? 1,
+      isReturn: j['isReturn'] == true,
       progressPhotos: <String>[
         for (final Map<String, dynamic> m in _maps(j['media']))
           if (m['stage'] == 'REPAIR_PROGRESS' &&
@@ -611,6 +645,7 @@ class RepairRequest {
       channel: base.channel,
       businessName: base.businessName,
       deviceCount: base.deviceCount,
+      isReturn: base.isReturn,
       technician: base.technician,
     );
   }
@@ -650,6 +685,9 @@ class RepairRequest {
   final String? businessName;
   final int deviceCount;
 
+  /// The phone goes back without being repaired (price declined, or it could not be fixed).
+  final bool isReturn;
+
   bool get isBulk => channel == 'B2B' || deviceCount > 3;
 
   /// Repairs finished out of all repairs asked for (every device × every problem).
@@ -662,6 +700,19 @@ class RepairRequest {
           '${u.itemId}|${u.issue}',
     };
     return (done: done.length, total: total);
+  }
+
+  /// The newest device check of every device, in the order the devices were first checked.
+  List<({String? itemId, List<RepairCheck> checks})> get checksByDevice {
+    final Map<String, List<RepairCheck>> byItem = <String, List<RepairCheck>>{};
+    for (final RepairUpdate u in updates) {
+      if (u.checks.isEmpty) continue;
+      byItem[u.itemId ?? ''] = u.checks; // later updates replace earlier ones
+    }
+    return <({String? itemId, List<RepairCheck> checks})>[
+      for (final MapEntry<String, List<RepairCheck>> e in byItem.entries)
+        (itemId: e.key.isEmpty ? null : e.key, checks: e.value)
+    ];
   }
 
   /// The latest device check the shop recorded (for the first device that has one).
@@ -774,6 +825,9 @@ class RepairTracking {
     this.shopPhone,
     this.technician,
     this.warrantyUntil,
+    this.returned = false,
+    this.returnReason,
+    this.returnCause,
   });
 
   factory RepairTracking.fromJson(Map<String, dynamic> j) {
@@ -790,6 +844,9 @@ class RepairTracking {
       shopPhone: _str(sc['phone']),
       technician: _str(sc['technician']),
       warrantyUntil: _str(j['warrantyUntil']),
+      returned: j['returned'] == true,
+      returnReason: _str(j['returnReason']),
+      returnCause: _str(j['returnCause']),
       steps: _maps(j['steps']).map(TrackStep.fromJson).toList(growable: false),
     );
   }
@@ -806,6 +863,27 @@ class RepairTracking {
   final String? technician;
   final String? warrantyUntil;
   final List<TrackStep> steps;
+
+  /// The phone is going back unrepaired, and the reason the customer / shop gave.
+  final bool returned;
+  final String? returnReason;
+  final String? returnCause; // ESTIMATE_REJECTED | FAILED
+
+  /// Courier the shop booked to bring the phone back (before it leaves), null until booked.
+  Map<String, dynamic>? get delivery {
+    for (final TrackStep s in steps) {
+      if (s.key == 'DELIVERY_CREATED' && s.done && s.meta != null) return s.meta;
+    }
+    return null;
+  }
+
+  /// Pickup the shop booked (partner, booking id, tracking link, rider) — null until "Create pickup".
+  Map<String, dynamic>? get pickup {
+    for (final TrackStep s in steps) {
+      if (s.key == 'PICKUP_CREATED' && s.done && s.meta != null) return s.meta;
+    }
+    return null;
+  }
 
   /// Courier details recorded at "Out for delivery", only when the shop sent them.
   Map<String, dynamic>? get courier {

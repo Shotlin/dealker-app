@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,13 +11,18 @@ import 'package:dealker_app/core/di/providers.dart';
 import 'package:dealker_app/core/utils/app_toast.dart';
 import 'package:dealker_app/core/utils/server_error.dart';
 import 'package:dealker_app/core/theme/app_colors.dart';
+import 'package:dealker_app/features/refund_requests/data/return_chat_repository.dart';
+import 'package:dealker_app/features/refund_requests/presentation/providers/return_providers.dart';
+import 'package:dealker_app/features/support/presentation/widgets/chat_attachments.dart';
 
 const Color _ink = AppColors.brandNavy;
 const Color _blue = Color(0xFF1558E8);
 const Color _bg = Color(0xFFF3F6FF);
 
 class _Msg {
-  const _Msg(this.id, this.mine, this.body, this.at);
+  const _Msg(this.id, this.mine, this.body, this.at,
+      [this.attachments = const <ChatAttachment>[]]);
+  final List<ChatAttachment> attachments;
   final int id;
   final bool mine;
   final String body;
@@ -42,6 +48,20 @@ class _AuctionChatScreenState extends ConsumerState<AuctionChatScreen> {
   String? _error;
   bool _sending = false;
   int _count = 0;
+  late final ChatDrafts _drafts = ChatDrafts(({
+    required String name,
+    required bool isImage,
+    String? path,
+    Uint8List? bytes,
+    int? size,
+  }) =>
+      ref.read(returnChatRepositoryProvider).uploadAttachment(
+            name: name,
+            isImage: isImage,
+            path: path,
+            bytes: bytes,
+            size: size,
+          ));
 
   static const List<String> _quick = <String>[
     'When will you ship it?',
@@ -62,6 +82,7 @@ class _AuctionChatScreenState extends ConsumerState<AuctionChatScreen> {
     _poll?.cancel();
     _text.dispose();
     _scroll.dispose();
+    _drafts.dispose();
     super.dispose();
   }
 
@@ -75,8 +96,15 @@ class _AuctionChatScreenState extends ConsumerState<AuctionChatScreen> {
         if (d is Map && d['messages'] is List)
           for (final dynamic x in d['messages'] as List)
             if (x is Map)
-              _Msg(int.tryParse('${x['id']}') ?? 0, x['mine'] == true,
-                  '${x['body']}', DateTime.tryParse('${x['at']}')?.toLocal()),
+              _Msg(
+                  int.tryParse('${x['id']}') ?? 0,
+                  x['mine'] == true,
+                  '${x['body'] ?? ''}',
+                  DateTime.tryParse('${x['at']}')?.toLocal(),
+                  ((x['attachments'] as List?) ?? const <dynamic>[])
+                      .map(ChatAttachment.fromJson)
+                      .whereType<ChatAttachment>()
+                      .toList()),
       ];
       if (!mounted) return;
       setState(() {
@@ -102,14 +130,23 @@ class _AuctionChatScreenState extends ConsumerState<AuctionChatScreen> {
 
   Future<void> _send([String? preset]) async {
     final String body = (preset ?? _text.text).trim();
-    if (body.isEmpty || _sending) return;
+    final List<ChatAttachment> files =
+        preset == null ? _drafts.snapshot() : const <ChatAttachment>[];
+    if ((body.isEmpty && files.isEmpty) || _sending || _drafts.uploading) {
+      return;
+    }
     setState(() => _sending = true);
     try {
       await ref.read(dioClientProvider).post<dynamic>(
         '/auctions/${widget.auctionId}/chat',
-        data: <String, dynamic>{'body': body},
+        data: <String, dynamic>{
+          'body': body,
+          if (files.isNotEmpty)
+            'attachments': files.map((ChatAttachment a) => a.toJson()).toList(),
+        },
       );
       _text.clear();
+      if (preset == null) _drafts.clear();
       await _load();
     } catch (e) {
       if (mounted) AppToast.show(context, ServerError.from(e).message);
@@ -163,8 +200,8 @@ class _AuctionChatScreenState extends ConsumerState<AuctionChatScreen> {
                     Text(widget.title ?? 'About your auction win',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            color: Colors.white70, fontSize: 12.sp)),
+                        style:
+                            TextStyle(color: Colors.white70, fontSize: 12.sp)),
                   ],
                 ),
               ),
@@ -227,7 +264,8 @@ class _AuctionChatScreenState extends ConsumerState<AuctionChatScreen> {
                               : Alignment.centerLeft,
                           child: Container(
                             constraints: BoxConstraints(
-                                maxWidth: MediaQuery.sizeOf(context).width * 0.76),
+                                maxWidth:
+                                    MediaQuery.sizeOf(context).width * 0.76),
                             margin: EdgeInsets.only(bottom: 8.h),
                             padding: EdgeInsets.symmetric(
                                 horizontal: 13.w, vertical: 9.h),
@@ -240,8 +278,10 @@ class _AuctionChatScreenState extends ConsumerState<AuctionChatScreen> {
                               borderRadius: BorderRadius.only(
                                 topLeft: Radius.circular(16.r),
                                 topRight: Radius.circular(16.r),
-                                bottomLeft: Radius.circular(m[i].mine ? 16.r : 4.r),
-                                bottomRight: Radius.circular(m[i].mine ? 4.r : 16.r),
+                                bottomLeft:
+                                    Radius.circular(m[i].mine ? 16.r : 4.r),
+                                bottomRight:
+                                    Radius.circular(m[i].mine ? 4.r : 16.r),
                               ),
                               boxShadow: const <BoxShadow>[
                                 BoxShadow(
@@ -253,11 +293,15 @@ class _AuctionChatScreenState extends ConsumerState<AuctionChatScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: <Widget>[
-                                Text(m[i].body,
-                                    style: TextStyle(
-                                        color: m[i].mine ? Colors.white : _ink,
-                                        fontSize: 14.5.sp,
-                                        height: 1.3)),
+                                BubbleAttachments(
+                                    items: m[i].attachments, onDark: m[i].mine),
+                                if (m[i].body.isNotEmpty)
+                                  Text(m[i].body,
+                                      style: TextStyle(
+                                          color:
+                                              m[i].mine ? Colors.white : _ink,
+                                          fontSize: 14.5.sp,
+                                          height: 1.3)),
                                 if (m[i].at != null)
                                   Text(_time(m[i].at!),
                                       style: TextStyle(
@@ -294,50 +338,69 @@ class _AuctionChatScreenState extends ConsumerState<AuctionChatScreen> {
                 top: false,
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(12.w, 6.h, 12.w, 8.h),
-                  child: Row(children: <Widget>[
-                    Expanded(
-                      child: TextField(
-                        controller: _text,
-                        minLines: 1,
-                        maxLines: 3,
-                        maxLength: 1000,
-                        textCapitalization: TextCapitalization.sentences,
-                        inputFormatters: <TextInputFormatter>[
-                          LengthLimitingTextInputFormatter(1000)
-                        ],
-                        decoration: InputDecoration(
-                          hintText: 'Type a message',
-                          counterText: '',
-                          filled: true,
-                          fillColor: Colors.white,
-                          contentPadding: EdgeInsets.symmetric(
-                              horizontal: 16.w, vertical: 11.h),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(26.r),
-                              borderSide: BorderSide.none),
-                        ),
+                  child:
+                      Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                    ListenableBuilder(
+                      listenable: _drafts,
+                      builder: (BuildContext _, Widget? __) => DraftChips(
+                        drafts: _drafts.items,
+                        uploading: _drafts.uploading,
+                        onRemove: _drafts.removeAt,
                       ),
                     ),
-                    SizedBox(width: 8.w),
-                    GestureDetector(
-                      onTap: _sending ? null : _send,
-                      child: Container(
-                        width: 48.w,
-                        height: 48.w,
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                              colors: <Color>[Color(0xFF3B82F6), _blue]),
-                          shape: BoxShape.circle,
+                    Row(children: <Widget>[
+                      ListenableBuilder(
+                        listenable: _drafts,
+                        builder: (BuildContext c, Widget? __) => AttachButtons(
+                          enabled: _drafts.canAdd && !_sending,
+                          onPhoto: () => _drafts.pick(c, photo: true),
+                          onFile: () => _drafts.pick(c, photo: false),
                         ),
-                        child: _sending
-                            ? const Padding(
-                                padding: EdgeInsets.all(13),
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2.4, color: Colors.white))
-                            : const Icon(Icons.send_rounded,
-                                color: Colors.white, size: 22),
                       ),
-                    ),
+                      Expanded(
+                        child: TextField(
+                          controller: _text,
+                          minLines: 1,
+                          maxLines: 3,
+                          maxLength: 1000,
+                          textCapitalization: TextCapitalization.sentences,
+                          inputFormatters: <TextInputFormatter>[
+                            LengthLimitingTextInputFormatter(1000)
+                          ],
+                          decoration: InputDecoration(
+                            hintText: 'Type a message',
+                            counterText: '',
+                            filled: true,
+                            fillColor: Colors.white,
+                            contentPadding: EdgeInsets.symmetric(
+                                horizontal: 16.w, vertical: 11.h),
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(26.r),
+                                borderSide: BorderSide.none),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 8.w),
+                      GestureDetector(
+                        onTap: _sending ? null : _send,
+                        child: Container(
+                          width: 48.w,
+                          height: 48.w,
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                                colors: <Color>[Color(0xFF3B82F6), _blue]),
+                            shape: BoxShape.circle,
+                          ),
+                          child: _sending
+                              ? const Padding(
+                                  padding: EdgeInsets.all(13),
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2.4, color: Colors.white))
+                              : const Icon(Icons.send_rounded,
+                                  color: Colors.white, size: 22),
+                        ),
+                      ),
+                    ]),
                   ]),
                 ),
               ),

@@ -8,7 +8,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:in_app_review/in_app_review.dart';
-import 'package:local_auth/local_auth.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:share_plus/share_plus.dart';
@@ -33,7 +32,6 @@ import 'package:dealker_app/features/nav_button/presentation/screens/nav_button_
 import 'package:dealker_app/features/profile/presentation/providers/profile_provider.dart';
 import 'package:dealker_app/features/profile/presentation/widgets/b2b_mode_card.dart';
 import 'package:dealker_app/features/profile/presentation/widgets/birthday_banner.dart';
-import 'package:dealker_app/features/profile/presentation/widgets/delete_account_dialog.dart';
 import 'package:dealker_app/features/profile/presentation/widgets/logout_sheet.dart';
 import 'package:dealker_app/features/profile/presentation/widgets/about_sheet.dart';
 import 'package:dealker_app/features/profile/presentation/widgets/account_widgets.dart';
@@ -56,7 +54,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
-  final LocalAuthentication _localAuth = LocalAuthentication();
   final InAppReview _inAppReview = InAppReview.instance;
 
   String _appVersion = '1.0.0';
@@ -197,7 +194,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       Gap(10.h),
                       BirthdayBanner(
                         birthday: birthday,
-                        onSelectBirthday: _updateBirthday,
+                        onTap: _openEditProfile,
                       ),
                       Gap(10.h),
                       AccountSection(
@@ -211,6 +208,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 : 'Your cart is empty',
                             badge: cartItems,
                             onTap: () => context.push(RouteNames.cart),
+                          ),
+                          AccountRow(
+                            art: CartArt.shopFollow,
+                            title: 'Followed shops',
+                            subtitle: 'Stores you follow, in one place',
+                            onTap: () => context.push(RouteNames.followedShops),
                           ),
                           AccountRow(
                             art: CartArt.gavel,
@@ -326,8 +329,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             art: CartArt.lock,
                             title: 'Privacy',
                             // inAppWebView, not externalApplication: this app is
-                            // a verified App Links handler for dealker.in, so an
-                            // external-mode launch of a dealker.in URL gets
+                            // a verified App Links handler for dealkr.com, so an
+                            // external-mode launch of a dealkr.com URL gets
                             // handed straight back to this same app by the OS
                             // instead of a browser, and go_router has no /privacy
                             // route (it's web-only) — inAppWebView renders the
@@ -388,7 +391,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       LogoutButton(onTap: () => LogoutSheet.show(context)),
                       Gap(4.h),
                       TextButton(
-                        onPressed: _deleteAccount,
+                        onPressed: () =>
+                            context.push(RouteNames.deleteAccount),
                         style: TextButton.styleFrom(
                           minimumSize: Size.fromHeight(44.h),
                         ),
@@ -476,16 +480,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
-  Future<void> _updateBirthday(DateTime date) async {
-    final result = await ref.read(profileProvider.notifier).updateProfile(
-          birthday: date,
-        );
-    if (!mounted || result.isSuccess) {
-      return;
-    }
-    AppToast.show(context, result.failure!.message);
-  }
-
   Future<void> _openEditProfile() async {
     final changed = await context.push<bool>('${RouteNames.profile}/edit');
     if (!mounted || changed != true) {
@@ -493,48 +487,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
     await ref.read(profileProvider.notifier).fetchProfile();
     ref.invalidate(userStatsProvider);
-  }
-
-  Future<void> _deleteAccount() async {
-    final confirmed = await DeleteAccountDialog.show(context);
-    if (!mounted || confirmed != true) {
-      return;
-    }
-
-    final authenticated = await _authenticateForDelete();
-    if (!mounted || !authenticated) {
-      return;
-    }
-
-    final result = await ref.read(profileProvider.notifier).deleteAccount();
-    if (!mounted) {
-      return;
-    }
-
-    if (!result.isSuccess && result.failure != null) {
-      AppToast.show(context, result.failure!.message);
-      return;
-    }
-    context.go(RouteNames.phone);
-  }
-
-  Future<bool> _authenticateForDelete() async {
-    try {
-      final canUseBiometric = await _localAuth.canCheckBiometrics;
-      final deviceSupported = await _localAuth.isDeviceSupported();
-      if (!canUseBiometric || !deviceSupported) {
-        return true;
-      }
-      return await _localAuth.authenticate(
-        localizedReason: 'Confirm your identity to delete account',
-        options: const AuthenticationOptions(
-          biometricOnly: true,
-          stickyAuth: false,
-        ),
-      );
-    } catch (_) {
-      return false;
-    }
   }
 
   void _showAbout() {

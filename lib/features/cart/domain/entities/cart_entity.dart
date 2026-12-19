@@ -14,6 +14,10 @@ abstract class CartEntity with _$CartEntity {
     required int itemCount,
     @Default(0) double tipAmount,
     String? deliveryInstructions,
+
+    /// Server cart version this cart reflects (0 = unknown / older server). The bill and the order
+    /// request carry it so a bill priced for a different cart is never shown or charged.
+    @Default(0) int cartVersion,
   }) = _CartEntity;
 
   factory CartEntity.empty() =>

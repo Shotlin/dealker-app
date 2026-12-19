@@ -1,6 +1,39 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 /// One message in the return conversation.
+/// A photo or file attached to a support message (already uploaded; we only hold its link).
+class ChatAttachment {
+  const ChatAttachment(
+      {required this.url,
+      required this.name,
+      required this.isImage,
+      this.size});
+
+  final String url;
+  final String name;
+  final bool isImage;
+  final int? size;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'url': url,
+        'name': name,
+        'type': isImage ? 'IMAGE' : 'FILE',
+        if (size != null) 'size': size,
+      };
+
+  static ChatAttachment? fromJson(Object? j) {
+    if (j is! Map || j['url'] == null) return null;
+    return ChatAttachment(
+      url: '${j['url']}',
+      name: '${j['name'] ?? 'File'}',
+      isImage: j['type'] == 'IMAGE',
+      size: j['size'] is num ? (j['size'] as num).toInt() : null,
+    );
+  }
+}
+
 class ReturnChatMessage {
   const ReturnChatMessage({
     required this.id,
@@ -8,8 +41,10 @@ class ReturnChatMessage {
     required this.fromCustomer,
     required this.senderName,
     required this.at,
+    this.attachments = const <ChatAttachment>[],
   });
 
+  final List<ChatAttachment> attachments;
   final String id;
   final String body;
   final bool fromCustomer;
@@ -108,11 +143,56 @@ class ReturnChatRepository {
     return _thread((r.data as Map)['data'] as Map);
   }
 
-  Future<void> send(String ticketId, String body) async {
+  Future<void> send(String ticketId, String body,
+      {List<ChatAttachment> attachments = const <ChatAttachment>[]}) async {
     await _dio.post<dynamic>(
       '/support/tickets/$ticketId/messages',
-      data: <String, dynamic>{'body': body},
+      data: <String, dynamic>{
+        'body': body,
+        if (attachments.isNotEmpty)
+          'attachments':
+              attachments.map((ChatAttachment a) => a.toJson()).toList(),
+      },
     );
+  }
+
+  static const int maxAttachmentBytes = 10 * 1024 * 1024;
+  static const int maxPhotoBytes = 5 * 1024 * 1024;
+
+  /// Uploads one picked photo (`/uploads/local`) or file (`/uploads/support-file`) and returns its link.
+  Future<ChatAttachment> uploadAttachment({
+    required String name,
+    required bool isImage,
+    String? path,
+    Uint8List? bytes,
+    int? size,
+  }) async {
+    if ((size ?? 0) > (isImage ? maxPhotoBytes : maxAttachmentBytes)) {
+      throw FormatException(isImage
+          ? 'Photos must be 5 MB or smaller.'
+          : 'Files must be 10 MB or smaller.');
+    }
+    final MultipartFile part = bytes != null
+        ? MultipartFile.fromBytes(bytes, filename: name)
+        : await MultipartFile.fromFile(path!, filename: name);
+    final Response<dynamic> r = await _dio.post<dynamic>(
+      isImage ? '/uploads/local' : '/uploads/support-file',
+      data: FormData.fromMap(<String, dynamic>{'file': part}),
+      options: Options(
+        sendTimeout: const Duration(seconds: 90),
+        receiveTimeout: const Duration(seconds: 90),
+      ),
+    );
+    final Object? d = (r.data as Map)['data'];
+    String? url;
+    if (d is Map) {
+      final Object? urls = d['urls'];
+      url = urls is List && urls.isNotEmpty
+          ? '${urls.first}'
+          : d['url']?.toString();
+    }
+    if (url == null || url.isEmpty) throw StateError('Upload failed');
+    return ChatAttachment(url: url, name: name, isImage: isImage, size: size);
   }
 
   ReturnChatThread _thread(Map<dynamic, dynamic> d) {
@@ -133,6 +213,10 @@ class ReturnChatRepository {
               senderName: m['sender_name'] as String?,
               at: DateTime.tryParse('${m['created_at']}')?.toLocal() ??
                   DateTime.now(),
+              attachments: ((m['attachments'] as List?) ?? const <dynamic>[])
+                  .map(ChatAttachment.fromJson)
+                  .whereType<ChatAttachment>()
+                  .toList(),
             ),
           )
           .toList(),

@@ -337,7 +337,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       },
     );
     if (path != null && path.isNotEmpty) {
-      context.go(path);
+      // Tab roots switch tabs; everything else stacks so Back returns here.
+      const tabRoots = <String>{'/home', '/orders', '/categories', '/profile'};
+      if (tabRoots.contains(path)) {
+        context.go(path);
+      } else {
+        context.push(path);
+      }
     }
   }
 }

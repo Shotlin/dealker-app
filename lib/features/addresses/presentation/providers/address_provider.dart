@@ -147,17 +147,31 @@ class AddressNotifier extends _$AddressNotifier {
     );
   }
 
+  /// The signed-in account's id. The cache is tagged with it so one
+  /// account's saved addresses are never served to another account.
+  String? get _cacheOwnerId => switch (ref.read(authStateProvider)) {
+        AuthAuthenticated(:final user) => user.id,
+        _ => null,
+      };
+
   List<AddressEntity>? _readCachedAddresses() {
     try {
+      final owner = _cacheOwnerId;
       final raw = HiveService.settingsBox.get(StorageKeys.cacheAddresses);
-      if (raw is! String || raw.isEmpty) {
+      if (owner == null || raw is! String || raw.isEmpty) {
         return null;
       }
       final decoded = jsonDecode(raw);
-      if (decoded is! List) {
+      // Only the owner-tagged format is trusted; the old untagged list could
+      // belong to any previous account.
+      if (decoded is! Map || decoded['userId'] != owner) {
         return null;
       }
-      return decoded
+      final items = decoded['items'];
+      if (items is! List) {
+        return null;
+      }
+      return items
           .whereType<Map>()
           .map((item) => _addressFromJson(Map<String, dynamic>.from(item)))
           .toList(growable: false);
@@ -169,9 +183,14 @@ class AddressNotifier extends _$AddressNotifier {
 
   void _writeCache(List<AddressEntity> addresses) {
     try {
-      final encoded = jsonEncode(
-        addresses.map(_addressToJson).toList(growable: false),
-      );
+      final owner = _cacheOwnerId;
+      if (owner == null) {
+        return;
+      }
+      final encoded = jsonEncode(<String, dynamic>{
+        'userId': owner,
+        'items': addresses.map(_addressToJson).toList(growable: false),
+      });
       unawaited(
         HiveService.settingsBox.put(StorageKeys.cacheAddresses, encoded),
       );

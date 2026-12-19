@@ -34,7 +34,7 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
     if (o == null) return _Method.upi;
     if (o.online) return _Method.upi;
     if (o.walletBalance >= (o.amount ?? 0)) return _Method.wallet;
-    return _Method.shop;
+    return o.atShop ? _Method.shop : _Method.wallet;
   }
 
   bool _busy = false;
@@ -209,6 +209,7 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
                     'assets/auction/fee.png',
                     enabled: o.walletBalance >= (o.amount ?? 0),
                     off: 'Balance is too low — add money in Wallet'),
+                if (o.atShop)
                 _tile(
                     o,
                     _Method.shop,

@@ -40,11 +40,26 @@
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
 
+    <!-- Media is selected through the system picker or captured by the system
+         camera app. Neither path needs broad device storage access.
+         The app uses OTP login and has no overlay or phone-state feature. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />
+
     <application
         android:label="Dealkr"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon"
-        android:extractNativeLibs="false">
+        android:extractNativeLibs="false"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        tools:replace="android:allowBackup,android:fullBackupContent">
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${GOOGLE_MAPS_API_KEY}" />
@@ -66,6 +81,11 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_stat_notification" />
+
+        <!-- Pushes naming no channel land in the app's own high-importance channel. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="dealker_notifications" />
 
         <activity
             android:name="com.razorpay.CheckoutActivity"
@@ -98,18 +118,18 @@
                 <action android:name="FLUTTER_NOTIFICATION_CLICK" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- Android App Links: opens shared https://dealker.in links
+            <!-- Android App Links: opens shared https://dealkr.com links
                  directly in the app instead of a browser. autoVerify requires
-                 https://dealker.in/.well-known/assetlinks.json (and the same
-                 file at www.dealker.in) to list this app's signing certificate
+                 https://dealkr.com/.well-known/assetlinks.json (and the same
+                 file at www.dealkr.com) to list this app's signing certificate
                  SHA-256 fingerprint, or the OS falls back to normal browser
                  handling. go_router already has a matching /product/:id route. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="dealker.in" />
-                <data android:scheme="https" android:host="www.dealker.in" />
+                <data android:scheme="https" android:host="dealkr.com" android:pathPrefix="/product" />
+                <data android:scheme="https" android:host="www.dealkr.com" android:pathPrefix="/product" />
             </intent-filter>
         </activity>
 

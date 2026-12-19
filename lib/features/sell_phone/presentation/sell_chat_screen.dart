@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +8,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import 'package:dealker_app/core/utils/app_toast.dart';
+import 'package:dealker_app/features/refund_requests/data/return_chat_repository.dart';
+import 'package:dealker_app/features/refund_requests/presentation/providers/return_providers.dart';
 import 'package:dealker_app/features/sell_phone/data/sell_models.dart';
+import 'package:dealker_app/features/support/presentation/widgets/chat_attachments.dart';
 import 'package:dealker_app/features/sell_phone/data/sell_repository.dart';
 import 'package:dealker_app/features/sell_phone/presentation/sell_providers.dart';
 import 'package:dealker_app/core/theme/repair_tokens.dart';
@@ -37,11 +41,54 @@ class _SellChatScreenState extends ConsumerState<SellChatScreen> {
   bool _emoji = false;
   final FocusNode _focus = FocusNode();
   int _lastCount = 0;
+  late final ChatDrafts _drafts = ChatDrafts(({
+    required String name,
+    required bool isImage,
+    String? path,
+    Uint8List? bytes,
+    int? size,
+  }) =>
+      ref.read(returnChatRepositoryProvider).uploadAttachment(
+            name: name,
+            isImage: isImage,
+            path: path,
+            bytes: bytes,
+            size: size,
+          ));
 
   static const List<String> _emojis = <String>[
-    '😀', '😁', '😂', '🙂', '😊', '😍', '🤝', '🙏', '👍', '👌', '🔥', '🎉',
-    '💰', '💸', '📱', '✅', '❌', '🤔', '😅', '😉', '🙌', '👏', '⏰', '📍',
-    '🚚', '🔋', '📦', '💯', '❤️', '😢', '😎', '🤗',
+    '😀',
+    '😁',
+    '😂',
+    '🙂',
+    '😊',
+    '😍',
+    '🤝',
+    '🙏',
+    '👍',
+    '👌',
+    '🔥',
+    '🎉',
+    '💰',
+    '💸',
+    '📱',
+    '✅',
+    '❌',
+    '🤔',
+    '😅',
+    '😉',
+    '🙌',
+    '👏',
+    '⏰',
+    '📍',
+    '🚚',
+    '🔋',
+    '📦',
+    '💯',
+    '❤️',
+    '😢',
+    '😎',
+    '🤗',
   ];
 
   void _insertEmoji(String e) {
@@ -80,6 +127,7 @@ class _SellChatScreenState extends ConsumerState<SellChatScreen> {
     _text.dispose();
     _focus.dispose();
     _scroll.dispose();
+    _drafts.dispose();
     super.dispose();
   }
 
@@ -116,14 +164,22 @@ class _SellChatScreenState extends ConsumerState<SellChatScreen> {
 
   Future<void> _send([String? preset]) async {
     final String body = (preset ?? _text.text).trim();
-    if (body.isEmpty || _sending) return;
+    final List<ChatAttachment> files =
+        preset == null ? _drafts.snapshot() : const <ChatAttachment>[];
+    if ((body.isEmpty && files.isEmpty) || _sending || _drafts.uploading) {
+      return;
+    }
     setState(() => _sending = true);
     try {
-      final SellThread t = await ref
-          .read(sellRepositoryProvider)
-          .sendMessage(widget.requestId, widget.vendorId, body);
+      final SellThread t = await ref.read(sellRepositoryProvider).sendMessage(
+            widget.requestId,
+            widget.vendorId,
+            body,
+            attachments: files,
+          );
       if (!mounted) return;
       _text.clear();
+      if (preset == null) _drafts.clear();
       setState(() => _thread = t);
       _afterUpdate(t);
       ref.invalidate(sellThreadsProvider(widget.requestId));
@@ -319,17 +375,23 @@ class _SellChatScreenState extends ConsumerState<SellChatScreen> {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                m.body,
-                style: TextStyle(
-                  fontSize: 13.5.sp,
-                  height: 1.35,
-                  color: me ? Colors.white : ReturnColors.ink,
+            if (m.attachments.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: BubbleAttachments(items: m.attachments, onDark: me),
+              ),
+            if (m.body.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  m.body,
+                  style: TextStyle(
+                    fontSize: 13.5.sp,
+                    height: 1.35,
+                    color: me ? Colors.white : ReturnColors.ink,
+                  ),
                 ),
               ),
-            ),
             if (m.at != null)
               Padding(
                 padding: EdgeInsets.only(top: 3.h),
@@ -384,8 +446,24 @@ class _SellChatScreenState extends ConsumerState<SellChatScreen> {
               ),
             ),
           if (t.messages.isEmpty) SizedBox(height: 8.h),
+          ListenableBuilder(
+            listenable: _drafts,
+            builder: (BuildContext _, Widget? __) => DraftChips(
+              drafts: _drafts.items,
+              uploading: _drafts.uploading,
+              onRemove: _drafts.removeAt,
+            ),
+          ),
           Row(
             children: <Widget>[
+              ListenableBuilder(
+                listenable: _drafts,
+                builder: (BuildContext c, Widget? __) => AttachButtons(
+                  enabled: _drafts.canAdd && !_sending,
+                  onPhoto: () => _drafts.pick(c, photo: true),
+                  onFile: () => _drafts.pick(c, photo: false),
+                ),
+              ),
               IconButton(
                 tooltip: 'Emoji',
                 onPressed: () {
@@ -393,7 +471,9 @@ class _SellChatScreenState extends ConsumerState<SellChatScreen> {
                   setState(() => _emoji = !_emoji);
                 },
                 icon: Icon(
-                  _emoji ? Icons.keyboard_rounded : Icons.emoji_emotions_outlined,
+                  _emoji
+                      ? Icons.keyboard_rounded
+                      : Icons.emoji_emotions_outlined,
                   color: ReturnColors.indigo,
                   size: 26.sp,
                 ),

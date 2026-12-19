@@ -17,7 +17,7 @@ Siblings in the workspace (`..`): `dealker-backend/` (Fastify + Postgres API, :4
 - **Visual verification is mandatory** for every UI change: run the app in the iOS Simulator, screenshot, then *view the reference image and the screenshot together* and list the differences (spacing, radius, colour, font weight, icon, copy). Fix, repeat. Do not claim "matches" without having looked at both in this session. If you can't run the simulator, say so — don't pretend.
 - **Real data only.** No hard-coded products, prices, banners, ETA or fee text. If the API can't supply something the design shows, stop and record it as a gap in `PROGRESS.md` ("Backend gaps") and tell the user; don't fake it. Loading/empty/error states are required for every API-backed block.
 - **Don't re-architect.** Keep feature-folder clean architecture (`data/domain/presentation`), Riverpod, go_router, Dio. Extend, don't rewrite.
-- **Branding:** the product name shown to users is **Dealkr** (spelling changed 2026-11-11; user rule). Technical ids stay `com.dealker.app`, Dart package `dealker_app`, and the domains `*.dealker.agnixstudio.in`. Never write "Dealker" in user-visible text or generated images. Never reintroduce "Bakaloo". `grep -rIil bakaloo lib android ios assets pubspec.yaml` must stay empty (only these docs may mention the old name).
+- **Branding:** the product name shown to users is **Dealkr** (spelling changed 2026-11-11; user rule). Technical ids stay `com.dealker.app`, Dart package `dealker_app`, and (for dev/testing only) the legacy host `api.dealker.agnixstudio.in`; production hosts are in `../CANONICAL_IDENTITY.md`. Never write "Dealker" in user-visible text or generated images. Never reintroduce "Bakaloo". `grep -rIil bakaloo lib android ios assets pubspec.yaml` must stay empty (only these docs may mention the old name).
 - **Don't touch the user's running Docker stack** (api :4500, dashboard :4501, postgres :5434, redis :6380): no rebuild/restart/drop. Use the scratch-DB recipe in the user's memory (`dealker-test-setup`) if a throwaway backend is needed.
 - Don't edit `../_reference/`. Backend/dashboard changes are allowed only when the app genuinely needs them — keep them minimal, additive, tested, and logged in `PROGRESS.md` (and the root `../PROGRESS.md` if it's a backend feature).
 - Secrets: never commit/print real keys. `.env` is git-ignored; `.env.example` is the template.
@@ -53,3 +53,12 @@ Keep entries short and factual; "verified" means you ran it and looked.
 - New screens: route in `lib/routing/`, feature under `lib/features/<name>/`, reusable widgets in `lib/shared/widgets/`.
 - Design tokens live in `lib/core/theme/` — no magic hex values in widgets.
 - Tests: widget/unit tests for data→UI mapping and providers; don't mock the network for the "does it work" check — hit the real API.
+
+## Canonical identity — HARD RULE (added 2026-12-01 after a Play Console rejection)
+- The single source of truth for domains, emails, phone numbers, package ids and the signing fingerprint is `../CANONICAL_IDENTITY.md`. **`dealker.in` does not exist** (no DNS); the public website is `https://dealkr.com`, the production API is `https://api.dealkr.com`, support is `support@dealkr.com` / `+91 70117 49005`. (Older notes in this repo that say `dealker.in` are WRONG.)
+- Never write a domain, email, phone or legal detail from memory, a plan, or another doc. Read `CANONICAL_IDENTITY.md`, and VERIFY anything public with `dig +short <host>` and `curl -I` before it goes into code, a store form, a policy page or a build.
+- Never hand the owner an APK/AAB, website change or store text until `../scripts/check-identity.sh [app-release.apk]` passes (source scan + live URL + binary checks). If it fails, fix it or say exactly why it cannot pass.
+- Placeholders like `[TO BE PROVIDED BY OWNER]` must never reach a published page or build; ask the owner for the real value instead of leaving or inventing one.
+- Every change to a store field (privacy URL, delete-account URL, contact email/phone/website) must be mirrored in `CANONICAL_IDENTITY.md` and re-checked in Play Console.
+
+- **DOMAIN RULE (owner, 2026-12-05):** only `.com` is owned. Use `https://dealkr.com`, `https://api.dealkr.com`, `support@dealkr.com`. Never write `dealkr.in` or `dealker.in` in code, config, store text or a build.
