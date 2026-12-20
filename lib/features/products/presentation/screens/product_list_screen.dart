@@ -231,6 +231,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                       shown: shown.length,
                       loaded: viewState.items.length,
                       hasMore: viewState.hasMore,
+                      total: viewState.total,
                       filtered: !_selection.filters.isDefault,
                     ),
                     style: AppTextStyles.bodySmall

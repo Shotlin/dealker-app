@@ -49,6 +49,7 @@ class ProductListViewState {
     this.isStale = false,
     this.paginationMessage,
     this.newItemCount = 0,
+    this.total = 0,
   });
 
   final List<ProductEntity> items;
@@ -59,6 +60,8 @@ class ProductListViewState {
   final String? paginationMessage;
   // How many items were appended in the last loadMore — used for stagger animation.
   final int newItemCount;
+  // What the server says the whole list holds (0 when it did not say).
+  final int total;
 
   ProductListViewState copyWith({
     List<ProductEntity>? items,
@@ -80,6 +83,7 @@ class ProductListViewState {
           ? null
           : paginationMessage ?? this.paginationMessage,
       newItemCount: newItemCount ?? 0,
+      total: total,
     );
   }
 }
@@ -234,6 +238,7 @@ class ProductListNotifier extends _$ProductListNotifier {
         isLoadingMore: false,
         isStale: pageResult.isStale,
         newItemCount: reset ? 0 : newCount,
+        total: pageResult.pagination.total,
       );
     });
   }

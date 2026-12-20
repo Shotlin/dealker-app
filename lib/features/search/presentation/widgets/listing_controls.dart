@@ -85,10 +85,12 @@ String listingCountLabel({
   required int loaded,
   required bool hasMore,
   required bool filtered,
+  int total = 0,
 }) {
   String products(int n) => n == 1 ? '1 product' : '$n products';
   if (filtered) return '$shown of ${products(loaded)}';
-  return hasMore ? '$loaded+ products' : products(loaded);
+  if (!hasMore) return products(loaded);
+  return total > loaded ? products(total) : '$loaded+ products';
 }
 
 /// Sort / Filter pills and the applied-filter chips of a product listing.

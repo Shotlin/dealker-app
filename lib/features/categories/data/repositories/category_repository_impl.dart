@@ -72,7 +72,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
     final cacheKey = _localDataSource.productsCacheKey(categoryId);
 
     if (page == 1) {
-      final cached = _cachedProducts(cacheKey);
+      final cached = _cachedProducts(categoryId);
       final isFresh = _localDataSource.isFresh(
         cacheKey,
         const Duration(minutes: 10),
@@ -182,10 +182,8 @@ class CategoryRepositoryImpl implements CategoryRepository {
     } catch (_) {}
   }
 
-  ProductListResult? _cachedProducts(String cacheKey) {
-    final cached = _localDataSource.getCategoryProducts(
-      cacheKey.replaceFirst('category_products_', ''),
-    );
+  ProductListResult? _cachedProducts(String categoryId) {
+    final cached = _localDataSource.getCategoryProducts(categoryId);
     if (cached == null) {
       return null;
     }

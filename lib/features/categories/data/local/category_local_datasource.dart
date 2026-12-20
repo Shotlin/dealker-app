@@ -48,5 +48,7 @@ class CategoryLocalDataSource {
 
   String productsCacheKey(String categoryId) => _productsKey(categoryId);
 
-  String _productsKey(String categoryId) => 'category_products_$categoryId';
+  // v2: cached rows carry `condition`, which the filters need.
+  String _productsKey(String categoryId) =>
+      'category_products_v2_$categoryId';
 }
