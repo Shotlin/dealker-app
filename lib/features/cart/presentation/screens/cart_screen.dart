@@ -27,6 +27,7 @@ import 'package:dealker_app/features/cart/domain/entities/savings_breakdown_enti
 import 'package:dealker_app/features/cart/presentation/providers/cart_enhancement_providers.dart';
 import 'package:dealker_app/features/cart/presentation/providers/cart_points_provider.dart';
 import 'package:dealker_app/features/cart/presentation/providers/cart_provider.dart';
+import 'package:dealker_app/features/cart/presentation/widgets/auction_wins_banner.dart';
 import 'package:dealker_app/features/cart/presentation/widgets/cart_bar_and_states.dart';
 import 'package:dealker_app/features/cart/presentation/widgets/web_cart_columns.dart';
 import 'package:dealker_app/features/cart/presentation/widgets/web_purchase_bar.dart';
@@ -190,6 +191,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     blocking),
           );
 
+    final Widget bodyWithWins = signedIn
+        ? Column(children: <Widget>[
+            const AuctionWinsBanner(),
+            Expanded(child: body),
+          ])
+        : body;
+
     final bool showBar = signedIn && !cart.isEmpty && cartAsync.hasValue;
     final PaymentMethod placingMethod = _processing
         ? _processingMethod
@@ -198,7 +206,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       backgroundColor: Colors.white,
       appBar: _appBar(signedIn ? cart.itemCount : 0,
           showHeart: signedIn && !cart.isEmpty),
-      body: body,
+      body: bodyWithWins,
       bottomNavigationBar: showBar
           ? WebPurchaseBar(
               child: _bar(

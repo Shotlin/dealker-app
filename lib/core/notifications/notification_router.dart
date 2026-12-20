@@ -62,6 +62,13 @@ class NotificationRouter {
     final productId = _readString(data, const ['productId', 'product_id']);
     final categoryId = _readString(data, const ['categoryId', 'category_id']);
 
+    // Partial-payment balance reminder → that order's detail page.
+    final kindKey = _readString(data, const ['kind']).toUpperCase();
+    if (kindKey == 'ORDER_BALANCE_REMINDER' ||
+        type == 'ORDER_BALANCE_REMINDER') {
+      return orderId.isEmpty ? RouteNames.orders : '/orders/$orderId';
+    }
+
     // 2. Type-based routing
     switch (type) {
       case 'ORDER_STATUS':

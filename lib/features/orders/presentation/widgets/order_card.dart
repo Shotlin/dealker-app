@@ -8,6 +8,7 @@ import 'package:dealker_app/features/orders/domain/entities/order_entity.dart';
 import 'package:dealker_app/features/orders/presentation/providers/my_orders_provider.dart';
 import 'package:dealker_app/features/orders/presentation/widgets/order_mini_tracker.dart';
 import 'package:dealker_app/features/orders/presentation/widgets/order_ui.dart';
+import 'package:dealker_app/features/orders/presentation/widgets/pay_balance_button.dart';
 import 'package:dealker_app/features/refund_requests/domain/entities/refund_request_status_entity.dart';
 
 /// One order on My Orders (design `09-my-orders-list.webp`).
@@ -156,6 +157,7 @@ class OrderCard extends StatelessWidget {
                         dm(13.5.sp, color: AU.greenText, w: FontWeight.w700),
                   ),
                 ),
+                PayBalanceButton(order: order, compact: true),
               ],
               SizedBox(height: 12.h),
               const Divider(height: 1, color: OV.divider),

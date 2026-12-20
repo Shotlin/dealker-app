@@ -365,3 +365,11 @@ final NotifierProvider<AuctionBrowse, BrowseState> auctionBrowseProvider =
 final FutureProvider<List<AuctionView>> auctionWatchingProvider =
     FutureProvider.autoDispose<List<AuctionView>>(
         (Ref ref) => ref.watch(auctionRepositoryProvider).watching());
+
+/// Auctions this customer won and still has to pay for (server data from "my auctions"; nothing invented).
+final FutureProvider<List<AuctionView>> auctionWinsToPayProvider =
+    FutureProvider.autoDispose<List<AuctionView>>((Ref ref) async {
+  final List<AuctionView> all =
+      await ref.watch(auctionRepositoryProvider).myBids();
+  return all.where((AuctionView a) => a.awaitingMyPayment).toList();
+});

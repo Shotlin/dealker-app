@@ -14,6 +14,7 @@ import 'package:dealker_app/core/utils/app_toast.dart';
 import 'package:dealker_app/core/utils/server_error.dart';
 import 'package:dealker_app/core/utils/extensions/double_extensions.dart';
 import 'package:dealker_app/features/auth/presentation/providers/auth_gate_controller.dart';
+import 'package:dealker_app/features/auctions/presentation/widgets/pay_countdown.dart';
 import 'package:dealker_app/features/auctions/presentation/widgets/auction_checkout_sheet.dart';
 import 'package:dealker_app/features/auctions/presentation/widgets/auction_media_gallery.dart';
 import 'package:dealker_app/features/home/presentation/widgets/dealer_blocks.dart';
@@ -602,6 +603,7 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
                   bids: bids,
                   status: status,
                   my: my,
+                  clockOffset: data.clockOffset,
                 ),
               // chat opens only once the lot is paid for
               if (winner && status == 'SOLD')
@@ -848,6 +850,7 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
     required int bids,
     required String status,
     required Map<String, dynamic> my,
+    Duration clockOffset = Duration.zero,
   }) {
     final bool outbid = !winner && !leading && my['my_max'] != null && isLive;
     final Color c = winner || leading
@@ -904,6 +907,24 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
                 Text(sub,
                     style: TextStyle(
                         color: Colors.black87, fontSize: 12.5.sp, height: 1.3)),
+                if (winner &&
+                    status == 'AWAITING_PAYMENT' &&
+                    DateTime.tryParse('${my['payment_deadline']}') != null)
+                  Padding(
+                    padding: EdgeInsets.only(top: 6.h),
+                    child: PayCountdown(
+                      deadline:
+                          DateTime.parse('${my['payment_deadline']}').toLocal(),
+                      serverOffset: clockOffset,
+                      onExpired: _refresh,
+                      builder: (BuildContext context, PayLeft pl) => Text(
+                          pl.payWithin,
+                          style: TextStyle(
+                              color: pl.urgent ? _live : _ink,
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w800)),
+                    ),
+                  ),
               ],
             ),
           ),

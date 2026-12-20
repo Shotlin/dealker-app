@@ -73,6 +73,13 @@ class AuctionView {
   bool get registered => my['registered'] == true;
   bool get isLeading => my['is_leading'] == true;
   num? get myMax => _n(my['my_max']);
+  bool get isWinner => my['is_winner'] == true;
+
+  /// You won and the money is still due (server sends the deadline only then).
+  bool get awaitingMyPayment => isWinner && status == 'AWAITING_PAYMENT';
+  DateTime? get paymentDeadline =>
+      DateTime.tryParse('${my['payment_deadline']}')?.toLocal();
+  num? get amountDue => _n(my['amount_due']);
   String? get winnerAlias => _s(raw['winner_alias']);
   num? get finalPrice => _n(raw['final_price']);
 

@@ -26,6 +26,7 @@ import 'package:dealker_app/features/orders/presentation/providers/order_detail_
 import 'package:dealker_app/features/orders/presentation/providers/order_list_provider.dart';
 import 'package:dealker_app/features/orders/presentation/widgets/b2b_credit_info.dart';
 import 'package:dealker_app/features/orders/presentation/widgets/order_ui.dart';
+import 'package:dealker_app/features/orders/presentation/widgets/pay_balance_button.dart';
 import 'package:dealker_app/features/refund_requests/data/return_policy_repository.dart';
 import 'package:dealker_app/features/refund_requests/domain/entities/refund_request_status_entity.dart';
 import 'package:dealker_app/features/refund_requests/presentation/providers/refund_request_provider.dart';
@@ -2161,6 +2162,7 @@ class _PaymentCard extends StatelessWidget {
               Text(order.amountDue.toInrCurrency,
                   style: dm(16.sp, color: OV.amber, w: FontWeight.w700)),
             ),
+            PayBalanceButton(order: order),
           ],
           Padding(
             padding: EdgeInsets.symmetric(vertical: 13.h),

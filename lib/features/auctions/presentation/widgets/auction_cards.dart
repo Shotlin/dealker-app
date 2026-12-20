@@ -7,6 +7,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:dealker_app/core/constants/api_constants.dart';
 import 'package:dealker_app/features/auctions/data/auction_view.dart';
 import 'package:dealker_app/features/auctions/presentation/widgets/auction_ui.dart';
+import 'package:dealker_app/features/auctions/presentation/widgets/pay_countdown.dart';
 
 /// What a card's button does. The screen supplies these so cards stay dumb.
 class AuctionActions {
@@ -431,6 +432,7 @@ class AuctionCard extends StatelessWidget {
         if (price != null) Text(inr(price), style: jakarta(21.sp)),
         if (price != null && a.winnerAlias != null)
           Text('Won by ${a.winnerAlias}', style: dm(12.sp)),
+        if (a.awaitingMyPayment) PayDueLine(a),
         if (price == null) Text('Ended with no winner', style: dm(12.sp)),
       ];
     }
@@ -696,6 +698,7 @@ class AuctionRowCard extends StatelessWidget {
         if (price != null) Text(inr(price), style: jakarta(21.sp)),
         if (price != null && a.winnerAlias != null)
           Text('Won by ${a.winnerAlias}', style: dm(12.5.sp)),
+        if (a.awaitingMyPayment) PayDueLine(a),
       ];
     }
     return <Widget>[
