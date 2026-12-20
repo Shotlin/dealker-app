@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:dealker_app/core/config/app_config.dart';
 import 'package:dealker_app/shared/widgets/app_bottom_nav.dart' show StandaloneCartBar;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -135,6 +137,25 @@ class _ShopProfileScreenState extends ConsumerState<ShopProfileScreen> {
                         ),
                         child: const Icon(Icons.arrow_back_ios_new_rounded,
                             size: 16, color: kShopInk),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 14,
+                    top: top + 8,
+                    child: GestureDetector(
+                      onTap: () {
+                        Share.share('${shopTitle(s)} on Dealkr\n${AppConfig.defaultWebBaseUrl}/shop/${s.id}');
+                      },
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.94),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.ios_share_rounded,
+                            size: 18, color: kShopInk),
                       ),
                     ),
                   ),
@@ -823,7 +844,7 @@ class _About extends StatelessWidget {
           if (s.vendorName.isNotEmpty)
             row(Icons.storefront_rounded, 'Seller', s.vendorName),
           if (p.address.isNotEmpty)
-            row(Icons.location_on_rounded, 'Address', p.address),
+            row(Icons.location_on_rounded, 'Location', p.address),
           if (p.memberSince != null)
             row(Icons.calendar_month_rounded, 'On Dealkr since',
                 '${p.memberSince}'),

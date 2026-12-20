@@ -104,9 +104,6 @@ class ShopProfile {
 
   factory ShopProfile.fromJson(Map<String, dynamic> j) {
     final String line = <String>[
-      '${j['address_line1'] ?? ''}',
-      '${j['address_line2'] ?? ''}',
-      '${j['city'] ?? ''}',
       '${j['state'] ?? ''}',
       '${j['pincode'] ?? ''}',
     ]
