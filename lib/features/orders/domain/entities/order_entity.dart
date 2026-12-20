@@ -39,6 +39,8 @@ abstract class OrderEntity with _$OrderEntity {
     // above folds several of them together.
     @Default('') String rawStatus,
     String? cancelledReason,
+    // Set when this order was made by winning an auction — it is paid again from the auction, never re-ordered.
+    String? auctionId,
     // When the server moved the order into each status (raw status word →
     // first time), from the status history.
     @Default(<String, DateTime>{}) Map<String, DateTime> statusTimes,
@@ -70,6 +72,8 @@ abstract class OrderEntity with _$OrderEntity {
     @Default(0) double exchangeDiscount,
     @Default(<OrderExchange>[]) List<OrderExchange> exchanges,
   }) = _OrderEntity;
+
+  bool get isAuctionOrder => auctionId != null && auctionId!.isNotEmpty;
 
   bool get isB2BCredit => b2bApprovalStatus != null;
 

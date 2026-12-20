@@ -25,6 +25,12 @@ class PriceChangedFailure extends ServerFailure {
   final int? cartVersion;
 }
 
+/// POST /orders/:id/reorder refused with 409 AUCTION_ORDER_NO_REORDER: an auction order can only be paid again from
+/// the auction itself (never re-added to the cart at the shop price).
+class AuctionOrderNoReorderFailure extends ServerFailure {
+  const AuctionOrderNoReorderFailure({required super.message});
+}
+
 class AuthFailure extends Failure {
   const AuthFailure({required super.message});
 }

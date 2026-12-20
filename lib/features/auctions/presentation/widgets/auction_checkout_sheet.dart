@@ -22,6 +22,8 @@ Future<bool> showAuctionCheckoutSheet(
   WidgetRef ref, {
   required String auctionId,
   required double amountDue,
+  double? partialAdvance,
+  double? partialBalance,
 }) async {
   final bool? done = await showModalBottomSheet<bool>(
     context: context,
@@ -31,16 +33,26 @@ Future<bool> showAuctionCheckoutSheet(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
     ),
     builder: (BuildContext c) =>
-        _CheckoutSheet(auctionId: auctionId, amountDue: amountDue),
+        _CheckoutSheet(
+            auctionId: auctionId,
+            amountDue: amountDue,
+            partialAdvance: partialAdvance,
+            partialBalance: partialBalance),
   );
   return done ?? false;
 }
 
 class _CheckoutSheet extends ConsumerStatefulWidget {
-  const _CheckoutSheet({required this.auctionId, required this.amountDue});
+  const _CheckoutSheet(
+      {required this.auctionId,
+      required this.amountDue,
+      this.partialAdvance,
+      this.partialBalance});
 
   final String auctionId;
   final double amountDue;
+  final double? partialAdvance;
+  final double? partialBalance;
 
   @override
   ConsumerState<_CheckoutSheet> createState() => _CheckoutSheetState();
@@ -58,6 +70,16 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
   /// The amount the SERVER says is due (re-read when the sheet opens). The value passed in from the previous
   /// screen is only a placeholder until then, never the number the winner is asked to pay.
   late double _amountDue = widget.amountDue;
+
+  /// "Partial payment": the advance payable now and the balance on delivery (null = this auction is pay-in-full only).
+  late double? _advance = widget.partialAdvance;
+  late double? _balance = widget.partialBalance;
+  bool _partial = false;
+
+  bool get _hasPartial => (_advance ?? 0) > 0;
+
+  /// What leaves the buyer's account right now.
+  double get _payNow => (_partial && _hasPartial) ? _advance! : _amountDue;
 
   @override
   void initState() {
@@ -91,6 +113,12 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
             : null;
         final dynamic due = my is Map ? my['amount_due'] : null;
         if (due is num) _amountDue = due.toDouble();
+        final dynamic adv = my is Map ? my['partial_advance'] : null;
+        final dynamic bal = my is Map ? my['partial_balance'] : null;
+        if (my is Map) {
+          _advance = adv is num ? adv.toDouble() : null;
+          _balance = bal is num ? bal.toDouble() : null;
+        }
       } catch (_) {
         // keep the value passed in; the server still refuses a different amount at pay time
       }
@@ -103,7 +131,7 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
                 (Map<String, dynamic> r) => r['isDefault'] == true,
                 orElse: () => list.first)['id'] as String);
         _wallet = bal;
-        _method = bal >= _amountDue ? 'WALLET' : 'ONLINE';
+        _method = bal >= _payNow ? 'WALLET' : 'ONLINE';
         _loading = false;
       });
     } catch (_) {
@@ -130,13 +158,19 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
           'paymentMethod': _method,
           // The amount shown on this sheet — the server refuses (409) if it is no longer what is due.
           'expectedAmount': double.parse(_amountDue.toStringAsFixed(2)),
+          if (_partial && _hasPartial) ...<String, dynamic>{
+            'partial': true,
+            'expectedAdvance': double.parse(_advance!.toStringAsFixed(2)),
+          },
         },
       );
       final dynamic d = r.data is Map ? (r.data as Map)['data'] : null;
       if (d is! Map) throw StateError('bad response');
       if (_method == 'ONLINE' && d['payment_required'] == true) {
-        final double total =
-            ((d['amount_due'] as num?) ?? _amountDue).toDouble();
+        final bool part = _partial && _hasPartial;
+        final double total = part
+            ? ((d['advance_paid_now'] as num?) ?? _advance!).toDouble()
+            : ((d['amount_due'] as num?) ?? _amountDue).toDouble();
         final PaymentActionResult res =
             await ref.read(paymentProvider.notifier).startRazorpayFlow(
                   PlacedOrderEntity(
@@ -151,6 +185,7 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
                     paymentMethod: 'ONLINE',
                     paymentStatus: 'PENDING',
                     createdAt: DateTime.now(),
+                    auctionId: widget.auctionId,
                   ),
                 );
         if (!res.isSuccess) {
@@ -175,6 +210,8 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
           final dynamic due = (body['data'] as Map)['amount_due'];
           if (due is num) {
             _amountDue = due.toDouble();
+            final dynamic adv = (body['data'] as Map)['partial_advance'];
+            if (adv is num) _advance = adv.toDouble();
             changed =
                 'The amount to pay changed to ${_amountDue.toInrCurrency}. Nothing was charged — review it and tap Pay again.';
           }
@@ -188,7 +225,7 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bool walletOk = _wallet >= _amountDue;
+    final bool walletOk = _wallet >= _payNow;
     return Padding(
       padding: EdgeInsets.fromLTRB(
           20.w, 20.h, 20.w, 20.h + MediaQuery.viewInsetsOf(context).bottom),
@@ -211,10 +248,49 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
                 ),
                 SizedBox(height: 4.h),
                 Text(
-                  'Amount to pay: ${_amountDue.toInrCurrency}',
+                  _partial && _hasPartial
+                      ? 'Pay now: ${_payNow.toInrCurrency} · ${(_balance ?? (_amountDue - _payNow)).toInrCurrency} on delivery'
+                      : 'Amount to pay: ${_amountDue.toInrCurrency}',
                   style:
                       TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
                 ),
+                if (_hasPartial) ...<Widget>[
+                  SizedBox(height: 10.h),
+                  RadioListTile<bool>(
+                    key: const Key('auction-pay-full'),
+                    activeColor: _accent,
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    value: false,
+                    groupValue: _partial,
+                    onChanged: (bool? v) => setState(() {
+                      _partial = false;
+                      _error = null;
+                    }),
+                    title: Text(
+                      'Pay in full ${_amountDue.toInrCurrency}',
+                      style: TextStyle(
+                          fontSize: 13.sp, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  RadioListTile<bool>(
+                    key: const Key('auction-pay-partial'),
+                    activeColor: _accent,
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    value: true,
+                    groupValue: _partial,
+                    onChanged: (bool? v) => setState(() {
+                      _partial = true;
+                      _error = null;
+                    }),
+                    title: Text(
+                      'Pay partial ${_advance!.toInrCurrency} now · ${(_balance ?? (_amountDue - _advance!)).toInrCurrency} on delivery',
+                      style: TextStyle(
+                          fontSize: 13.sp, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
                 SizedBox(height: 14.h),
                 Text(
                   'Deliver to',
@@ -326,7 +402,9 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
                               strokeWidth: 2.4, color: Colors.white),
                         )
                       : Text(
-                          'Pay ${_amountDue.toInrCurrency}',
+                          _partial && _hasPartial
+                              ? 'Pay partial ${_payNow.toInrCurrency}'
+                              : 'Pay ${_amountDue.toInrCurrency}',
                           style: TextStyle(
                               fontSize: 15.sp, fontWeight: FontWeight.w800),
                         ),

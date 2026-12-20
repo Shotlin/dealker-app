@@ -108,6 +108,10 @@ Future<double> walletBalance(Ref ref) async {
 class PaymentNotifier extends _$PaymentNotifier {
   RazorpayService get _razorpayService => ref.read(razorpayServiceProvider);
 
+  /// Orders created from an auction win. A failed payment must never "reorder" these: that would put the
+  /// retail-priced product in the cart (the server refuses with 409 for them too).
+  final Set<String> _auctionOrderIds = <String>{};
+
   PaymentRepository get _repository => ref.read(paymentRepositoryProvider);
 
   UserEntity? get _currentUser => ref.read(currentUserProvider);
@@ -127,6 +131,7 @@ class PaymentNotifier extends _$PaymentNotifier {
       return const PaymentActionResult(errorMessage: message);
     }
 
+    if (order.auctionId != null) _auctionOrderIds.add(order.id);
     state = state.copyWith(
       isLoading: true,
       isVerifying: false,
@@ -612,6 +617,8 @@ class PaymentNotifier extends _$PaymentNotifier {
         unawaited(_onPaymentConfirmed(orderId: orderId));
         return;
       }
+      // An auction order is cancelled so the winner can pay again, but is never put back in the cart.
+      if (_auctionOrderIds.contains(orderId)) return;
       await ref.read(dioClientProvider).post<dynamic>(
         ApiConstants.orderReorder(orderId),
         data: const <String, dynamic>{},

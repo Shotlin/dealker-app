@@ -47,6 +47,10 @@ class AuctionWinsBanner extends ConsumerWidget {
                     if (a.amountDue != null)
                       Text('${inr(a.amountDue!)} due',
                           style: dm(12.5.sp, color: AU.ink)),
+                    if (a.partialAvailable)
+                      Text('Partial payment available',
+                          style: dm(11.5.sp,
+                              w: FontWeight.w700, color: AU.ink)),
                     PayDueLine(a,
                         onExpired: () =>
                             ref.invalidate(auctionWinsToPayProvider)),

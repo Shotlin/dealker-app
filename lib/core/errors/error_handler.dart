@@ -69,6 +69,9 @@ Failure _mapResponseError(Response<dynamic>? response) {
     case 404:
       return NotFoundFailure(message: message);
     case 409:
+      if (data is Map && data['code'] == 'AUCTION_ORDER_NO_REORDER') {
+        return AuctionOrderNoReorderFailure(message: message);
+      }
       if (data is Map && data['code'] == 'PRICE_CHANGED') {
         final extra = data['data'];
         final newTotal = extra is Map ? extra['newTotal'] : null;

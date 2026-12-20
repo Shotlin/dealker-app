@@ -1,3 +1,4 @@
+import 'package:dealker_app/core/errors/failure.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -86,13 +87,25 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
   Future<void> _reorder(OrderEntity order) async {
     if (_reordering) return;
+    // An auction order is paid from the auction at the winning amount — never re-added to the cart at shop price.
+    if (order.isAuctionOrder) {
+      context.push('/auctions/${order.auctionId}');
+      return;
+    }
     setState(() => _reordering = true);
     final result =
         await ref.read(orderListControllerProvider).reorder(order.id);
     if (!mounted) return;
     setState(() => _reordering = false);
     result.fold(
-      (failure) => AppToast.show(context, failure.message),
+      (failure) {
+        if (failure is AuctionOrderNoReorderFailure &&
+            order.auctionId != null) {
+          context.push('/auctions/${order.auctionId}');
+          return;
+        }
+        AppToast.show(context, failure.message);
+      },
       (data) {
         ref.invalidate(cartProvider);
         final String warnings =
@@ -1946,7 +1959,9 @@ class _PaymentFailedNote extends StatelessWidget {
           ),
         ),
         OrderPrimaryButton(
-          label: 'Try payment again',
+          label: order.isAuctionOrder
+              ? 'Pay for this auction'
+              : 'Try payment again',
           busy: busy,
           onTap: onRetry,
           height: 54.h,

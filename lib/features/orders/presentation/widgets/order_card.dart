@@ -233,7 +233,11 @@ class OrderCard extends StatelessWidget {
       case OrderPhase.cancelled:
       case OrderPhase.paymentFailed:
         return OrderOutlineButton(
-          label: 'Reorder',
+          label: row.order.isAuctionOrder
+              ? (phase == OrderPhase.paymentFailed
+                  ? 'Pay auction'
+                  : 'View auction')
+              : 'Reorder',
           onTap: onReorder,
           busy: isReordering,
           height: 34.h,

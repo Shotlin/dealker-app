@@ -29,6 +29,7 @@ class OrderModel {
     this.amountDue = 0,
     this.rawStatus = '',
     this.cancelledReason,
+    this.auctionId,
     this.statusTimes = const <String, DateTime>{},
     this.paymentExpiresAt,
     this.razorpayPaymentId,
@@ -69,6 +70,7 @@ class OrderModel {
   final double amountDue;
   final String rawStatus;
   final String? cancelledReason;
+  final String? auctionId;
   final Map<String, DateTime> statusTimes;
   final DateTime? paymentExpiresAt;
   final String? razorpayPaymentId;
@@ -167,6 +169,7 @@ class OrderModel {
       amountPaid: _readDouble(json, <String>['amountPaid', 'amount_paid']),
       amountDue: _readDouble(json, <String>['amountDue', 'amount_due']),
       rawStatus: _readString(json, <String>['status']).toUpperCase(),
+      auctionId: _readNullableString(json, <String>['auctionId', 'auction_id']),
       cancelledReason: _readNullableString(
         json,
         <String>['cancelledReason', 'cancelled_reason'],
@@ -252,6 +255,7 @@ class OrderModel {
       amountDue: amountDue,
       rawStatus: rawStatus,
       cancelledReason: cancelledReason,
+      auctionId: auctionId,
       statusTimes: statusTimes,
       paymentExpiresAt: paymentExpiresAt,
       razorpayPaymentId: razorpayPaymentId,
@@ -295,6 +299,7 @@ class OrderModel {
       'paymentPlan': paymentPlan,
       'amountPaid': amountPaid,
       'amountDue': amountDue,
+      'auctionId': auctionId,
       'razorpayPaymentId': razorpayPaymentId,
       'couponCode': couponCode,
       'createdAt': createdAt.toIso8601String(),

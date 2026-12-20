@@ -9,6 +9,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:dealker_app/shared/widgets/loading/dealker_page_loader.dart';
+import 'package:dealker_app/features/auctions/data/auction_view.dart';
 import 'package:dealker_app/core/di/providers.dart';
 import 'package:dealker_app/core/utils/app_toast.dart';
 import 'package:dealker_app/core/utils/server_error.dart';
@@ -307,13 +308,16 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
   }
 
   Future<void> _pay(Map<String, dynamic> a) async {
-    final bool done = await showAuctionCheckoutSheet(
+    await showAuctionCheckoutSheet(
       context,
       ref,
       auctionId: widget.auctionId,
       amountDue: ((a['my'] as Map)['amount_due'] as num?)?.toDouble() ?? 0,
+      partialAdvance: ((a['my'] as Map)['partial_advance'] as num?)?.toDouble(),
+      partialBalance: ((a['my'] as Map)['partial_balance'] as num?)?.toDouble(),
     );
-    if (done) _refresh();
+    // Refresh either way: a failed payment cancels the order, and the Pay button must come back.
+    if (mounted) _refresh();
   }
 
   Future<void> _run(Future<void> Function() action,
@@ -867,7 +871,7 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
                 : 'You are registered';
     final String sub = winner
         ? (status == 'AWAITING_PAYMENT'
-            ? 'Pay ${((my['amount_due'] as num?) ?? 0).toInrCurrency} to complete your purchase.'
+            ? 'Pay ${((my['amount_due'] as num?) ?? 0).toInrCurrency} to complete your purchase.${(my['partial_advance'] as num?) != null ? ' Partial payment available: ${(my['partial_advance'] as num).toInrCurrency} now, the rest on delivery.' : ''}'
             : 'Congratulations. Your purchase is complete.')
         : leading
             ? 'Your max bid is ${((my['my_max'] as num?) ?? 0).toInrCurrency}.'
@@ -1085,8 +1089,10 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
     Widget? secondary;
     String? note;
 
-    if (winner && status == 'AWAITING_PAYMENT' && my['order_id'] == null) {
-      primary = _btn('Pay ${((my['amount_due'] as num?) ?? 0).toInrCurrency}',
+    if (winner && auctionShowsPay(my, status)) {
+      final String due = ((my['amount_due'] as num?) ?? 0).toInrCurrency;
+      primary = _btn(
+          auctionResumesPayment(my) ? 'Complete payment · $due' : 'Pay $due',
           () => _pay(a));
     } else if (winner && my['order_id'] != null) {
       primary = _btn('View my order',

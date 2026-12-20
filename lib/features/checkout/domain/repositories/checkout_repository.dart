@@ -107,7 +107,11 @@ class PlacedOrderEntity {
     this.couponCode,
     this.estimatedDelivery,
     this.walletAmountUsed = 0,
+    this.auctionId,
   });
+
+  /// Set when this order was created from an auction win (never re-added to the cart after a failed payment).
+  final String? auctionId;
 
   final String id;
   final String orderNumber;

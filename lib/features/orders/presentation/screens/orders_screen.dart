@@ -1,3 +1,4 @@
+import 'package:dealker_app/core/errors/failure.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,13 +75,25 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
 
   Future<void> _reorder(OrderEntity order) async {
     if (_reordering.contains(order.id)) return;
+    // An auction order is paid from the auction at the winning amount — never re-added to the cart at shop price.
+    if (order.isAuctionOrder) {
+      context.push('/auctions/${order.auctionId}');
+      return;
+    }
     setState(() => _reordering.add(order.id));
     final result =
         await ref.read(orderListControllerProvider).reorder(order.id);
     if (!mounted) return;
     setState(() => _reordering.remove(order.id));
     result.fold(
-      (failure) => AppToast.show(context, failure.message),
+      (failure) {
+        if (failure is AuctionOrderNoReorderFailure &&
+            order.auctionId != null) {
+          context.push('/auctions/${order.auctionId}');
+          return;
+        }
+        AppToast.show(context, failure.message);
+      },
       (data) {
         ref.invalidate(cartProvider);
         final String warnings =

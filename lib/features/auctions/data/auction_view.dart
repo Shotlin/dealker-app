@@ -8,6 +8,41 @@ String? _s(Object? v) {
   return t.isEmpty || t == 'null' ? null : t;
 }
 
+/// Order states that can never be paid any more (the customer pays again from the auction).
+const Set<String> deadAuctionOrderStates = <String>{
+  'CANCELLED',
+  'PAYMENT_FAILED',
+  'FAILED',
+  'EXPIRED',
+};
+
+/// Unpaid order that is still open — the customer resumes payment on it.
+const Set<String> pendingAuctionOrderStates = <String>{
+  'PENDING',
+  'PAYMENT_PENDING',
+  'PENDING_PAYMENT',
+  'AWAITING_PAYMENT',
+};
+
+/// Should the winner see a pay button? [my] is the auction's `my` block.
+bool auctionShowsPay(Map<String, dynamic> my, String status) {
+  if (my['is_winner'] != true || status != 'AWAITING_PAYMENT') return false;
+  final String? orderId = _s(my['order_id']);
+  if (orderId == null || my['can_retry_payment'] == true) return true;
+  final String st = (_s(my['order_status']) ?? '').toUpperCase();
+  return deadAuctionOrderStates.contains(st) ||
+      pendingAuctionOrderStates.contains(st);
+}
+
+/// An unpaid order is open, so the button says "Complete payment" instead of "Pay".
+bool auctionResumesPayment(Map<String, dynamic> my) {
+  if (my['can_retry_payment'] == true || _s(my['order_id']) == null) {
+    return false;
+  }
+  return pendingAuctionOrderStates
+      .contains((_s(my['order_status']) ?? '').toUpperCase());
+}
+
 /// What the Auctions screens need from one auction, read from the server's JSON (nothing invented:
 /// a missing value stays null and the row that would show it is hidden).
 class AuctionView {
@@ -80,6 +115,18 @@ class AuctionView {
   DateTime? get paymentDeadline =>
       DateTime.tryParse('${my['payment_deadline']}')?.toLocal();
   num? get amountDue => _n(my['amount_due']);
+
+  /// Partial-payment auction: what the winner may pay now / on delivery (both null for pay-in-full-only).
+  num? get partialAdvance => _n(my['partial_advance']);
+  num? get partialBalance => _n(my['partial_balance']);
+  bool get partialAvailable => (partialAdvance ?? 0) > 0;
+  /// The server says the earlier order is dead (cancelled / payment failed) and checkout will make a fresh one.
+  bool get canRetryPayment => my['can_retry_payment'] == true;
+  String? get myOrderId => _s(my['order_id']);
+  String? get myOrderStatus => _s(my['order_status']);
+
+  /// Winner who still has to pay: no order yet, a dead order (retry), or an unpaid pending order (resume).
+  bool get showsPay => auctionShowsPay(my, status);
   String? get winnerAlias => _s(raw['winner_alias']);
   num? get finalPrice => _n(raw['final_price']);
 
