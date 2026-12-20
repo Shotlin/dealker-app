@@ -73,6 +73,8 @@ abstract class ProductModel with _$ProductModel {
     List<dynamic>? attributes,
     @JsonKey(name: 'vendor_name') String? vendorName,
     @JsonKey(name: 'sold_by') String? soldBy,
+    // NEW / OPEN_BOX / REFURBISHED / USED_* (listing filters group by it).
+    String? condition,
     @JsonKey(name: 'video_url') String? videoUrl,
     @JsonKey(name: 'created_at') String? createdAt,
     @JsonKey(name: 'vendor_address') String? vendorAddress,
@@ -150,6 +152,7 @@ abstract class ProductModel with _$ProductModel {
           attributes?.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
       vendorName: vendorName,
       soldBy: soldBy,
+      condition: condition,
       videoUrl: ApiConstants.resolveMediaUrl(videoUrl),
       createdAt: createdAt == null ? null : DateTime.tryParse(createdAt!),
       vendorAddress: vendorAddress,

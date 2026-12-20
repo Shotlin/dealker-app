@@ -15,12 +15,11 @@ import 'package:go_router/go_router.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import 'package:dealker_app/core/theme/app_colors.dart';
-import 'package:dealker_app/core/theme/app_dimensions.dart';
-import 'package:dealker_app/core/theme/app_text_styles.dart';
 import 'package:dealker_app/features/cart/presentation/providers/cart_provider.dart';
 import 'package:dealker_app/features/categories/domain/entities/category_entity.dart';
 import 'package:dealker_app/features/categories/presentation/providers/category_provider.dart';
 import 'package:dealker_app/features/products/presentation/providers/product_list_provider.dart';
+import 'package:dealker_app/features/search/presentation/widgets/listing_controls.dart';
 import 'package:dealker_app/features/purchase_limits/presentation/providers/purchase_limits_provider.dart';
 import 'package:dealker_app/routing/route_names.dart';
 import 'package:dealker_app/shared/widgets/empty_state.dart';
@@ -56,6 +55,8 @@ class CategoriesScreen extends ConsumerStatefulWidget {
 class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   String? _selectedParentId;
   String? _selectedFeedId;
+  // Held here: the product pane is rebuilt for every category / chip.
+  ListingSelection _selection = const ListingSelection();
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +152,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
             setState(() {
               _selectedParentId = category.id;
               _selectedFeedId = category.id;
+              _selection = _selection.withoutFilters;
             });
           },
         ),
@@ -177,8 +179,13 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
               highlightedCategory: highlightedCategory,
               childCategories: childCategories,
               selectedFeedId: selectedFeedId,
+              selection: _selection,
+              onSelection: (next) => setState(() => _selection = next),
               onSelectChild: (categoryId) {
                 setState(() {
+                  if (categoryId != _selectedFeedId) {
+                    _selection = _selection.withoutFilters;
+                  }
                   _selectedFeedId = categoryId;
                 });
               },
@@ -609,6 +616,8 @@ class _CategoryProductPane extends ConsumerStatefulWidget {
     required this.childCategories,
     required this.selectedFeedId,
     required this.onSelectChild,
+    required this.selection,
+    required this.onSelection,
     super.key,
   });
 
@@ -617,6 +626,8 @@ class _CategoryProductPane extends ConsumerStatefulWidget {
   final List<CategoryEntity> childCategories;
   final String selectedFeedId;
   final ValueChanged<String> onSelectChild;
+  final ListingSelection selection;
+  final ValueChanged<ListingSelection> onSelection;
 
   @override
   ConsumerState<_CategoryProductPane> createState() =>
@@ -659,6 +670,11 @@ class _CategoryProductPaneState extends ConsumerState<_CategoryProductPane> {
     }
   }
 
+  void _select(ListingSelection next) {
+    widget.onSelection(next);
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final productListAsync = ref.watch(productListProvider(_params));
@@ -689,9 +705,20 @@ class _CategoryProductPaneState extends ConsumerState<_CategoryProductPane> {
     final totalCount = widget.highlightedCategory.productCount;
     final fullyLoaded =
         viewState != null && !viewState.hasMore && !viewState.isLoadingMore;
-    final countLabel = fullyLoaded
-        ? '$loadedCount products'
-        : (totalCount > 0 ? '$totalCount products' : '$loadedCount products');
+    final List<ProductEntity> shown =
+        widget.selection.apply(viewState?.items ?? const <ProductEntity>[]);
+    final countLabel = !widget.selection.filters.isDefault
+        ? listingCountLabel(
+            shown: shown.length,
+            loaded: loadedCount,
+            hasMore: !fullyLoaded,
+            filtered: true,
+          )
+        : fullyLoaded
+            ? '$loadedCount products'
+            : (totalCount > 0
+                ? '$totalCount products'
+                : '$loadedCount products');
 
     return CustomScrollView(
       key: widget.key,
@@ -756,6 +783,15 @@ class _CategoryProductPaneState extends ConsumerState<_CategoryProductPane> {
             ),
           ),
         ),
+        if (loadedCount > 0)
+          PinnedHeaderSliver(
+            child: ListingControls(
+              params: _params,
+              selection: widget.selection,
+              onChanged: _select,
+              horizontalPadding: 14.w,
+            ),
+          ),
         productListAsync.when(
           loading: _buildLoadingSliver,
           error: (error, stackTrace) => SliverFillRemaining(
@@ -787,12 +823,21 @@ class _CategoryProductPaneState extends ConsumerState<_CategoryProductPane> {
                   );
             });
 
+            if (shown.isEmpty && !viewState.hasMore) {
+              return SliverFillRemaining(
+                hasScrollBody: false,
+                child: ListingNoMatches(
+                  onClear: () => _select(widget.selection.withoutFilters),
+                ),
+              );
+            }
+
             return SliverLayoutBuilder(
               builder: (context, sliverConstraints) {
                 return SliverPadding(
                   padding: EdgeInsets.fromLTRB(14.w, 0, 14.w, 4.h),
                   sliver: SliverDealkerProductGrid(
-                    products: viewState.items,
+                    products: shown,
                     crossAxisSpacing: 12.w,
                     mainAxisSpacing: 14.h,
                     wrapCard: (int index, ProductEntity product, Widget card) {
@@ -841,12 +886,12 @@ class _CategoryProductPaneState extends ConsumerState<_CategoryProductPane> {
                   ),
                 );
               }
-              if (!viewState.hasMore && viewState.items.length > 20) {
+              if (!viewState.hasMore && shown.length > 20) {
                 return Padding(
                   padding: EdgeInsets.fromLTRB(14.w, 8.h, 14.w, 28.h),
                   child: Center(
                     child: Text(
-                      "You've seen all ${viewState.items.length} products",
+                      "You've seen all ${shown.length} products",
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 12.sp,

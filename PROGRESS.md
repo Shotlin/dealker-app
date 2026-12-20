@@ -323,6 +323,12 @@ See bottom of `docs/DESIGN_SPEC.md` (returns QC + price revision + pickup; simil
 
 ## Session log
 
+### 2026-12-20 — Filter + sort on See All and Categories
+- Every `/categories/:id/products` See All (and product page Recommended / Similar) and the Categories tab grid now have Sort, Filter, applied chips, Clear all and a no-match state. Reuses the search sheets (`search/presentation/widgets/listing_controls.dart` is the shared bar). New facets: condition, seller, discount; sorts: newest, biggest discount.
+- Filtering is on the phone: a filter/sort loads every page first (`ProductListNotifier.loadAll`). No backend change. `condition` added to `ProductModel`/`ProductEntity`.
+- Verified on Flutter web (402 and 360 wide) against the live API, read-only. Not tried on a real phone.
+- Left: `/products` (product page "Recommended") sends no brand/condition/seller, so those filters are limited there; cart "You may also like" sheet has no filter.
+
 ### 2026-11-07 — Cart coupon bottom sheet
 - "Offers & coupons" on the cart now opens an **Apply Coupon bottom sheet** (`cart/presentation/widgets/cart_coupon_sheet.dart`) instead of pushing `CouponsScreen`. Code box, ticket-style coupon cards (3D icon, code chip, T&C expand), applied banner with Remove, skeleton/empty/error states. Locked coupons and server rejections show a soft amber hint (shortfall + progress), never red.
 - Uses real `/coupons` list + `checkoutProvider.applyCoupon`; eligibility = cart subtotal >= min order (display only; server still decides).

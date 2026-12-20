@@ -8,7 +8,9 @@ enum SearchSort {
   priceLow('Price: Low to High', 'Price: Low'),
   priceHigh('Price: High to Low', 'Price: High'),
   rating('Customer rating', 'Rating'),
-  popularity('Popularity', 'Popularity');
+  popularity('Popularity', 'Popularity'),
+  newest('Newest first', 'Newest'),
+  discount('Biggest discount', 'Discount');
 
   const SearchSort(this.label, this.pillLabel);
 
@@ -37,6 +39,56 @@ String brandOf(ProductEntity p) {
   return first.length > 1 ? first : '';
 }
 
+/// How the sort sheet of the search screen reads.
+const List<SearchSort> kSearchSortOptions = <SearchSort>[
+  SearchSort.relevance,
+  SearchSort.priceLow,
+  SearchSort.priceHigh,
+  SearchSort.rating,
+  SearchSort.popularity,
+];
+
+/// Condition groups in the order the filter sheet lists them.
+const List<String> kConditionGroups = <String>[
+  'New',
+  'Open box',
+  'Refurbished',
+  'Used',
+];
+
+/// The condition group of [p]; empty when the API did not say.
+String conditionOf(ProductEntity p) {
+  final String code = (p.condition ?? '').trim().toUpperCase();
+  if (code.startsWith('USED')) return 'Used';
+  return switch (code) {
+    'NEW' => 'New',
+    'OPEN_BOX' => 'Open box',
+    'REFURBISHED' => 'Refurbished',
+    _ => '',
+  };
+}
+
+/// Who sells [p]; empty when unknown.
+String sellerOf(ProductEntity p) => (p.soldBy ?? p.vendorName ?? '').trim();
+
+/// Percent off the list price (0 when not on sale).
+double discountOf(ProductEntity p) =>
+    p.isOnSale ? (p.price - p.salePrice!) / p.price * 100 : 0;
+
+/// The sorts that would change something for [products].
+List<SearchSort> listingSortOptions(List<ProductEntity> products) =>
+    <SearchSort>[
+      SearchSort.relevance,
+      SearchSort.priceLow,
+      SearchSort.priceHigh,
+      if (products.any((ProductEntity p) => p.createdAt != null))
+        SearchSort.newest,
+      if (products.any((ProductEntity p) => p.isOnSale)) SearchSort.discount,
+      if (products.any((ProductEntity p) => p.hasRating)) SearchSort.rating,
+      if (products.any((ProductEntity p) => p.totalSold > 0))
+        SearchSort.popularity,
+    ];
+
 class SearchFilters {
   const SearchFilters({
     this.brands = const <String>{},
@@ -44,6 +96,9 @@ class SearchFilters {
     this.maxPrice,
     this.minRating,
     this.inStockOnly = false,
+    this.conditions = const <String>{},
+    this.sellers = const <String>{},
+    this.minDiscount,
   });
 
   /// Selected brand names (compared case-insensitively).
@@ -55,6 +110,13 @@ class SearchFilters {
   final double? minRating;
   final bool inStockOnly;
 
+  /// Names from [kConditionGroups].
+  final Set<String> conditions;
+  final Set<String> sellers;
+
+  /// 25 → "25% off or more".
+  final double? minDiscount;
+
   bool get hasPrice => minPrice != null || maxPrice != null;
 
   /// Number shown on the Filter button's badge (in stock has its own chip).
@@ -62,7 +124,10 @@ class SearchFilters {
       (brands.isNotEmpty ? 1 : 0) +
       (hasPrice ? 1 : 0) +
       (minRating != null ? 1 : 0) +
-      (inStockOnly ? 1 : 0);
+      (inStockOnly ? 1 : 0) +
+      (conditions.isNotEmpty ? 1 : 0) +
+      (sellers.isNotEmpty ? 1 : 0) +
+      (minDiscount != null ? 1 : 0);
 
   bool get isDefault => activeCount == 0;
 
@@ -72,6 +137,9 @@ class SearchFilters {
     Object? maxPrice = _keep,
     Object? minRating = _keep,
     bool? inStockOnly,
+    Set<String>? conditions,
+    Set<String>? sellers,
+    Object? minDiscount = _keep,
   }) {
     return SearchFilters(
       brands: brands ?? this.brands,
@@ -82,6 +150,11 @@ class SearchFilters {
       minRating:
           identical(minRating, _keep) ? this.minRating : minRating as double?,
       inStockOnly: inStockOnly ?? this.inStockOnly,
+      conditions: conditions ?? this.conditions,
+      sellers: sellers ?? this.sellers,
+      minDiscount: identical(minDiscount, _keep)
+          ? this.minDiscount
+          : minDiscount as double?,
     );
   }
 
@@ -98,6 +171,11 @@ class SearchFilters {
     if (minRating != null && !(p.hasRating && p.avgRating >= minRating!)) {
       return false;
     }
+    if (conditions.isNotEmpty && !conditions.contains(conditionOf(p))) {
+      return false;
+    }
+    if (sellers.isNotEmpty && !sellers.contains(sellerOf(p))) return false;
+    if (minDiscount != null && discountOf(p) < minDiscount!) return false;
     return true;
   }
 
@@ -123,6 +201,14 @@ List<ProductEntity> applySearch(
       out.sort((a, b) => b.avgRating.compareTo(a.avgRating));
     case SearchSort.popularity:
       out.sort((a, b) => b.totalSold.compareTo(a.totalSold));
+    case SearchSort.newest:
+      // Products without a date keep the server order, after the dated ones.
+      final DateTime none = DateTime.fromMillisecondsSinceEpoch(0);
+      out.sort(
+        (a, b) => (b.createdAt ?? none).compareTo(a.createdAt ?? none),
+      );
+    case SearchSort.discount:
+      out.sort((a, b) => discountOf(b).compareTo(discountOf(a)));
   }
   return out;
 }
@@ -153,6 +239,20 @@ List<BrandFacet> brandFacets(List<ProductEntity> products) {
       return c != 0 ? c : a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
   return out;
+}
+
+/// Sellers of [products] with how many products each has, biggest first.
+List<BrandFacet> sellerFacets(List<ProductEntity> products) {
+  final Map<String, int> counts = <String, int>{};
+  for (final ProductEntity p in products) {
+    final String name = sellerOf(p);
+    if (name.isNotEmpty) counts[name] = (counts[name] ?? 0) + 1;
+  }
+  return counts.entries.map((e) => BrandFacet(e.key, e.value)).toList()
+    ..sort((a, b) {
+      final int c = b.count.compareTo(a.count);
+      return c != 0 ? c : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
 }
 
 /// "iphone 15" typed → short phrases to complete it, made from real product

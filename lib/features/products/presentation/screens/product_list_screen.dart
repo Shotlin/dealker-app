@@ -11,6 +11,7 @@ import 'package:dealker_app/core/theme/app_colors.dart';
 import 'package:dealker_app/core/theme/app_dimensions.dart';
 import 'package:dealker_app/core/theme/app_text_styles.dart';
 import 'package:dealker_app/features/products/presentation/providers/product_list_provider.dart';
+import 'package:dealker_app/features/search/presentation/widgets/listing_controls.dart';
 import 'package:dealker_app/features/purchase_limits/presentation/providers/purchase_limits_provider.dart';
 import 'package:dealker_app/shared/widgets/empty_state.dart';
 import 'package:dealker_app/shared/widgets/error_state.dart';
@@ -33,6 +34,12 @@ class ProductListScreen extends ConsumerStatefulWidget {
 
 class _ProductListScreenState extends ConsumerState<ProductListScreen> {
   late final ScrollController _scrollController;
+  ListingSelection _selection = const ListingSelection();
+
+  void _select(ListingSelection next) {
+    setState(() => _selection = next);
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+  }
 
   ProductListParams get _params => ProductListParams(
         categoryId: widget.categoryId,
@@ -98,7 +105,10 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                 );
           });
 
-          return RefreshIndicator(
+          final List<ProductEntity> shown = _selection.apply(viewState.items);
+          final bool animate = _selection.isDefault;
+
+          final Widget list = RefreshIndicator(
             onRefresh: () async {
               ref.read(productListProvider(_params).notifier).refresh();
               await ref.read(productListProvider(_params).future);
@@ -124,14 +134,22 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                       ),
                     ),
                   ),
+                if (shown.isEmpty && !viewState.hasMore)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: ListingNoMatches(
+                      onClear: () => _select(_selection.withoutFilters),
+                    ),
+                  ),
                 SliverPadding(
                   padding: EdgeInsets.all(16.w),
                   sliver: SliverDealkerProductGrid(
-                    products: viewState.items,
+                    products: shown,
                     crossAxisSpacing: 12.w,
                     mainAxisSpacing: 14.h,
                     wrapCard: (int index, ProductEntity product, Widget card) {
-                      final isNew = viewState.newItemCount > 0 &&
+                      final isNew = animate &&
+                          viewState.newItemCount > 0 &&
                           index >=
                               viewState.items.length - viewState.newItemCount;
                       final staggerIndex = isNew
@@ -178,10 +196,9 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                               ),
                             ),
                           )
-                        else if (!viewState.hasMore &&
-                            viewState.items.length > 20)
+                        else if (!viewState.hasMore && shown.length > 20)
                           Text(
-                            "You've seen all ${viewState.items.length} products",
+                            "You've seen all ${shown.length} products",
                             style: AppTextStyles.bodySmall.copyWith(
                               color: AppColors.textSecondary,
                             ),
@@ -196,6 +213,33 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                   ),
               ],
             ),
+          );
+
+          return Column(
+            children: <Widget>[
+              ListingControls(
+                params: _params,
+                selection: _selection,
+                onChanged: _select,
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    listingCountLabel(
+                      shown: shown.length,
+                      loaded: viewState.items.length,
+                      hasMore: viewState.hasMore,
+                      filtered: !_selection.filters.isDefault,
+                    ),
+                    style: AppTextStyles.bodySmall
+                        .copyWith(color: AppColors.textSecondary),
+                  ),
+                ),
+              ),
+              Expanded(child: list),
+            ],
           );
         },
       ),

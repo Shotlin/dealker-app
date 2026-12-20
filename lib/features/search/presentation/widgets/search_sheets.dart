@@ -11,6 +11,17 @@ import 'package:dealker_app/features/search/domain/search_filters.dart';
 const String _font = 'PlusJakartaSans';
 
 /// Price bands under the slider — plain filter ranges, not data.
+/// Cheaper lists (accessories, parts) get smaller bands.
+List<PriceBand> priceBandsFor(double highest) =>
+    highest <= 20000 ? _smallPriceBands : kPriceBands;
+
+const List<PriceBand> _smallPriceBands = <PriceBand>[
+  PriceBand('Under ₹500', null, 500),
+  PriceBand('₹500 - ₹2K', 500, 2000),
+  PriceBand('₹2K - ₹10K', 2000, 10000),
+  PriceBand('Above ₹10K', 10000, null),
+];
+
 const List<PriceBand> kPriceBands = <PriceBand>[
   PriceBand('Under ₹20K', null, 20000),
   PriceBand('₹20K - ₹50K', 20000, 50000),
@@ -26,6 +37,7 @@ Future<SearchFilters?> showSearchFilterSheet(
 }) {
   return showModalBottomSheet<SearchFilters>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
@@ -44,9 +56,13 @@ Future<SearchFilters?> showSearchFilterSheet(
 Future<SearchSort?> showSearchSortSheet(
   BuildContext context, {
   required SearchSort current,
+  List<SearchSort> options = kSearchSortOptions,
+  String? relevanceLabel,
 }) {
   return showModalBottomSheet<SearchSort>(
     context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
     backgroundColor: Colors.transparent,
     barrierColor: SearchTokens.scrim,
     builder: (BuildContext ctx) {
@@ -76,7 +92,7 @@ Future<SearchSort?> showSearchSortSheet(
                   ),
                 ),
               ),
-              for (final SearchSort s in SearchSort.values)
+              for (final SearchSort s in options)
                 InkWell(
                   onTap: () => Navigator.of(ctx).pop(s),
                   child: Padding(
@@ -88,7 +104,9 @@ Future<SearchSort?> showSearchSortSheet(
                       children: <Widget>[
                         Expanded(
                           child: Text(
-                            s.label,
+                            s == SearchSort.relevance
+                                ? relevanceLabel ?? s.label
+                                : s.label,
                             style: TextStyle(
                               fontFamily: _font,
                               fontSize: 15,
@@ -158,6 +176,18 @@ class _FilterSheetState extends State<_FilterSheet> {
   bool _showAllBrands = false;
 
   late final List<BrandFacet> _brands = brandFacets(widget.products);
+  late final List<BrandFacet> _sellers = sellerFacets(widget.products);
+  late final List<String> _conditions = <String>[
+    for (final String c in kConditionGroups)
+      if (widget.products.any((ProductEntity p) => conditionOf(p) == c)) c,
+  ];
+  late final List<double> _discounts = <double>[
+    for (final double d in const <double>[10, 25, 50])
+      if (widget.products.any((ProductEntity p) => discountOf(p) >= d)) d,
+  ];
+  late final bool _anyRating =
+      widget.products.any((ProductEntity p) => p.hasRating);
+  bool _showAllSellers = false;
   late final double _lo = _priceBound(floor: true);
   late final double _hi = _priceBound(floor: false);
 
@@ -359,6 +389,27 @@ class _FilterSheetState extends State<_FilterSheet> {
                     ),
                   const SizedBox(height: 22),
                 ],
+                if (_conditions.length > 1) ...<Widget>[
+                  const _Title('Condition'),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: <Widget>[
+                      for (final String c in _conditions)
+                        _OptionChip(
+                          label: c,
+                          selected: _f.conditions.contains(c),
+                          onTap: () => setState(
+                            () => _f = _f.copyWith(
+                              conditions: _toggled(_f.conditions, c),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                ],
                 if (priceSliderUseful) ...<Widget>[
                   const _Title('Price range'),
                   const SizedBox(height: 6),
@@ -401,7 +452,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   const SizedBox(height: 14),
                   _ChipRow(
                     children: <Widget>[
-                      for (final PriceBand band in kPriceBands)
+                      for (final PriceBand band in priceBandsFor(_hi))
                         if (_bandHasRoom(band))
                           _OptionChip(
                             label: band.label,
@@ -424,6 +475,62 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ),
                   const SizedBox(height: 24),
                 ],
+                if (_discounts.isNotEmpty) ...<Widget>[
+                  const _Title('Discount'),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: <Widget>[
+                      for (final double d in _discounts)
+                        _OptionChip(
+                          label: '${d.round()}% off or more',
+                          selected: _f.minDiscount == d,
+                          onTap: () => setState(
+                            () => _f = _f.copyWith(
+                              minDiscount: _f.minDiscount == d ? null : d,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                ],
+                if (_sellers.length > 1) ...<Widget>[
+                  const _Title('Seller'),
+                  const SizedBox(height: 6),
+                  for (final BrandFacet v in _showAllSellers
+                      ? _sellers
+                      : _sellers.take(5))
+                    _BrandRow(
+                      facet: v,
+                      selected: _f.sellers.contains(v.name),
+                      onTap: () => setState(
+                        () => _f = _f.copyWith(
+                          sellers: _toggled(_f.sellers, v.name),
+                        ),
+                      ),
+                    ),
+                  if (_sellers.length > 5)
+                    TextButton(
+                      onPressed: () => setState(
+                        () => _showAllSellers = !_showAllSellers,
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: SearchTokens.accent,
+                        alignment: Alignment.centerLeft,
+                        padding: EdgeInsets.zero,
+                        textStyle: const TextStyle(
+                          fontFamily: _font,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      child: Text(_showAllSellers ? 'Show less' : 'Show more'),
+                    ),
+                  const SizedBox(height: 22),
+                ],
+                if (_anyRating) ...<Widget>[
                 const _Title('Ratings'),
                 const SizedBox(height: 12),
                 _ChipRow(
@@ -445,6 +552,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ],
                 ),
                 const SizedBox(height: 24),
+                ],
                 const _Title('Availability'),
                 const SizedBox(height: 6),
                 Row(
@@ -516,6 +624,11 @@ class _FilterSheetState extends State<_FilterSheet> {
       ),
     );
   }
+
+  static Set<String> _toggled(Set<String> set, String value) =>
+      set.contains(value)
+          ? <String>{...set.where((String v) => v != value)}
+          : <String>{...set, value};
 
   /// A band is offered only when some loaded product falls inside it.
   bool _bandHasRoom(PriceBand b) {

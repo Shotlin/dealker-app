@@ -36,6 +36,9 @@ abstract class ProductEntity with _$ProductEntity {
     /// Who sells it (vendor, or the platform store) — the card's "Sold by" line.
     String? soldBy,
 
+    /// NEW / OPEN_BOX / REFURBISHED / USED_*; null when the API did not send it.
+    String? condition,
+
     /// Seller's product video (listing `video_url`), shown last in the gallery.
     String? videoUrl,
     DateTime? createdAt,

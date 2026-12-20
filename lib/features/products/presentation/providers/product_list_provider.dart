@@ -126,11 +126,13 @@ class ProductListNotifier extends _$ProductListNotifier {
   // Load 20 products initially, 20 more per infinite-scroll trigger.
   static const int _initialLimit = 20;
   static const int _pageLimit = 20;
+  static const int _maxPages = 50;
 
   final List<ProductEntity> _items = <ProductEntity>[];
   late ProductListParams _params;
   int _page = 1;
   bool _hasMore = true;
+  Future<void>? _inFlight;
 
   @override
   Future<ProductListViewState> build(ProductListParams params) async {
@@ -138,10 +140,25 @@ class ProductListNotifier extends _$ProductListNotifier {
     _items.clear();
     _page = 1;
     _hasMore = true;
+    _inFlight = null;
     return _fetchPage(params, reset: true);
   }
 
-  Future<void> loadMore() async {
+  /// Fetches the next page; a second caller waits for the one already running.
+  Future<void> loadMore() =>
+      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+
+  /// Filters and sorting only see loaded products, so they need every page.
+  /// Stops at the first page that fails.
+  Future<void> loadAll() async {
+    for (int i = 0; i < _maxPages && _hasMore && ref.mounted; i++) {
+      final int before = _page;
+      await loadMore();
+      if (_page == before) return;
+    }
+  }
+
+  Future<void> _loadNextPage() async {
     final currentState = state.asData?.value;
     if (currentState == null || currentState.isLoadingMore || !_hasMore) {
       return;
@@ -196,8 +213,15 @@ class ProductListNotifier extends _$ProductListNotifier {
         _items.clear();
       }
 
-      final newCount = pageResult.items.length;
-      _items.addAll(pageResult.items);
+      // Pages can overlap when the server order has ties.
+      final Set<String> have =
+          _items.map((ProductEntity p) => p.id).toSet();
+      final List<ProductEntity> added = <ProductEntity>[
+        for (final ProductEntity p in pageResult.items)
+          if (have.add(p.id)) p,
+      ];
+      final newCount = added.length;
+      _items.addAll(added);
       final totalPages = pageResult.pagination.totalPages;
       _hasMore = totalPages > 0
           ? pageResult.pagination.page < totalPages
