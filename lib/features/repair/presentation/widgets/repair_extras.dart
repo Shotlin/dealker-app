@@ -239,16 +239,64 @@ class RepairPayNowCard extends ConsumerWidget {
     'FAILED',
   };
 
+  /// The repair waits for this money, so the card turns red and moves to the top of the page.
+  static bool advanceDue(RepairRequest r) =>
+      r.status == 'ESTIMATE_APPROVED' &&
+      r.money.amountDue > 0 &&
+      r.money.advanceRequired > r.money.amountPaid;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final RepairRequest r = request;
     if (!_payable.contains(r.status) || r.money.amountDue <= 0)
       return const SizedBox.shrink();
-    final bool advance = r.status == 'ESTIMATE_APPROVED' &&
-        r.money.advanceRequired > r.money.amountPaid;
-    final double amount = advance
-        ? r.money.advanceRequired - r.money.amountPaid
-        : r.money.amountDue;
+    final bool advance = advanceDue(r);
+    if (advance) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: RCard(
+          color: RT.redTint,
+          borderColor: RT.red,
+          borderWidth: 2,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Container(
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                        color: RT.red, shape: BoxShape.circle),
+                    child: const PhosphorIcon(PhosphorIconsFill.warningCircle,
+                        size: 26, color: Colors.white),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text('Advance payment needed',
+                        style: rtHead(16.5, color: RT.red)),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(rupees(r.money.advanceRequired - r.money.amountPaid),
+                      style: rtHead(22, color: RT.red)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text('The shop starts the repair after you pay.',
+                  style: rtBody(13.5, color: RT.ink)),
+              const SizedBox(height: 12),
+              RButton(
+                label: 'Pay advance now',
+                danger: true,
+                onTap: () => context.push('/repair/${r.id}/pay'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final double amount = r.money.amountDue;
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: RCard(
@@ -261,9 +309,7 @@ class RepairPayNowCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(advance
-                        ? 'Pay the advance'
-                        : (r.isReturn ? 'Pay the inspection fee' : 'Pay the balance'),
+                  Text(r.isReturn ? 'Pay the inspection fee' : 'Pay the balance',
                       style: rtHead(15.5)),
                   Text(rupees(amount), style: rtHead(20, color: RT.blue)),
                 ],

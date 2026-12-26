@@ -172,6 +172,10 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
                 RCard(
                   child: Column(
                     children: <Widget>[
+                      if (o.courierCharge > 0) ...<Widget>[
+                        _line('Repair price', rupees(o.total - o.courierCharge)),
+                        _line('Pickup & delivery', rupees(o.courierCharge)),
+                      ],
                       _line('Total amount', rupees(o.total)),
                       _line('Paid so far', rupees(o.paid), color: RT.green),
                       const Divider(height: 18, color: RT.border),

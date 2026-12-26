@@ -370,19 +370,89 @@ class RepairMoney {
     this.advanceRequired = 0,
     this.amountPaid = 0,
     this.amountDue = 0,
-  });
+    this.courierCharge = 0,
+    double? billTotal,
+  }) : billTotal = billTotal ?? approvedTotal;
 
   factory RepairMoney.fromJson(Map<String, dynamic> j) => RepairMoney(
         approvedTotal: _num(j['approvedTotal']) ?? 0,
         advanceRequired: _num(j['advanceRequired']) ?? 0,
         amountPaid: _num(j['amountPaid']) ?? 0,
         amountDue: _num(j['amountDue']) ?? 0,
+        courierCharge: _num(j['courierCharge']) ?? 0,
+        billTotal: _num(j['billTotal']),
       );
 
   final double approvedTotal;
   final double advanceRequired;
   final double amountPaid;
   final double amountDue;
+
+  /// Pickup & delivery charge the customer pays on top of the repair price.
+  final double courierCharge;
+
+  /// Everything billed so far: the approved repair price and the courier charge.
+  final double billTotal;
+}
+
+/// One courier trip (pickup or delivery): the customer pays [amount], or it is free for them.
+class RepairCourierLeg {
+  const RepairCourierLeg({required this.payer, this.amount = 0});
+
+  static RepairCourierLeg? fromJson(dynamic j) => j is Map
+      ? RepairCourierLeg(
+          payer: '${j['payer'] ?? 'COMPANY'}',
+          amount: _num(j['amount']) ?? 0,
+        )
+      : null;
+
+  final String payer; // CUSTOMER | COMPANY (free for the customer)
+  final double amount;
+
+  bool get customerPays => payer == 'CUSTOMER';
+}
+
+/// What pickup & delivery would cost with one offer.
+class RepairCourierQuote {
+  const RepairCourierQuote({
+    required this.pickup,
+    required this.delivery,
+    required this.customerTotal,
+  });
+
+  factory RepairCourierQuote.fromJson(Map<String, dynamic> j) =>
+      RepairCourierQuote(
+        pickup: RepairCourierLeg.fromJson(j['pickup']) ??
+            const RepairCourierLeg(payer: 'COMPANY'),
+        delivery: RepairCourierLeg.fromJson(j['delivery']) ??
+            const RepairCourierLeg(payer: 'COMPANY'),
+        customerTotal: _num(j['customerTotal']) ?? 0,
+      );
+
+  final RepairCourierLeg pickup;
+  final RepairCourierLeg delivery;
+  final double customerTotal;
+}
+
+/// The label for the box. Present from the courier booking until the phone is collected.
+class RepairPickupLabel {
+  const RepairPickupLabel({
+    required this.ref,
+    this.courier,
+    this.downloaded = false,
+  });
+
+  static RepairPickupLabel? fromJson(dynamic j) => j is Map
+      ? RepairPickupLabel(
+          ref: '${j['ref'] ?? ''}',
+          courier: _str(j['courier']),
+          downloaded: j['downloaded'] == true,
+        )
+      : null;
+
+  final String ref; // changes when the shop books another courier
+  final String? courier;
+  final bool downloaded;
 }
 
 class RepairPayment {
@@ -531,7 +601,16 @@ class RepairRequest {
     this.deviceCount = 1,
     this.isReturn = false,
     this.reopenedCount = 0,
+    this.pickupLabel,
+    this.courierPickup,
+    this.courierDelivery,
   });
+
+  final RepairPickupLabel? pickupLabel;
+
+  /// Who pays each courier trip; null when the server has no charges for this repair.
+  final RepairCourierLeg? courierPickup;
+  final RepairCourierLeg? courierDelivery;
 
   /// The shop's latest quality recheck.
   final Recheck? recheck;
@@ -595,6 +674,11 @@ class RepairRequest {
             _str(m['url'])!,
       ],
       money: RepairMoney.fromJson(_map(j['money'])),
+      pickupLabel: RepairPickupLabel.fromJson(j['pickupLabel']),
+      courierPickup:
+          RepairCourierLeg.fromJson(_map(j['courierCharges'])['pickup']),
+      courierDelivery:
+          RepairCourierLeg.fromJson(_map(j['courierCharges'])['delivery']),
       devices:
           _maps(j['items']).map(RepairDevice.fromJson).toList(growable: false),
       quotes:

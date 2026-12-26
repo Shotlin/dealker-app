@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:dealker_app/core/constants/api_constants.dart';
 import 'package:dealker_app/core/theme/repair_tokens.dart';
 import 'package:dealker_app/core/utils/server_error.dart';
+import 'package:dealker_app/features/repair/presentation/widgets/repair_courier.dart';
 import 'package:dealker_app/features/repair/presentation/widgets/repair_extras.dart';
 import 'package:dealker_app/features/repair/presentation/widgets/repair_helpers.dart';
 import 'package:dealker_app/features/repair/presentation/widgets/repair_ui.dart';
@@ -33,6 +34,28 @@ class RepairTrackingView extends ConsumerStatefulWidget {
 
 class _RepairTrackingViewState extends ConsumerState<RepairTrackingView> {
   bool _cancelling = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _labelPopup();
+  }
+
+  @override
+  void didUpdateWidget(RepairTrackingView old) {
+    super.didUpdateWidget(old);
+    _labelPopup(); // the shop may book the courier while this page is open
+  }
+
+  void _labelPopup() {
+    if (widget.request.pickupLabel == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // not on top of another page or sheet
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) {
+        maybeShowPickupLabelPopup(context, widget.request);
+      }
+    });
+  }
 
   Future<void> _cancel() async {
     final String? reason = await askReason(
@@ -93,6 +116,8 @@ class _RepairTrackingViewState extends ConsumerState<RepairTrackingView> {
           children: <Widget>[
             if (r.isClaim) const RepairClaimTag(),
             _TopCard(request: r, shopName: shopName, phone: t?.shopPhone),
+            if (!closed && RepairPayNowCard.advanceDue(r))
+              RepairPayNowCard(request: r),
             if (!closed && (t?.returned ?? r.isReturn)) ...<Widget>[
               const SizedBox(height: RT.gap),
               RBand(
@@ -133,6 +158,10 @@ class _RepairTrackingViewState extends ConsumerState<RepairTrackingView> {
               Text('Pickup details', style: rtHead(18)),
               const SizedBox(height: 12),
               _PickupCard(meta: t!.pickup!),
+              if (r.pickupLabel != null) ...<Widget>[
+                const SizedBox(height: RT.gap),
+                RepairPickupLabelCard(request: r),
+              ],
               const SizedBox(height: 22),
             ],
             Text('Repair progress', style: rtHead(18)),
@@ -179,7 +208,8 @@ class _RepairTrackingViewState extends ConsumerState<RepairTrackingView> {
               ),
             ],
             RepairChecksCard(request: r),
-            if (!closed) RepairPayNowCard(request: r),
+            if (!closed && !RepairPayNowCard.advanceDue(r))
+              RepairPayNowCard(request: r),
             const SizedBox(height: RT.gap + 4),
             _PaymentSummary(request: r),
             if (r.canCancel && !closed) ...<Widget>[
@@ -760,7 +790,7 @@ class _PaymentSummaryState extends State<_PaymentSummary> {
   @override
   Widget build(BuildContext context) {
     final RepairMoney m = widget.request.money;
-    if (m.approvedTotal <= 0 && m.amountPaid <= 0) {
+    if (m.approvedTotal <= 0 && m.amountPaid <= 0 && m.courierCharge <= 0) {
       return const SizedBox.shrink();
     }
     return RCard(
@@ -779,7 +809,9 @@ class _PaymentSummaryState extends State<_PaymentSummary> {
                     Text(
                       <String>[
                         if (m.approvedTotal > 0)
-                          'Quote ${rupees(m.approvedTotal)}',
+                          'Total ${rupees(m.billTotal)}'
+                        else if (m.courierCharge > 0)
+                          'Pickup & delivery ${rupees(m.courierCharge)}',
                         if (m.amountPaid > 0) 'Paid ${rupees(m.amountPaid)}',
                       ].join(' · '),
                       style: rtBody(13),
@@ -797,7 +829,10 @@ class _PaymentSummaryState extends State<_PaymentSummary> {
           if (_open) ...<Widget>[
             const Divider(height: 22, color: RT.border),
             if (m.approvedTotal > 0)
-              _row('Repair quote', rupees(m.approvedTotal)),
+              _row('Repair price', rupees(m.approvedTotal)),
+            ...repairCourierRows(widget.request),
+            if (m.approvedTotal > 0 && m.courierCharge > 0)
+              _row('Total', rupees(m.billTotal), bold: true),
             if (m.amountPaid > 0) _row('Paid so far', rupees(m.amountPaid)),
             _row('Balance due', rupees(m.amountDue), bold: true),
             const SizedBox(height: 4),

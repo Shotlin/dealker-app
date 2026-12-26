@@ -235,6 +235,22 @@ final repairOffersProvider = FutureProvider.autoDispose
   return RepairOffers.fromJson(_data(r.data));
 });
 
+/// `requestId|offerId|addressId` → what pickup & delivery costs; null when the server does not know courier charges yet.
+final repairCourierQuoteProvider = FutureProvider.autoDispose
+    .family<RepairCourierQuote?, String>((Ref ref, String key) async {
+  final List<String> p = key.split('|');
+  try {
+    final Response<dynamic> r = await ref.watch(dioClientProvider).get<dynamic>(
+      '/repairs/${p[0]}/offers/${p[1]}/courier-quote',
+      queryParameters: <String, dynamic>{'addressId': p[2]},
+    );
+    return RepairCourierQuote.fromJson(_data(r.data));
+  } on DioException catch (e) {
+    if (e.response?.statusCode == 404) return null;
+    rethrow;
+  }
+});
+
 final repairPayOptionsProvider =
     FutureProvider.autoDispose.family<RepairPayOptions, String>(
   (Ref ref, String id) => ref.watch(repairApiProvider).payOptions(id),
@@ -406,6 +422,7 @@ class RepairApi {
     required String offerId,
     required String addressId,
     required DateTime slot,
+    double? courierTotal,
   }) =>
       _dio.post<dynamic>(
         '/repairs/$requestId/offers/$offerId/select',
@@ -413,6 +430,8 @@ class RepairApi {
           'fulfilment': 'PICKUP_DELIVERY',
           'addressId': addressId,
           'pickupSlot': slot.toUtc().toIso8601String(),
+          // the pickup & delivery charge the customer has just seen
+          if (courierTotal != null) 'courierTotal': courierTotal,
         },
       );
 
@@ -504,6 +523,15 @@ class RepairApi {
         data: <String, dynamic>{'mismatchId': mismatchId, 'choice': choice},
       );
 
+  /// The label the customer sticks on the box.
+  Future<List<int>> pickupLabelPdf(String id) async {
+    final Response<List<int>> r = await _dio.get<List<int>>(
+      '/repairs/$id/pickup-label.pdf',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return r.data ?? const <int>[];
+  }
+
   // ── pay in the app ───────────────────────────────────────────────────────
 
   Future<RepairPayOptions> payOptions(String id) async {
@@ -578,6 +606,7 @@ class RepairPayOptions {
       required this.walletBalance,
       this.atShop = true,
       this.kind,
+      this.courierCharge = 0,
       this.amount});
 
   factory RepairPayOptions.fromJson(Map<String, dynamic> j) {
@@ -589,6 +618,7 @@ class RepairPayOptions {
         : <String, dynamic>{};
     return RepairPayOptions(
       total: (j['total'] as num?)?.toDouble() ?? 0,
+      courierCharge: (j['courierCharge'] as num?)?.toDouble() ?? 0,
       paid: (j['paid'] as num?)?.toDouble() ?? 0,
       due: (j['due'] as num?)?.toDouble() ?? 0,
       kind: now['kind'] as String?,
@@ -600,7 +630,8 @@ class RepairPayOptions {
   }
 
   final bool atShop;
-  final double total;
+  final double total; // repair price + courier charge
+  final double courierCharge;
   final double paid;
   final double due;
   final String? kind; // ADVANCE | BALANCE

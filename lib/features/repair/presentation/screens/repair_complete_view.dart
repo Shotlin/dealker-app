@@ -355,6 +355,8 @@ class _Payments extends StatelessWidget {
         children: <Widget>[
           if (m.approvedTotal > 0)
             _row('Repair total', rupees(m.approvedTotal)),
+          if (m.courierCharge > 0)
+            _row('Pickup & delivery', rupees(m.courierCharge)),
           for (final RepairPayment p in pays)
             _row(_kind(p.kind), rupees(p.amount)),
           const Divider(height: 22, color: RT.border),

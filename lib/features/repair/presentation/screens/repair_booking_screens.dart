@@ -6,6 +6,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:dealker_app/core/theme/repair_tokens.dart';
 import 'package:dealker_app/core/utils/server_error.dart';
 import 'package:dealker_app/features/repair/presentation/screens/repair_shop_screen.dart';
+import 'package:dealker_app/features/repair/presentation/widgets/repair_courier.dart';
 import 'package:dealker_app/features/repair/presentation/widgets/repair_helpers.dart';
 import 'package:dealker_app/features/repair/presentation/widgets/repair_ui.dart';
 import 'package:dealker_app/features/repair/repair_models.dart';
@@ -763,7 +764,7 @@ class _PickupBookingState extends ConsumerState<RepairPickupBookingScreen> {
         : start;
   }
 
-  Future<void> _confirm(SavedAddress a) async {
+  Future<void> _confirm(SavedAddress a, RepairCourierQuote? quote) async {
     if (_window == null) return;
     setState(() {
       _busy = true;
@@ -775,12 +776,14 @@ class _PickupBookingState extends ConsumerState<RepairPickupBookingScreen> {
             offerId: widget.offerId,
             addressId: a.id,
             slot: _start(_windows[_window!]),
+            courierTotal: quote?.customerTotal,
           );
       ref.invalidate(repairRequestProvider(widget.repairId));
       ref.invalidate(repairMineProvider);
       ref.invalidate(repairOffersProvider('${widget.repairId}|best'));
       if (mounted) context.go('/repair/${widget.repairId}/confirmed');
     } catch (e) {
+      ref.invalidate(repairCourierQuoteProvider); // it may have changed
       if (mounted) {
         setState(
           () => _error = isOfflineError(e)
@@ -807,6 +810,11 @@ class _PickupBookingState extends ConsumerState<RepairPickupBookingScreen> {
             list.where((SavedAddress a) => a.isDefault).firstOrNull ??
             list.firstOrNull;
     final _Slot? w = _window == null ? null : _windows[_window!];
+    final String quoteKey =
+        '${widget.repairId}|${widget.offerId}|${chosen?.id ?? ''}';
+    final AsyncValue<RepairCourierQuote?>? quote = chosen == null
+        ? null
+        : ref.watch(repairCourierQuoteProvider(quoteKey));
 
     return RepairShell(
       title: 'Schedule pickup',
@@ -814,7 +822,10 @@ class _PickupBookingState extends ConsumerState<RepairPickupBookingScreen> {
       bottom: RButton(
         label: 'Confirm pickup',
         loading: _busy,
-        onTap: chosen == null || w == null ? null : () => _confirm(chosen),
+        // never confirm before the pickup & delivery charge is on the screen
+        onTap: chosen == null || w == null || !(quote?.hasValue ?? false)
+            ? null
+            : () => _confirm(chosen, quote!.value),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(RT.gutter, 16, RT.gutter, 24),
@@ -939,6 +950,34 @@ class _PickupBookingState extends ConsumerState<RepairPickupBookingScreen> {
             'Keep the phone switched on and take it out of its case. Back up your data first.',
             style: rtBody(12.5, color: RT.muted, h: 1.4),
           ),
+          if (quote != null) ...<Widget>[
+            const SizedBox(height: 18),
+            if (quote.hasError)
+              RCard(
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        'Could not load the pickup & delivery charge.',
+                        style: rtBody(13.5),
+                      ),
+                    ),
+                    RLink(
+                      'Try again',
+                      onTap: () =>
+                          ref.invalidate(repairCourierQuoteProvider(quoteKey)),
+                    ),
+                  ],
+                ),
+              )
+            else if (!quote.hasValue)
+              const RSkeleton(height: 170, radius: 16)
+            else if (quote.value != null)
+              RepairCourierQuoteCard(
+                quote: quote.value!,
+                repairPrice: o.total,
+              ),
+          ],
           if (w != null && chosen != null) ...<Widget>[
             const SizedBox(height: 18),
             _Summary(

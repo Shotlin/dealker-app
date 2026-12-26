@@ -42,6 +42,11 @@ class _RepairRevisedViewState extends ConsumerState<RepairRevisedView> {
     }
   }
 
+  /// The courier is paid either way, so the customer must know before declining.
+  String get _courierNote => widget.request.money.courierCharge > 0
+      ? ' The pickup & delivery charge of ${rupees(widget.request.money.courierCharge)} still applies.'
+      : '';
+
   Future<void> _decline() async {
     final double fee =
         ref.read(repairConfigProvider).asData?.value.diagnosticFee ?? 0;
@@ -57,8 +62,8 @@ class _RepairRevisedViewState extends ConsumerState<RepairRevisedView> {
       ],
       confirmLabel: 'Decline & return phone',
       warning: fee > 0
-          ? 'The shop returns your phone. A diagnostic fee of ${rupees(fee)} may apply.'
-          : 'The shop returns your phone.',
+          ? 'The shop returns your phone. A diagnostic fee of ${rupees(fee)} may apply.$_courierNote'
+          : 'The shop returns your phone.$_courierNote',
     );
     if (reason == null || !mounted) return;
     setState(() {
@@ -326,8 +331,8 @@ class _RepairRevisedViewState extends ConsumerState<RepairRevisedView> {
           const SizedBox(height: 6),
           Text(
             fee > 0
-                ? 'Decline if you do not want the extra repair. A diagnostic fee of ${rupees(fee)} may apply.'
-                : 'Decline if you do not want the extra repair.',
+                ? 'Decline if you do not want the extra repair. A diagnostic fee of ${rupees(fee)} may apply.$_courierNote'
+                : 'Decline if you do not want the extra repair.$_courierNote',
             textAlign: TextAlign.center,
             style: rtBody(11.5, color: RT.muted),
           ),

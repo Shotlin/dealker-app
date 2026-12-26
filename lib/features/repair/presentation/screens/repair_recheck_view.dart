@@ -237,10 +237,12 @@ class _RepairRecheckViewState extends ConsumerState<RepairRecheckView> {
                 _money('Ticked problems incl. GST', extra),
                 const Divider(height: 18, color: RT.border),
                 _money('Total if you approve', total, strong: true),
+                if (r.money.courierCharge > 0)
+                  _money('Pickup & delivery', r.money.courierCharge),
                 _money('Paid so far', r.money.amountPaid),
                 _money(
                   'Left to pay if you approve',
-                  total - r.money.amountPaid,
+                  total + r.money.courierCharge - r.money.amountPaid,
                 ),
               ],
             ),
