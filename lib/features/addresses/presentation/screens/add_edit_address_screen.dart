@@ -85,6 +85,8 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
   _PincodeValidationStatus _pincodeStatus = _PincodeValidationStatus.idle;
   String? _pincodeMessage;
   int _pincodeRequestId = 0;
+  // The PIN code of the place the map pin is on; a different typed PIN means the pin may be somewhere else.
+  String? _pinnedPincode;
 
   bool get _isEditing => widget.initialAddress != null;
 
@@ -316,6 +318,7 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
     _pincodeController.text = _pincode!;
     _latitude = address.latitude;
     _longitude = address.longitude;
+    _pinnedPincode = _pincode;
   }
 
   void _handleFormStateChanged() {
@@ -452,7 +455,7 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
         }
       }
 
-      final position = await getResilientCurrentPosition();
+      final position = await getPreciseCurrentPosition();
 
       if (!mounted) {
         return;
@@ -492,9 +495,18 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
       result.addressLine1,
       result.displayName,
     ]);
-    final resolvedCity = _firstNonEmpty(<String?>[result.city, _city]);
-    final resolvedState = _firstNonEmpty(<String?>[result.state, _state]);
-    final resolvedPincode = _firstNonEmpty(<String?>[result.pincode, _pincode]);
+    // Old city / PIN may only fill a gap when the pin stayed in the same area; otherwise the saved text would
+    // describe one place and the pin another (delivery and exchange are decided by the pin).
+    final sameArea = _hasPinnedLocation &&
+        Geolocator.distanceBetween(_latitude!, _longitude!, result.point.lat,
+                result.point.lng) <
+            1000;
+    final resolvedCity =
+        _firstNonEmpty(<String?>[result.city, if (sameArea) _city]);
+    final resolvedState =
+        _firstNonEmpty(<String?>[result.state, if (sameArea) _state]);
+    final resolvedPincode =
+        _firstNonEmpty(<String?>[result.pincode, if (sameArea) _pincode]);
 
     setState(() {
       _latitude = result.point.lat;
@@ -502,6 +514,7 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
       _city = resolvedCity;
       _state = resolvedState;
       _pincode = resolvedPincode;
+      _pinnedPincode = resolvedPincode;
       // Address, City and State/PIN Code all come straight from Ola Maps'
       // reverse-geocode result on every pin drop now — House No., Building
       // and Landmark are the details Ola can never know, so those stay
@@ -661,6 +674,13 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
       return;
     }
 
+    if (pinMayNotMatch(_pinnedPincode, _pincode) && !await _confirmPin()) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+
     setState(() {
       _isSaving = true;
     });
@@ -731,6 +751,35 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
     }
 
     Navigator.of(context).pop(true);
+  }
+
+  /// The typed PIN code is not the one at the map pin. The map can name a wrong PIN, so the customer decides.
+  Future<bool> _confirmPin() async {
+    final bool? keep = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext c) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: const Text('Is the map pin right?'),
+        content: Text(
+          'The map pin is in PIN code $_pinnedPincode, but you typed ${_pincode!.trim()}. '
+          'Delivery and exchange offers use the map pin.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(true),
+            child: const Text('Pin is right, save'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(false),
+            child: const Text('Check the pin'),
+          ),
+        ],
+      ),
+    );
+    if (keep == false && mounted) {
+      unawaited(_openMapPicker());
+    }
+    return keep ?? false;
   }
 
   String? get _receiverPhoneValue {
@@ -1522,4 +1571,12 @@ String _sanitizePhone(String value) {
     value.substring(0, spaceIndex).trim(),
     value.substring(spaceIndex + 1).trim(),
   );
+}
+
+/// True when both PIN codes are known and differ.
+@visibleForTesting
+bool pinMayNotMatch(String? pinned, String? typed) {
+  final String a = (pinned ?? '').trim();
+  final String b = (typed ?? '').trim();
+  return a.isNotEmpty && b.isNotEmpty && a != b;
 }

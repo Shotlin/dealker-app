@@ -186,7 +186,12 @@ class ExchangeRepository {
   }) async {
     final Response<dynamic> r = await _dio.post<dynamic>(
       '/cart/exchange',
-      data: <String, dynamic>{'productId': productId, 'requestId': requestId},
+      data: <String, dynamic>{
+        'productId': productId,
+        'requestId': requestId,
+        // Only used by the server for a customer who has no saved address yet.
+        ...await currentCoords(),
+      },
     );
     return _applied(r);
   }
@@ -194,7 +199,10 @@ class ExchangeRepository {
   Future<List<AppliedExchange>> applied({String? productId}) async {
     final Response<dynamic> r = await _dio.get<dynamic>(
       '/cart/exchange',
-      queryParameters: <String, dynamic>{if (productId != null) 'productId': productId},
+      queryParameters: <String, dynamic>{
+        if (productId != null) 'productId': productId,
+        ...await currentCoords(),
+      },
     );
     return _applied(r);
   }

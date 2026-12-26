@@ -381,7 +381,7 @@ class _Payments extends StatelessWidget {
             const SizedBox(height: 10),
             RBand(
               'Balance due ${rupees(m.amountDue)}. Pay the shop directly.',
-              kind: BandKind.warn,
+              kind: BandKind.danger,
             ),
           ],
         ],

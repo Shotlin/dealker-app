@@ -11,6 +11,8 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import 'package:dealker_app/shared/widgets/loading/dealker_loading_screen.dart';
 import 'package:dealker_app/core/utils/app_toast.dart';
+import 'package:dealker_app/features/addresses/presentation/screens/address_list_screen.dart';
+import 'package:dealker_app/features/exchange/presentation/widgets/exchange_blocked_box.dart';
 import 'package:dealker_app/features/addresses/domain/entities/address_entity.dart';
 import 'package:dealker_app/features/addresses/presentation/providers/address_provider.dart';
 import 'package:dealker_app/features/addresses/presentation/screens/add_edit_address_screen.dart';
@@ -364,6 +366,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       else
         CartDeliveryStrip(
             who: 'a delivery address', onChange: _ensureAddressAndProceedVoid),
+      if (summary.exchangeBlocked.isNotEmpty)
+        Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+          child: ExchangeBlockedBox(
+            blocked: summary.exchangeBlocked,
+            onChangeAddress: () => _openAddressList(context),
+          ),
+        ),
       if (saved > 0) CartSavingsBanner(amount: saved),
       if (problems > 0)
         CartChangedBanner(
@@ -911,11 +921,17 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   }
 
   Future<void> _openAddressList(BuildContext context) async {
-    await context.push(RouteNames.addresses);
+    final AddressEntity? chosen = await context.push<AddressEntity>(
+      RouteNames.addresses,
+      extra: ChooseAddress(selectedId: ref.read(cartSelectedAddressProvider)?.id),
+    );
     if (!mounted) {
       return;
     }
-
+    // Only this order: the bill (delivery, exchange) is priced again for it at once.
+    if (chosen != null) {
+      ref.read(checkoutProvider.notifier).selectAddress(chosen);
+    }
     ref.read(addressProvider.notifier).refresh();
   }
 

@@ -300,18 +300,29 @@ class RepairPayNowCard extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: RCard(
+        // money still to pay: red, like the advance
+        color: RT.redTint,
+        borderColor: RT.red,
+        borderWidth: 2,
         child: Row(
           children: <Widget>[
-            const RIconTile(PhosphorIconsBold.creditCard,
-                size: 46, iconSize: 22, circle: true),
+            Container(
+              width: 46,
+              height: 46,
+              alignment: Alignment.center,
+              decoration:
+                  const BoxDecoration(color: RT.red, shape: BoxShape.circle),
+              child: const PhosphorIcon(PhosphorIconsBold.creditCard,
+                  size: 22, color: Colors.white),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(r.isReturn ? 'Pay the inspection fee' : 'Pay the balance',
-                      style: rtHead(15.5)),
-                  Text(rupees(amount), style: rtHead(20, color: RT.blue)),
+                      style: rtHead(15.5, color: RT.red)),
+                  Text(rupees(amount), style: rtHead(20, color: RT.red)),
                 ],
               ),
             ),
@@ -320,6 +331,7 @@ class RepairPayNowCard extends ConsumerWidget {
                 child: RButton(
                     label: 'Pay now',
                     height: 44,
+                    danger: true,
                     onTap: () => context.push('/repair/${r.id}/pay'))),
           ],
         ),

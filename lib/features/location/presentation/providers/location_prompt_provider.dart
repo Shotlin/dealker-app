@@ -118,7 +118,7 @@ Future<LocationAutoDetectResult> detectAndSaveCurrentLocation(
     // back up yet).
     Position position;
     try {
-      position = await getResilientCurrentPosition();
+      position = await getPreciseCurrentPosition();
     } catch (err, stack) {
       unawaited(
         reportLocationError(

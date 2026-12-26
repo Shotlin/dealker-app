@@ -21,6 +21,27 @@ const Color _accent = Color(0xFF1558E8);
 bool canPayBalance(OrderEntity o) =>
     o.isPartiallyPaid && o.amountDue > 0.5 && o.isActive;
 
+/// The red box around the money a customer still has to pay on an order.
+class BalanceDueBox extends StatelessWidget {
+  const BalanceDueBox({super.key, required this.child});
+  final Widget child;
+
+  static const Color red = Color(0xFFD92D20);
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        margin: EdgeInsets.symmetric(vertical: 8.h),
+        padding: EdgeInsets.all(12.w),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFEF3F2),
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(color: red, width: 2),
+        ),
+        child: child,
+      );
+}
+
 /// "Pay balance ₹X now": opens the Razorpay / wallet sheet; on success refreshes the order and says "Paid in full".
 /// Hidden once the server says the courier will collect the balance on delivery.
 class PayBalanceButton extends ConsumerWidget {
@@ -45,7 +66,7 @@ class PayBalanceButton extends ConsumerWidget {
           }
         },
         style: FilledButton.styleFrom(
-          backgroundColor: _accent,
+          backgroundColor: BalanceDueBox.red,
           minimumSize: Size.fromHeight(compact ? 44.h : 50.h),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),

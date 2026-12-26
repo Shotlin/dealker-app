@@ -44,8 +44,18 @@ final _addressListCurrentPositionProvider = FutureProvider<Position?>((
   }
 });
 
+/// Route `extra` of [AddressListScreen] when it is opened to pick an address for the order.
+class ChooseAddress {
+  const ChooseAddress({this.selectedId});
+  final String? selectedId;
+}
+
 class AddressListScreen extends ConsumerWidget {
-  const AddressListScreen({super.key});
+  const AddressListScreen({this.choosing, super.key});
+
+  /// Set when the cart asks which address THIS order goes to: a tap on a card returns that address, without changing
+  /// the default. Null = the normal address book.
+  final ChooseAddress? choosing;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -68,7 +78,8 @@ class AddressListScreen extends ConsumerWidget {
             color: AppColors.textPrimary,
           ),
         ),
-        title: Text('Addresses', style: AppTextStyles.h2),
+        title: Text(choosing == null ? 'Addresses' : 'Deliver to',
+            style: AppTextStyles.h2),
         actions: <Widget>[
           if (addressAsync.asData?.value.isNotEmpty ?? false)
             TextButton(
@@ -128,6 +139,12 @@ class AddressListScreen extends ConsumerWidget {
                       padding: EdgeInsets.only(bottom: 10.h),
                       child: _SavedAddressCard(
                         address: address,
+                        selected: choosing == null
+                            ? address.isDefault
+                            : address.id == choosing!.selectedId,
+                        onTap: choosing == null
+                            ? null
+                            : () => Navigator.of(context).pop(address),
                         distanceLabel: _buildDistanceLabel(
                           address: address,
                           currentPosition: currentPosition,
@@ -210,7 +227,11 @@ class AddressListScreen extends ConsumerWidget {
     final result = await ref.read(addressProvider.notifier).setDefault(
           address.id,
         );
-    if (!context.mounted || result.isSuccess) {
+    if (!context.mounted) {
+      return;
+    }
+    if (result.isSuccess) {
+      if (choosing != null) Navigator.of(context).pop(address);
       return;
     }
 
@@ -313,10 +334,14 @@ class _SavedAddressCard extends StatelessWidget {
     required this.onShare,
     required this.onEdit,
     required this.onDelete,
+    required this.selected,
     this.onSetDefault,
+    this.onTap,
   });
 
   final AddressEntity address;
+  final bool selected;
+  final VoidCallback? onTap;
   final String? distanceLabel;
   final VoidCallback onShare;
   final VoidCallback onEdit;
@@ -327,7 +352,7 @@ class _SavedAddressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = address.label.trim().isEmpty ? 'Other' : address.label.trim();
 
-    return Container(
+    final Widget card = Container(
       padding: EdgeInsets.fromLTRB(14.w, 14.h, 14.w, 12.h),
       decoration: BoxDecoration(
         color: AppColors.bgCard,
@@ -359,7 +384,7 @@ class _SavedAddressCard extends StatelessWidget {
                         height: 8.w,
                         margin: EdgeInsets.only(left: 2.w, bottom: 6.h),
                         decoration: BoxDecoration(
-                          color: address.isDefault
+                          color: selected
                               ? AppColors.orderViolet
                               : Colors.transparent,
                           shape: BoxShape.circle,
@@ -404,7 +429,7 @@ class _SavedAddressCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if (address.isDefault) ...<Widget>[
+                          if (selected) ...<Widget>[
                             Gap(8.w),
                             Container(
                               padding: EdgeInsets.symmetric(
@@ -533,6 +558,16 @@ class _SavedAddressCard extends StatelessWidget {
           Gap(10.h),
           _EditPill(onTap: onEdit),
         ],
+      ),
+    );
+    if (onTap == null) return card;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: card,
       ),
     );
   }

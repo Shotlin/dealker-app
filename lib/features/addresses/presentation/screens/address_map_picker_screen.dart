@@ -8,6 +8,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import 'package:dealker_app/core/utils/app_toast.dart';
 import 'package:dealker_app/core/maps/geo_point.dart';
 import 'package:dealker_app/core/maps/ola/ola_maps_service.dart';
 import 'package:dealker_app/core/theme/app_colors.dart';
@@ -60,6 +61,8 @@ class _AddressMapPickerScreenState
 
   int _searchRequestId = 0;
   int _resolveRequestId = 0;
+  // The pin [_resolvedLocation] was read for.
+  GeoPoint? _resolvedPoint;
   double _currentZoom = 16;
 
   bool get _showSearchOverlay {
@@ -399,7 +402,7 @@ class _AddressMapPickerScreenState
         return;
       }
 
-      final position = await getResilientCurrentPosition();
+      final position = await getPreciseCurrentPosition();
 
       if (!mounted) {
         return;
@@ -411,6 +414,10 @@ class _AddressMapPickerScreenState
       setState(() {
         _currentLocationPoint = currentPoint;
       });
+      // Opened without a place: start at the customer, not at the default city.
+      if (_onUntouchedFallback) {
+        await _animateMapTo(currentPoint, zoom: 17);
+      }
     } catch (_) {
       // Silent path intentionally swallows errors.
     }
@@ -468,7 +475,7 @@ class _AddressMapPickerScreenState
         throw Exception('Location permission is required.');
       }
 
-      final position = await getResilientCurrentPosition();
+      final position = await getPreciseCurrentPosition();
 
       final currentPoint = GeoPoint(
         lat: position.latitude,
@@ -548,6 +555,7 @@ class _AddressMapPickerScreenState
       }
 
       setState(() {
+        _resolvedPoint = point;
         _resolvedLocation = _ResolvedLocationDetails.fromSources(
           point: point,
           reverse: reverse,
@@ -560,14 +568,30 @@ class _AddressMapPickerScreenState
       }
 
       setState(() {
+        _resolvedPoint = point;
         _resolvedLocation = _ResolvedLocationDetails.fallback(point);
         _isResolvingLocation = false;
       });
     }
   }
 
+  /// Nobody chose this point: the map still shows the default city centre.
+  bool get _onUntouchedFallback =>
+      widget.initialPoint?.isValid != true &&
+      Geolocator.distanceBetween(_selectedPoint.lat, _selectedPoint.lng,
+              _fallbackPoint.lat, _fallbackPoint.lng) <
+          5;
+
   Future<void> _confirmSelection() async {
     if (_isConfirming) {
+      return;
+    }
+    if (_onUntouchedFallback) {
+      AppToast.show(
+        context,
+        '📍 Move the map to your address, or search for it.',
+        type: ToastType.warning,
+      );
       return;
     }
 
@@ -576,11 +600,15 @@ class _AddressMapPickerScreenState
     });
 
     try {
-      var details = _resolvedLocation;
-      if (details == null) {
-        await _resolvePointDetails(_selectedPoint, showLoader: false);
-        details = _resolvedLocation;
+      // The address text must belong to THIS pin: right after a drag the last text is still the previous place's.
+      final point = _selectedPoint;
+      if (_resolvedPoint == null || !_samePoint(_resolvedPoint!, point)) {
+        await _resolvePointDetails(point, showLoader: false);
       }
+      final details =
+          _resolvedPoint != null && _samePoint(_resolvedPoint!, point)
+              ? _resolvedLocation
+              : null;
 
       if (!mounted) {
         return;
@@ -588,7 +616,7 @@ class _AddressMapPickerScreenState
 
       Navigator.of(context).pop(
         AddressMapPickerResult(
-          point: _selectedPoint,
+          point: point,
           displayName: details?.displayName,
           addressLine1: details?.addressLine1,
           addressLine2: details?.addressLine2,

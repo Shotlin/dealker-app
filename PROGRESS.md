@@ -995,3 +995,13 @@ Root cause of the "₹24,000 offer the vendor never sent" (SELL-100075): the Sup
 - `core/diagnostics/remote_diagnostics.dart`: startup steps, API calls (no query strings), errors, screens, heartbeat and refetch-loop alert -> `POST /app-diagnostics/events` (backend migration 280). Dashboard: System -> App Diagnostics.
 - Verified: unit tests; a web build against a local scratch API recorded its full run. Not phone-tested. Backend not deployed.
 - 2026-12-19 APK 1.0.65+103: stuck-on-splash fix — restored-from-backup secure storage (BAD_DECRYPT) now wiped once (`core/storage/safe_secure_storage.dart`), Hive init retried, Android backup off. Unit-tested with a simulated restored phone; not phone-tested.
+
+## 2026-12-26 — Exchange by chosen address
+- Cart + checkout: white box `ExchangeBlockedBox` when an added exchange is not usable for the chosen address (server words); credit is out of the bill; Change address / Remove exchange.
+- Cart → Change opens the address list as "Deliver to": a tap picks the address for this order only (default unchanged).
+- Pins: new `getPreciseCurrentPosition` for saved pins (recent precise fix → GPS 8 s → old fallback); the map opens at the customer, the untouched default city point cannot be saved; a typed PIN code that differs from the pin's asks to check the pin; the map picker never saves the previous place's text with a new pin; old city/PIN only kept when the pin moved < 1 km.
+- Checked in a web build on a scratch API (5 km / 10 km, two addresses). Not phone-tested, not committed; needs the backend of the same day.
+
+## 2026-12-26 — Sell: add an address in the pickup step
+- `sell_booking_screen.dart`: "Add new address" now also shows when addresses are saved; the new one is selected. Test: `test/sell/sell_booking_address_test.dart`.
+- APK `releases/2026-12-26/dealkr-customer-1.0.73+111.apk` (also has the exchange-by-address work). Not phone-tested, not committed.

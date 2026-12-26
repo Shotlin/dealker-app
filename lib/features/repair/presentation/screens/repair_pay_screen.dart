@@ -170,6 +170,9 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
               padding: const EdgeInsets.fromLTRB(RT.gutter, 16, RT.gutter, 24),
               children: <Widget>[
                 RCard(
+                  color: RT.redTint,
+                  borderColor: RT.red,
+                  borderWidth: 2,
                   child: Column(
                     children: <Widget>[
                       if (o.courierCharge > 0) ...<Widget>[
@@ -184,7 +187,8 @@ class _RepairPayScreenState extends ConsumerState<RepairPayScreen> {
                               ? 'Advance to pay now'
                               : 'Pay now',
                           rupees(o.amount ?? o.due),
-                          bold: true),
+                          bold: true,
+                          color: RT.red),
                     ],
                   ),
                 ),

@@ -2172,12 +2172,31 @@ class _PaymentCard extends StatelessWidget {
               Text(order.amountPaid.toInrCurrency,
                   style: dm(16.sp, color: AU.greenText, w: FontWeight.w700)),
             ),
-            row(
-              'To pay on delivery',
-              Text(order.amountDue.toInrCurrency,
-                  style: dm(16.sp, color: OV.amber, w: FontWeight.w700)),
-            ),
-            PayBalanceButton(order: order),
+            if (!canPayBalance(order))
+              row(
+                'To pay on delivery',
+                Text(order.amountDue.toInrCurrency,
+                    style: dm(16.sp, color: OV.amber, w: FontWeight.w700)),
+              )
+            else
+              BalanceDueBox(
+                child: Column(
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text('To pay on delivery',
+                              style: dm(15.sp,
+                                  color: BalanceDueBox.red, w: FontWeight.w700)),
+                        ),
+                        Text(order.amountDue.toInrCurrency,
+                            style: jakarta(20.sp, color: BalanceDueBox.red)),
+                      ],
+                    ),
+                    PayBalanceButton(order: order),
+                  ],
+                ),
+              ),
           ],
           Padding(
             padding: EdgeInsets.symmetric(vertical: 13.h),

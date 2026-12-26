@@ -55,3 +55,29 @@ Future<Position> getResilientCurrentPosition() async {
     }
   }
 }
+
+/// The position for a saved ADDRESS PIN. The pin decides delivery and local offers (exchange within a few km), so an
+/// old or cell-tower position, which can be kilometres off, is not taken first: a recent precise cached fix, else a
+/// precise GPS fix within 8 s, else everything [getResilientCurrentPosition] can still find (indoors, GPS just on).
+Future<Position> getPreciseCurrentPosition() async {
+  final cached = await Geolocator.getLastKnownPosition();
+  if (cached != null && isUsableCachedFix(cached, DateTime.now())) {
+    return cached;
+  }
+  try {
+    return await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        timeLimit: Duration(seconds: 8),
+      ),
+    );
+  } catch (_) {
+    return getResilientCurrentPosition();
+  }
+}
+
+/// A cached position is good enough for an address pin when it is at most 5 minutes old and precise to 100 m.
+bool isUsableCachedFix(Position p, DateTime now) =>
+    now.difference(p.timestamp).abs() <= const Duration(minutes: 5) &&
+    p.accuracy > 0 &&
+    p.accuracy <= 100;

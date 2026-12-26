@@ -28,6 +28,8 @@ abstract class BillSummaryEntity with _$BillSummaryEntity {
     @Default(0) double totalPayable,
     // Trade-in credit already deducted from totalPayable by the server (null = no exchange).
     ExchangeBill? exchange,
+    // Exchanges the customer added that cannot be used for the chosen address (no credit is in totalPayable).
+    @Default(<ExchangeBlocked>[]) List<ExchangeBlocked> exchangeBlocked,
     @Default(<FeeLine>[]) List<FeeLine> fees,
     @Default(PaymentMethodsInfo()) PaymentMethodsInfo paymentMethods,
     @Default(PartialPaymentInfo()) PartialPaymentInfo partialPayment,
@@ -376,6 +378,23 @@ abstract class ExchangeBillItem with _$ExchangeBillItem {
 
   factory ExchangeBillItem.fromJson(Map<String, dynamic> json) =>
       _$ExchangeBillItemFromJson(json);
+}
+
+/// Why an added exchange gives no credit right now. [title] and [message] are the server's words.
+@freezed
+abstract class ExchangeBlocked with _$ExchangeBlocked {
+  const factory ExchangeBlocked({
+    @Default('') String requestId,
+    @Default('') String productId,
+    @Default('') String deviceName,
+    @Default('') String title,
+    @Default('') String message,
+    // true = another delivery address could bring the exchange back
+    @Default(false) bool addressIssue,
+  }) = _ExchangeBlocked;
+
+  factory ExchangeBlocked.fromJson(Map<String, dynamic> json) =>
+      _$ExchangeBlockedFromJson(json);
 }
 
 /// Per-product "partial payment" for this cart: pay [payNow] online, the rest on delivery.

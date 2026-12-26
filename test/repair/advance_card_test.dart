@@ -14,7 +14,7 @@ RepairRequest _r(num paid) => RepairRequest.fromJson(<String, dynamic>{
     });
 
 void main() {
-  testWidgets('advance due: red box; once paid the normal balance box', (WidgetTester t) async {
+  testWidgets('advance due: red box; once paid the balance box is red too', (WidgetTester t) async {
     await t.binding.setSurfaceSize(const Size(360, 640));
     Future<void> show(RepairRequest r) => t.pumpWidget(ProviderScope(
         child: MaterialApp(home: Scaffold(body: RepairPayNowCard(request: r)))));
@@ -24,6 +24,6 @@ void main() {
     expect(t.widget<RCard>(find.byType(RCard)).borderColor, RT.red);
     await show(_r(1416));
     expect(find.text('Pay the balance'), findsOneWidget);
-    expect(t.widget<RCard>(find.byType(RCard)).borderColor, RT.border);
+    expect(t.widget<RCard>(find.byType(RCard)).borderColor, RT.red);
   });
 }

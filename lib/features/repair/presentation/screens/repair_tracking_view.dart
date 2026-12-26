@@ -834,7 +834,8 @@ class _PaymentSummaryState extends State<_PaymentSummary> {
             if (m.approvedTotal > 0 && m.courierCharge > 0)
               _row('Total', rupees(m.billTotal), bold: true),
             if (m.amountPaid > 0) _row('Paid so far', rupees(m.amountPaid)),
-            _row('Balance due', rupees(m.amountDue), bold: true),
+            _row('Balance due', rupees(m.amountDue),
+                bold: true, color: m.amountDue > 0 ? RT.red : null),
             const SizedBox(height: 4),
             Text(
               'Pay in the app, or pay the shop — they mark it as paid.',
@@ -846,7 +847,8 @@ class _PaymentSummaryState extends State<_PaymentSummary> {
     );
   }
 
-  Widget _row(String l, String v, {bool bold = false}) => Padding(
+  Widget _row(String l, String v, {bool bold = false, Color? color}) =>
+      Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: <Widget>[
@@ -855,14 +857,16 @@ class _PaymentSummaryState extends State<_PaymentSummary> {
                 l,
                 style: rtBody(
                   14,
-                  color: bold ? RT.ink : RT.grey,
+                  color: color ?? (bold ? RT.ink : RT.grey),
                   w: bold ? FontWeight.w700 : FontWeight.w400,
                 ),
               ),
             ),
             Text(
               v,
-              style: rtHead(14.5, w: bold ? FontWeight.w800 : FontWeight.w700),
+              style: rtHead(14.5,
+                  w: bold ? FontWeight.w800 : FontWeight.w700,
+                  color: color ?? RT.ink),
             ),
           ],
         ),

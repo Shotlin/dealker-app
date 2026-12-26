@@ -12,6 +12,7 @@ import 'package:dealker_app/shared/widgets/loading/dealker_loading_screen.dart';
 import 'package:dealker_app/shared/widgets/loading/dealker_page_loader.dart';
 import 'package:dealker_app/core/theme/app_colors.dart';
 import 'package:dealker_app/core/utils/app_toast.dart';
+import 'package:dealker_app/features/exchange/presentation/widgets/exchange_blocked_box.dart';
 import 'package:dealker_app/features/cart/presentation/widgets/web_cart_columns.dart';
 import 'package:dealker_app/features/cart/presentation/widgets/web_purchase_bar.dart';
 import 'package:dealker_app/core/theme/app_dimensions.dart';
@@ -412,13 +413,29 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
 
       const _CheckoutFooter(),
     ];
+    // Changing the address can make an added exchange unusable: say so right under the address.
+    final blockedExchange =
+        billSummary?.exchangeBlocked ?? const <ExchangeBlocked>[];
+    final Widget deliveryAndNotice = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        delivery,
+        if (blockedExchange.isNotEmpty) ...<Widget>[
+          Gap(12.h),
+          ExchangeBlockedBox(
+            blocked: blockedExchange,
+            onChangeAddress: () => _changeAddress(context),
+          ),
+        ],
+      ],
+    );
     final wideWeb = kIsWeb && MediaQuery.sizeOf(context).width >= 900;
     return ListView(
       padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 100.h),
       children: wideWeb
           ? <Widget>[
               WebCartColumns(
-                items: <Widget>[review, Gap(12.h), delivery],
+                items: <Widget>[review, Gap(12.h), deliveryAndNotice],
                 summary: <Widget>[bill, Gap(24.h), ...payment],
               )
             ]
@@ -427,7 +444,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen>
               Gap(12.h),
               bill,
               Gap(12.h),
-              delivery,
+              deliveryAndNotice,
               Gap(24.h),
               ...payment
             ],

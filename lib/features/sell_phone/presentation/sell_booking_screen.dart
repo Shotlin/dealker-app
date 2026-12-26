@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import 'package:dealker_app/routing/route_names.dart';
 import 'package:dealker_app/features/sell_phone/presentation/sell_status_screen.dart';
 import 'package:dealker_app/shared/widgets/loading/dealker_page_loader.dart';
 import 'package:dealker_app/core/utils/app_toast.dart';
@@ -47,6 +48,21 @@ class _SellBookingScreenState extends ConsumerState<SellBookingScreen> {
       lastDate: now.add(const Duration(days: 14)),
     );
     if (d != null) setState(() => _date = d);
+  }
+
+  /// Opens the address form; the address just added becomes the chosen one.
+  Future<void> _addAddress(List<AddressEntity> before) async {
+    final Set<String> known = before.map((AddressEntity a) => a.id).toSet();
+    final bool? added = await context.push<bool>(RouteNames.addAddress);
+    if (added != true || !mounted) return;
+    try {
+      final List<AddressEntity> now = await ref.read(addressProvider.future);
+      final AddressEntity? fresh =
+          now.where((AddressEntity a) => !known.contains(a.id)).firstOrNull;
+      if (fresh != null && mounted) setState(() => _addressId = fresh.id);
+    } catch (_) {
+      // The list shows its own error; nothing to select.
+    }
   }
 
   bool get _needsAddress => _mode == 'PICKUP' || _mode == 'MEET_UP';
@@ -246,8 +262,7 @@ class _SellBookingScreenState extends ConsumerState<SellBookingScreen> {
                           SellButton(
                             'Add an address',
                             outlined: true,
-                            onPressed: () =>
-                                context.push('/profile/addresses/add'),
+                            onPressed: () => _addAddress(list),
                           ),
                         ],
                       );
@@ -263,69 +278,76 @@ class _SellBookingScreenState extends ConsumerState<SellBookingScreen> {
                       ),
                     )).id;
                     return Column(
-                      children: list.map((AddressEntity a) {
-                        final bool sel = a.id == _addressId;
-                        return Padding(
-                          padding: EdgeInsets.only(bottom: 8.h),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(12.r),
-                            onTap: () => setState(() => _addressId = a.id),
-                            child: Container(
-                              padding: EdgeInsets.all(12.w),
-                              decoration: BoxDecoration(
-                                color: sel
-                                    ? ReturnColors.indigoSoft
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(12.r),
-                                border: Border.all(
+                      children: <Widget>[
+                        ...list.map((AddressEntity a) {
+                          final bool sel = a.id == _addressId;
+                          return Padding(
+                            padding: EdgeInsets.only(bottom: 8.h),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12.r),
+                              onTap: () => setState(() => _addressId = a.id),
+                              child: Container(
+                                padding: EdgeInsets.all(12.w),
+                                decoration: BoxDecoration(
                                   color: sel
-                                      ? ReturnColors.indigo
-                                      : ReturnColors.line,
-                                  width: sel ? 1.6 : 1,
-                                ),
-                              ),
-                              child: Row(
-                                children: <Widget>[
-                                  Icon(
-                                    sel
-                                        ? Icons.radio_button_checked_rounded
-                                        : Icons.radio_button_off_rounded,
+                                      ? ReturnColors.indigoSoft
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(12.r),
+                                  border: Border.all(
                                     color: sel
                                         ? ReturnColors.indigo
-                                        : ReturnColors.muted,
+                                        : ReturnColors.line,
+                                    width: sel ? 1.6 : 1,
                                   ),
-                                  SizedBox(width: 10.w),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: <Widget>[
-                                        Text(
-                                          a.label,
-                                          style: TextStyle(
-                                            fontSize: 13.sp,
-                                            fontFamily: RT.head,
-                                            fontWeight: FontWeight.w800,
-                                            color: ReturnColors.ink,
-                                          ),
-                                        ),
-                                        Text(
-                                          '${a.addressLine1}${a.addressLine2 != null && a.addressLine2!.isNotEmpty ? ', ${a.addressLine2}' : ''}, ${a.city} - ${a.pincode}',
-                                          style: TextStyle(
-                                            fontSize: 12.sp,
-                                            height: 1.3,
-                                            color: ReturnColors.muted,
-                                          ),
-                                        ),
-                                      ],
+                                ),
+                                child: Row(
+                                  children: <Widget>[
+                                    Icon(
+                                      sel
+                                          ? Icons.radio_button_checked_rounded
+                                          : Icons.radio_button_off_rounded,
+                                      color: sel
+                                          ? ReturnColors.indigo
+                                          : ReturnColors.muted,
                                     ),
-                                  ),
-                                ],
+                                    SizedBox(width: 10.w),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Text(
+                                            a.label,
+                                            style: TextStyle(
+                                              fontSize: 13.sp,
+                                              fontFamily: RT.head,
+                                              fontWeight: FontWeight.w800,
+                                              color: ReturnColors.ink,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${a.addressLine1}${a.addressLine2 != null && a.addressLine2!.isNotEmpty ? ', ${a.addressLine2}' : ''}, ${a.city} - ${a.pincode}',
+                                            style: TextStyle(
+                                              fontSize: 12.sp,
+                                              height: 1.3,
+                                              color: ReturnColors.muted,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      }).toList(),
+                          );
+                        }),
+                        SellButton(
+                          'Add new address',
+                          outlined: true,
+                          onPressed: () => _addAddress(list),
+                        ),
+                      ],
                     );
                   },
                 ),

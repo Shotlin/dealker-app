@@ -688,7 +688,13 @@ GoRouter appRouter(Ref ref) {
                     // stuck showing "Profile" over nothing.
                     parentNavigatorKey: _rootNavigatorKey,
                     builder: (BuildContext context, GoRouterState state) {
-                      return const AdaptiveWebRoute(child: AddressListScreen());
+                      return AdaptiveWebRoute(
+                        child: AddressListScreen(
+                          choosing: state.extra is ChooseAddress
+                              ? state.extra! as ChooseAddress
+                              : null,
+                        ),
+                      );
                     },
                     routes: <RouteBase>[
                       GoRoute(

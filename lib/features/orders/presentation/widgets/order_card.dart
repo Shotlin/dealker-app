@@ -148,16 +148,31 @@ class OrderCard extends StatelessWidget {
               if (order.isPartiallyPaid &&
                   phase != OrderPhase.cancelled) ...<Widget>[
                 SizedBox(height: 10.h),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '${order.amountPaid.toInrCurrency} paid · '
-                    '${order.amountDue.toInrCurrency} to pay on delivery',
-                    style:
-                        dm(13.5.sp, color: AU.greenText, w: FontWeight.w700),
+                if (!canPayBalance(order))
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '${order.amountPaid.toInrCurrency} paid · '
+                      '${order.amountDue.toInrCurrency} to pay on delivery',
+                      style:
+                          dm(13.5.sp, color: AU.greenText, w: FontWeight.w700),
+                    ),
+                  )
+                else
+                  BalanceDueBox(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Text(
+                          '${order.amountPaid.toInrCurrency} paid · '
+                          '${order.amountDue.toInrCurrency} to pay on delivery',
+                          style: dm(13.5.sp,
+                              color: BalanceDueBox.red, w: FontWeight.w700),
+                        ),
+                        PayBalanceButton(order: order, compact: true),
+                      ],
+                    ),
                   ),
-                ),
-                PayBalanceButton(order: order, compact: true),
               ],
               SizedBox(height: 12.h),
               const Divider(height: 1, color: OV.divider),
